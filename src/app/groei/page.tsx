@@ -6,6 +6,7 @@ import { useUser } from "@/lib/supabase/useUser";
 import FeaturedList from "@/components/FeaturedList";
 import AwardPicker from "@/components/AwardPicker";
 import ChallengeAdmin from "@/components/ChallengeAdmin";
+import ModerationPanel from "@/components/ModerationPanel";
 
 // Groei-overzicht voor de beheerder: aanmeldingen, bronnen, bezoekers, shares.
 const ADMIN = "7422ca1f-696f-46e9-a5e7-2cefc8f4e686";
@@ -92,6 +93,7 @@ export default function Groei() {
         <List title="Makers bringing visitors" rows={tally(visits.filter((x) => x.by_handle).map((x) => "@" + x.by_handle))} />
         <List title="Makers bringing accounts" rows={tally(prof.filter((x) => x.ref_by).map((x) => "@" + x.ref_by))} />
       </div>
+      <ModerationPanel />
       <ChallengeAdmin />
       <AwardPicker />
       <FeaturedList />

@@ -34,20 +34,24 @@ export default function Profiel() {
     setSaving(true);
     setMsg(null);
     const socials = Object.fromEntries(Object.entries(p.socials ?? {}).map(([k, v]) => [k, cleanHandle(v ?? "")]).filter(([, v]) => v));
-    const { error } = await getSupabase()!
+    const sb = getSupabase()!;
+    const { error } = await sb
       .from("profiles")
-      .update({ handle: p.handle?.toLowerCase() || null, name: p.name, bio: p.bio, ...(p.socials !== undefined ? { socials } : {}) })
+      .update({ handle: p.handle?.toLowerCase() || null, name: p.name, bio: p.bio })
       .eq("id", user.id);
-    if (!error) {
+    // Studio-accounts apart opslaan, zodat het profiel altijd lukt.
+    const social = p.socials !== undefined && !error ? (await sb.from("profiles").update({ socials }).eq("id", user.id)).error : null;
+    if (!error && !social) {
       router.push("/");
       return;
     }
     setSaving(false);
-    setMsg(
-      error
-        ? { ok: false, text: error.code === "23505" ? "That username is taken." : "Username: 3-20 characters, only a-z, 0-9 and _." }
-        : { ok: true, text: "Saved." },
-    );
+    setMsg({
+      ok: false,
+      text: error
+        ? error.code === "23505" ? "That username is taken." : error.code === "42501" ? "Your account is blocked." : "Username: 3-20 characters, only a-z, 0-9 and _."
+        : "Profile saved, but your studio accounts couldn’t be saved yet. Try again later.",
+    });
   }
 
   async function logout() {

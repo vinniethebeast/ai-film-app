@@ -1,6 +1,8 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import ConfirmButton from "@/components/ConfirmButton";
+import { isAdminId, modAction } from "@/lib/mod-client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import InteractionBar, { FollowButton } from "@/components/InteractionBar";
@@ -25,6 +27,7 @@ export default function CommunityWatch() {
   const [awardLabels, setAwardLabels] = useState<string[]>([]);
   const [ch, setCh] = useState<{ id: string; month: string; episode: number; starts_at: string; submit_until: string; vote_until: string; closed_at: string | null; winner_video_id: string | null; series: { title: string } | null } | null>(null);
   const now = useNow(60000);
+  const router = useRouter();
   const challengeId = v?.challenge_id ?? null;
   useEffect(() => {
     if (!challengeId) return;
@@ -114,6 +117,24 @@ export default function CommunityWatch() {
         </Link>
         {v.profiles?.handle && <FollowButton handle={v.profiles.handle} />}
       </div>
+      {isAdminId(user?.id) && v.user_id !== user?.id && (
+        <div className="mt-2 flex flex-wrap items-center gap-4 rounded-lg border border-neutral-800 px-3 py-2">
+          <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">Moderator</span>
+          <ConfirmButton label="Remove film" question="Remove this film for everyone?" confirmLabel="Remove"
+            onConfirm={async () => {
+              const e = await modAction({ action: "hide_video", video_id: v.id });
+              if (!e) router.push("/");
+              return e;
+            }} />
+          <ConfirmButton label="Block maker" question="Block this maker?" confirmLabel="Block"
+            option={{ label: "also hide all their films and reviews", default: true }}
+            onConfirm={async (purge) => {
+              const e = await modAction({ action: "ban", user_id: v.user_id, purge });
+              if (!e && purge) router.push("/");
+              return e;
+            }} />
+        </div>
+      )}
       {v.status === "klaar" && (
         <>
           <div className="mt-4">

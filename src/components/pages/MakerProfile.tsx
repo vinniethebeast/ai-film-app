@@ -3,6 +3,9 @@
 import { ShareProfileButton } from "@/components/ProfileLink";
 import SocialLinks from "@/components/SocialLinks";
 import AwardBadges from "@/components/AwardBadges";
+import ConfirmButton from "@/components/ConfirmButton";
+import { isAdminId, modAction } from "@/lib/mod-client";
+import { useUser } from "@/lib/supabase/useUser";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -22,6 +25,8 @@ export default function MakerProfile() {
   const [mode, setMode] = useState<SortMode>("nieuw");
   const [followers, setFollowers] = useState(0);
   const [series, setSeries] = useState<Series[]>([]);
+  const { user } = useUser();
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     profileByHandle(handle).then((pr) => {
@@ -33,7 +38,7 @@ export default function MakerProfile() {
       setList(l);
       setStats(await statsForVideos(l.map((v) => v.id)));
     });
-  }, [handle]);
+  }, [handle, tick]);
 
   if (p === undefined) return null;
   if (p === null) return <main className="p-10 text-center text-neutral-400">This maker doesn’t exist.</main>;
@@ -60,7 +65,30 @@ export default function MakerProfile() {
           {p.bio && <p className="mt-2 max-w-xl">{p.bio}</p>}
           <div className="mt-2"><SocialLinks socials={p.socials} /></div>
           <div className="mt-2"><AwardBadges by="user_id" id={p.id} /></div>
+          {p.banned_at && <p className="mt-2 w-fit rounded bg-rose-600/20 px-3 py-1 text-sm text-rose-300">This account is blocked.</p>}
           <div className="mt-3 flex flex-wrap gap-2"><FollowButton handle={p.handle} /><ShareProfileButton handle={p.handle} /></div>
+          {isAdminId(user?.id) && p.id !== user?.id && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-neutral-800 px-3 py-2">
+              <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">Moderator</span>
+              {p.banned_at ? (
+                <ConfirmButton label="Unblock user" question="Unblock this user?" confirmLabel="Unblock"
+                  option={{ label: "restore the films and reviews hidden with the block", default: true }}
+                  onConfirm={async (restore) => {
+                    const e = await modAction({ action: "unban", user_id: p.id, restore });
+                    if (!e) setTick((t) => t + 1);
+                    return e;
+                  }} />
+              ) : (
+                <ConfirmButton label="Block user" question="Block this user?" confirmLabel="Block"
+                  option={{ label: "also hide all their films and reviews", default: true }}
+                  onConfirm={async (purge) => {
+                    const e = await modAction({ action: "ban", user_id: p.id, purge });
+                    if (!e) setTick((t) => t + 1);
+                    return e;
+                  }} />
+              )}
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-rose-600/20 px-3 py-1 text-rose-300">{level}</span>
             <span className="rounded-full bg-neutral-800 px-3 py-1">{followers.toLocaleString("en-US")} followers</span>

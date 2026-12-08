@@ -18,7 +18,7 @@ export async function scoreVideos(vids: VideoRow[], sinceIso: string, untilIso: 
   const ids = vids.map((v) => v.id);
   const owner = new Map(vids.map((v) => [v.id, v.user_id]));
   const [{ data: ratings }, { data: votes }, { data: allRatings }] = await Promise.all([
-    db.from("ratings").select("video_id,user_id,cijfer").in("video_id", ids).gte("created_at", sinceIso).lt("created_at", untilIso),
+    db.from("ratings").select("*").in("video_id", ids).gte("created_at", sinceIso).lt("created_at", untilIso),
     db.from("votes").select("video_id,value,user_id").in("video_id", ids),
     db.from("ratings").select("user_id"),
   ]);
@@ -27,6 +27,7 @@ export async function scoreVideos(vids: VideoRow[], sinceIso: string, untilIso: 
   const agg: Record<string, { p: number; n: number; k: number; kn: number; likes: number }> = {};
   ids.forEach((id) => (agg[id] = { p: 0, n: 0, k: 0, kn: 0, likes: 0 }));
   (ratings ?? []).forEach((r) => {
+    if (r.hidden_at) return; // door moderator verborgen
     if (excludeSelf && owner.get(r.video_id) === r.user_id) return;
     const a = agg[r.video_id];
     a.p += Number(r.cijfer);
@@ -64,8 +65,9 @@ export async function scoreVideos(vids: VideoRow[], sinceIso: string, untilIso: 
 }
 
 export async function candidates(sinceIso: string, untilIso = new Date().toISOString(), minVotes = 1): Promise<Candidate[]> {
-  const { data: vids } = await admin().from("videos").select("id,series_id,user_id,title,views,profiles(name,handle)").eq("status", "klaar").limit(1000);
-  return (await scoreVideos((vids ?? []) as unknown as VideoRow[], sinceIso, untilIso)).filter((c) => c.votes >= minVotes);
+  const { data: vids } = await admin().from("videos").select("*,profiles(name,handle)").eq("status", "klaar").limit(1000);
+  const visible = (vids ?? []).filter((v) => !v.hidden_at) as unknown as VideoRow[];
+  return (await scoreVideos(visible, sinceIso, untilIso)).filter((c) => c.votes >= minVotes);
 }
 
 // Makers die in de afgelopen 7 dagen al Film of the Day wonnen (max 1 per week).

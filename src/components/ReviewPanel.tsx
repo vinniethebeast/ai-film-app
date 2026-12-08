@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
+import ConfirmButton from "@/components/ConfirmButton";
+import { isAdminId, modAction } from "@/lib/mod-client";
 import { statsForVideos } from "@/lib/stats";
 import { deelscores, formatScore, type Video } from "@/lib/data";
 
@@ -194,6 +196,23 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
                   <span className="text-xs text-neutral-500">{new Date(r.created_at).toLocaleDateString("en-US")}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-line text-neutral-300">{r.comment}</p>
+                {isAdminId(user?.id) && r.user_id !== user?.id && (
+                  <div className="mt-1 flex flex-wrap items-center gap-3">
+                    <ConfirmButton label="Remove review" question="Remove this review?" confirmLabel="Remove"
+                      onConfirm={async () => {
+                        const e = await modAction({ action: "hide_review", user_id: r.user_id, video_id: video.id });
+                        if (!e) load();
+                        return e;
+                      }} />
+                    <ConfirmButton label="Block user" question="Block this user?" confirmLabel="Block"
+                      option={{ label: "also hide all their films and reviews", default: true }}
+                      onConfirm={async (purge) => {
+                        const e = await modAction({ action: "ban", user_id: r.user_id, purge });
+                        if (!e) load();
+                        return e;
+                      }} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

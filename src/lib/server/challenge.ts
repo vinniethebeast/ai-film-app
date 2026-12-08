@@ -7,11 +7,12 @@ import type { Challenge, ChallengeView, Entry } from "@/lib/challenge";
 export async function challengeEntries(c: Challenge): Promise<Entry[]> {
   const { data } = await admin()
     .from("videos")
-    .select("id,series_id,user_id,title,views,video_url,created_at,profiles(name,handle)")
+    .select("*,profiles(name,handle)")
     .eq("challenge_id", c.id)
     .eq("status", "klaar")
     .limit(500);
-  const scored = await scoreVideos((data ?? []) as unknown as VideoRow[], c.starts_at, c.vote_until, true);
+  const visible = (data ?? []).filter((v) => !v.hidden_at) as unknown as VideoRow[];
+  const scored = await scoreVideos(visible, c.starts_at, c.vote_until, true);
   const vetoed = new Set(c.vetoed ?? []);
   return scored
     .map((s) => ({

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { canCreate } from "@/lib/creators";
-import { admin, fal, missingKeys, userFromRequest } from "@/lib/server/admin";
+import { admin, fal, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
 import { PORTRAIT_MODEL } from "@/lib/models";
 
 export const maxDuration = 60;
@@ -12,6 +12,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
 
   if (!canCreate(user.id)) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
+  if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim().slice(0, 40);
   const look = String(body.look ?? "").trim().slice(0, 600);

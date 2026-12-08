@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { canCreate } from "@/lib/creators";
-import { admin, missingKeys, userFromRequest } from "@/lib/server/admin";
+import { admin, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
 import { sceneId } from "@/lib/server/studio";
 import { themes } from "@/lib/data";
 
@@ -10,6 +10,7 @@ export async function POST(req: Request) {
   const user = await userFromRequest(req);
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
   if (!canCreate(user.id)) return NextResponse.json({ error: "The studio opens soon." }, { status: 403 });
+  if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
 
   const body = await req.json().catch(() => ({}));
   const title = String(body.title ?? "").trim().slice(0, 80);

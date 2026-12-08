@@ -111,7 +111,7 @@ export const actions = {
     const { error } = await sb
       .from("ratings")
       .upsert({ user_id: userId, video_id: id, cijfer: r.cijfer, deel: r.deel, comment: r.comment, created_at: new Date().toISOString() });
-    if (error) return "Saving failed. Try again.";
+    if (error) return error.code === "42501" ? "Your account is blocked." : "Saving failed. Try again.";
     set({ ...state, ratings: { ...state.ratings, [id]: r } });
     return null;
   },

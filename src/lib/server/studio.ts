@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { admin, userFromRequest, missingKeys, DAILY_BUDGET_USD } from "./admin";
+import { admin, isBanned, userFromRequest, missingKeys, DAILY_BUDGET_USD } from "./admin";
 import { canCreate } from "@/lib/creators";
 import type { Character } from "./cast";
 
@@ -70,6 +70,7 @@ export async function loadDraft(req: Request, id: string): Promise<{ draft: Draf
   const user = await userFromRequest(req);
   if (!user) return { error: NextResponse.json({ error: "Log in first." }, { status: 401 }) };
   if (!canCreate(user.id)) return { error: NextResponse.json({ error: "The studio opens soon." }, { status: 403 }) };
+  if (await isBanned(user.id)) return { error: NextResponse.json({ error: "Your account is blocked." }, { status: 403 }) };
   const { data } = await admin()
     .from("videos")
     .select("*")

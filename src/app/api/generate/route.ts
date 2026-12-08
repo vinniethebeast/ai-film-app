@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { canCreate } from "@/lib/creators";
-import { admin, fal, missingKeys, userFromRequest, DAILY_BUDGET_USD } from "@/lib/server/admin";
+import { admin, fal, isBanned, missingKeys, userFromRequest, DAILY_BUDGET_USD } from "@/lib/server/admin";
 import { themes } from "@/lib/data";
 import { MODELS, MAX_SCENES, KLING_REFERENCE, costUsd, euro, falInput, type Quality } from "@/lib/models";
 
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
 
   if (!canCreate(user.id)) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
+  if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const title = String(body.title ?? "").trim().slice(0, 80);
   const description = String(body.description ?? "").trim().slice(0, 500);

@@ -21,6 +21,12 @@ export function fal() {
   return createFalClient({ credentials: process.env.FAL_KEY });
 }
 
+// Is dit account geblokkeerd door de beheerder? ("*" zodat het ook werkt vóór 15_moderation.sql)
+export async function isBanned(userId: string) {
+  const { data } = await admin().from("profiles").select("*").eq("id", userId).maybeSingle();
+  return Boolean((data as { banned_at?: string | null } | null)?.banned_at);
+}
+
 export async function userFromRequest(req: Request) {
   const token = req.headers.get("authorization")?.replace("Bearer ", "");
   if (!token) return null;

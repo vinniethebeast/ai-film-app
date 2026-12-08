@@ -51,7 +51,7 @@ export async function myVideos(userId: string) {
 
 export const makerName = (v: CommunityVideo) => v.profiles?.name || v.profiles?.handle || "New maker";
 
-export type PublicProfile = { id: string; handle: string; name: string | null; bio: string | null; level: string; socials?: { tiktok?: string; instagram?: string; youtube?: string } | null };
+export type PublicProfile = { id: string; handle: string; name: string | null; bio: string | null; level: string; banned_at?: string | null; socials?: { tiktok?: string; instagram?: string; youtube?: string } | null };
 
 export async function profileByHandle(handle: string) {
   const sb = getSupabase();
