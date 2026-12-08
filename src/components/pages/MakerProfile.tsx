@@ -34,7 +34,7 @@ export default function MakerProfile() {
   }, [handle]);
 
   if (p === undefined) return null;
-  if (p === null) return <main className="p-10 text-center text-neutral-400">This maker doesn't exist.</main>;
+  if (p === null) return <main className="p-10 text-center text-neutral-400">This maker doesn’t exist.</main>;
   const name = p.name || p.handle;
   const views = list.reduce((s, v) => s + v.views, 0);
   const rated = Object.values(stats).filter((x) => x.stemmen);

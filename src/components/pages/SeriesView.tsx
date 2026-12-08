@@ -29,7 +29,7 @@ export default function SeriesView() {
   const clips = useMemo(() => trailerClips(eps), [eps]);
 
   if (serie === undefined) return null;
-  if (!serie) return <main className="p-10 text-center text-neutral-400">This series doesn't exist.</main>;
+  if (!serie) return <main className="p-10 text-center text-neutral-400">This series doesn’t exist.</main>;
 
   const seasons = Array.from(new Set(eps.map((e) => e.season ?? 1))).sort((a, b) => a - b);
   const active = season ?? seasons[0] ?? 1;

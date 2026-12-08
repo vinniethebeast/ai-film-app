@@ -54,7 +54,7 @@ export default function CommunityWatch() {
   }, [id]);
 
   if (v === undefined) return null;
-  if (v === null) return <main className="p-10 text-center text-neutral-400">This film doesn't exist (anymore).</main>;
+  if (v === null) return <main className="p-10 text-center text-neutral-400">This film doesn’t exist (anymore).</main>;
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">

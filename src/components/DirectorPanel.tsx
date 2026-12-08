@@ -91,7 +91,7 @@ export default function DirectorPanel({
         <button onClick={() => setOpen(false)} className="text-sm text-neutral-400">Hide</button>
       </div>
 
-      <p className="mt-3 text-sm text-neutral-300">1. What film do you want to make? Write it like you'd tell a friend.</p>
+      <p className="mt-3 text-sm text-neutral-300">1. What film do you want to make? Write it like you’d tell a friend.</p>
       <textarea className={`${input} mt-2`} rows={3} maxLength={2000} value={idea} onChange={(e) => setIdea(e.target.value)}
         placeholder="E.g. an astronaut wakes up on an abandoned space station and realises someone else is on board" />
       {!qs && (

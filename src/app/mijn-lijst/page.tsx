@@ -24,7 +24,7 @@ export default function MijnLijst() {
       <div className="-mx-4 md:-mx-8">
         <FollowingRow />
       </div>
-      {s.following.length === 0 && <p className="mt-8 text-neutral-400">You don't follow anyone yet. Click <b>Follow</b> on a maker.</p>}
+      {s.following.length === 0 && <p className="mt-8 text-neutral-400">You don’t follow anyone yet. Click <b>Follow</b> on a maker.</p>}
     </main>
   );
 }

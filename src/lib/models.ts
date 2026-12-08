@@ -67,21 +67,21 @@ export type FilmStyle = "realistic" | "animated3d" | "anime" | "cartoon" | "noir
 export const STYLES: Record<FilmStyle, { label: string; still: string; motion: string; negative: string; engine: Engine }> = {
   realistic: {
     label: "Photorealistic",
-    still: "Photorealistic film still from a high-budget feature film, shot on ARRI Alexa 35 with anamorphic lenses, 16:9, motivated practical lighting, realistic proportions and anatomy, natural skin texture with pores, true-to-life colors, subtle film grain, shallow depth of field. Not CGI, not a render, not illustrated, no plastic skin, no text, no watermark.",
+    still: "Photorealistic film still from a high-budget feature film, shot on ARRI Alexa 35 with anamorphic lenses, 16:9, motivated practical lighting, realistic proportions and anatomy, rich tactile texture (visible skin pores and fine lines, fabric weave, worn and scratched materials, dust in the air), true-to-life colors, subtle film grain, shallow depth of field. Not CGI, not a render, not illustrated, no plastic skin, no text, no watermark.",
     motion: "Photorealistic live-action footage, natural human motion and expressions.",
     negative: "cartoon, anime, CGI, 3D render, plastic skin, waxy faces, distorted or morphing faces, extra fingers, warped hands, text, subtitles, captions, watermark, logo, flicker, low quality, blurry",
     engine: "veo",
   },
   animated3d: {
     label: "3D animation",
-    still: "Still from a high-end 3D animated feature film: appealing stylized characters with expressive faces, soft global illumination, rich saturated colors, detailed materials and textures, cinematic composition, 16:9. No text, no watermark.",
+    still: "Still from a high-end 3D animated feature film: appealing stylized characters with expressive faces, soft global illumination, rich saturated colors, richly detailed materials and surface textures (fabric, skin, wood, metal), cinematic composition, 16:9. No text, no watermark.",
     motion: "High-end 3D animated feature film, smooth expressive character animation.",
     negative: "photorealistic, live action, distorted faces, extra fingers, text, subtitles, watermark, logo, flicker, low quality, blurry",
     engine: "kling",
   },
   anime: {
     label: "Anime",
-    still: "Still from a hand-drawn Japanese anime feature film: clean line art, cel shading, detailed painted backgrounds, dramatic cinematic lighting, 16:9. No text, no watermark.",
+    still: "Still from a hand-drawn Japanese anime feature film: clean line art, cel shading, detailed textured painted backgrounds, dramatic cinematic lighting, 16:9. No text, no watermark.",
     motion: "Hand-drawn anime animation, fluid character motion, consistent line art.",
     negative: "photorealistic, 3D render, live action, distorted faces, extra fingers, text, subtitles, watermark, logo, flicker, low quality",
     engine: "kling",
@@ -95,7 +95,7 @@ export const STYLES: Record<FilmStyle, { label: string; still: string; motion: s
   },
   noir: {
     label: "Film noir (B&W)",
-    still: "Black-and-white film noir still, photorealistic, high-contrast chiaroscuro lighting, hard shadows through blinds, smoke, 1940s wardrobe and setting, 35mm grain, 16:9. No color, no text, no watermark.",
+    still: "Black-and-white film noir still, photorealistic, high-contrast chiaroscuro lighting, hard shadows through blinds, smoke, 1940s wardrobe and setting, tactile textures of skin, wool and wet streets, 35mm grain, 16:9. No color, no text, no watermark.",
     motion: "Black-and-white film noir footage, photorealistic, moody slow camera moves.",
     negative: "color, cartoon, anime, CGI, plastic skin, distorted faces, extra fingers, text, subtitles, watermark, logo, flicker, low quality",
     engine: "veo",
