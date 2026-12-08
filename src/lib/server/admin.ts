@@ -4,9 +4,8 @@ import { createFalClient } from "@fal-ai/client";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://nsdlzlvgfzydnujmljxz.supabase.co";
 
-export const MODEL_ID = "fal-ai/veo3.1/lite";
-export const MODEL_NAME = "Veo 3.1 Lite";
-export const DAILY_LIMIT = Number(process.env.DAILY_VIDEO_LIMIT || 3);
+// Maximaal bedrag (USD) dat één maker per 24 uur aan AI-video mag uitgeven.
+export const DAILY_BUDGET_USD = Number(process.env.DAILY_BUDGET_USD || 6);
 
 export function missingKeys() {
   return ["SUPABASE_SECRET_KEY", "FAL_KEY"].filter((k) => !process.env[k]);

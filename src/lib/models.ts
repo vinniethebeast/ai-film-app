@@ -1,0 +1,40 @@
+// AI-videomodellen via fal.ai. Prijzen in USD per seconde (met geluid), december 2026.
+export type Quality = "snel" | "bioscoop";
+
+export const MODELS: Record<Quality, {
+  label: string;
+  model: string;
+  endpoint: string;
+  pricePerSec: number;
+  durations: number[]; // toegestane scène-lengtes in seconden
+  blurb: string;
+}> = {
+  snel: {
+    label: "Snel",
+    model: "Veo 3.1 Lite",
+    endpoint: "fal-ai/veo3.1/lite",
+    pricePerSec: 0.05,
+    durations: [4, 6, 8],
+    blurb: "Goedkoop, goed om ideeën te testen",
+  },
+  bioscoop: {
+    label: "Bioscoop",
+    model: "Kling 3 Pro",
+    endpoint: "fal-ai/kling-video/v3/pro/text-to-video",
+    pricePerSec: 0.168,
+    durations: [5, 10, 15],
+    blurb: "Veel betere beelden, tot 15 sec per scène",
+  },
+};
+
+export const MAX_SCENES = 6;
+export const EUR_PER_USD = 0.92;
+
+export function falInput(q: Quality, prompt: string, seconds: number) {
+  if (q === "snel")
+    return { prompt, duration: `${seconds}s`, resolution: "720p", aspect_ratio: "16:9", generate_audio: true };
+  return { prompt, duration: String(seconds), aspect_ratio: "16:9", generate_audio: true };
+}
+
+export const costUsd = (q: Quality, secs: number[]) => secs.reduce((t, s) => t + s * MODELS[q].pricePerSec, 0);
+export const euro = (usd: number) => `€${(usd * EUR_PER_USD).toFixed(2).replace(".", ",")}`;

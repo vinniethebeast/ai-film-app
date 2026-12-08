@@ -17,10 +17,14 @@ export type CommunityVideo = {
   series_id: string | null;
   season: number | null;
   episode: number | null;
+  scenes?: { prompt: string; seconds: number; status: string; url?: string }[];
+  quality?: string;
+  cost_usd?: number;
   profiles: { name: string | null; handle: string | null; level: string } | null;
 };
 
-const cols = "id,title,theme,description,prompt,model,status,video_url,views,created_at,user_id,series_id,season,episode,profiles(name,handle,level)";
+// "*" zodat oudere databases zonder nieuwe kolommen ook blijven werken
+const cols = "*,profiles(name,handle,level)";
 
 export async function latestVideos(limit = 20) {
   const sb = getSupabase();
@@ -103,3 +107,9 @@ export async function moveToSeries(videoId: string, seriesId: string | null, sea
 
 export const epLabel = (v: Pick<CommunityVideo, "season" | "episode">) =>
   v.season && v.episode ? `S${v.season} · A${v.episode}` : "";
+
+// Alle klare scène-URL's op volgorde (oude films: alleen video_url)
+export const sceneUrls = (v: Pick<CommunityVideo, "scenes" | "video_url">) => {
+  const urls = (v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => s.url!);
+  return urls.length ? urls : v.video_url ? [v.video_url] : [];
+};

@@ -7,12 +7,17 @@ import { useUser } from "@/lib/supabase/useUser";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
 import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
+import { MODELS, MAX_SCENES, costUsd, euro, type Quality } from "@/lib/models";
+
+type Scene = { prompt: string; seconds: number };
 
 export default function Maak() {
   const { user, loading } = useUser();
   const [title, setTitle] = useState("");
   const [theme, setTheme] = useState(themes[0]);
-  const [prompt, setPrompt] = useState("");
+  const [quality, setQuality] = useState<Quality>("bioscoop");
+  const [scenes, setScenes] = useState<Scene[]>([{ prompt: "", seconds: 10 }]);
+  const [progress, setProgress] = useState<{ klaar: number; totaal: number } | null>(null);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +34,7 @@ export default function Maak() {
     if (!jobId) return;
     const t = setInterval(async () => {
       const r = await fetch(`/api/generate/${jobId}`).then((r) => r.json()).catch(() => null);
+      if (r?.totaal) setProgress({ klaar: r.klaar, totaal: r.totaal });
       if (r?.status && r.status !== "bezig") {
         setStatus(r.status);
         clearInterval(t);
@@ -45,13 +51,24 @@ export default function Maak() {
     const r = await fetch("/api/generate", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
-      body: JSON.stringify({ title, theme, prompt, description, ...serie }),
+      body: JSON.stringify({ title, theme, description, quality, scenes, ...serie }),
     });
     const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
     setBusy(false);
     if (!r.ok) return setError(j.error);
     setJobId(j.id);
     setStatus("bezig");
+    setProgress({ klaar: 0, totaal: scenes.length });
+  }
+
+  const m = MODELS[quality];
+  const fit = (sec: number, q: Quality) => MODELS[q].durations.reduce((a, b) => (Math.abs(b - sec) < Math.abs(a - sec) ? b : a));
+  const total = scenes.reduce((t, sc) => t + sc.seconds, 0);
+  const cost = costUsd(quality, scenes.map((sc) => sc.seconds));
+  const setScene = (i: number, patch: Partial<Scene>) => setScenes(scenes.map((sc, n) => (n === i ? { ...sc, ...patch } : sc)));
+  function pickQuality(q: Quality) {
+    setQuality(q);
+    setScenes(scenes.map((sc) => ({ ...sc, seconds: fit(sc.seconds, q) })));
   }
 
   const input = "w-full rounded bg-neutral-800 px-3 py-2 outline-none ring-rose-500 focus:ring-2";
@@ -70,7 +87,7 @@ export default function Maak() {
   return (
     <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
       <h1 className="text-3xl font-black">Maak een film</h1>
-      <p className="mt-1 text-sm text-neutral-400">Beschrijf je scène. De AI (Veo 3.1 Lite) maakt er een clip van 8 seconden met geluid van.</p>
+      <p className="mt-1 text-sm text-neutral-400">Beschrijf je film scène voor scène. De AI maakt elke scène met beeld en geluid, en speelt ze achter elkaar af.</p>
 
       {jobId ? (
         <div className="mt-8 rounded-lg bg-neutral-900 p-6 text-center">
@@ -78,7 +95,10 @@ export default function Maak() {
             <>
               <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-neutral-700 border-t-rose-500" />
               <p className="mt-4 font-semibold">Je film wordt gemaakt…</p>
-              <p className="text-sm text-neutral-400">Dit duurt meestal 1 tot 3 minuten. Je mag deze pagina open laten.</p>
+              {progress && progress.totaal > 1 && (
+                <p className="mt-1 text-sm text-rose-300">{progress.klaar} van {progress.totaal} scènes klaar</p>
+              )}
+              <p className="text-sm text-neutral-400">Dit duurt meestal 2 tot 6 minuten. Je mag deze pagina open laten.</p>
             </>
           )}
           {status === "klaar" && (
@@ -89,7 +109,7 @@ export default function Maak() {
           )}
           {status === "mislukt" && <p className="text-rose-400">Het maken is mislukt. Probeer een andere prompt.</p>}
           {status !== "bezig" && (
-            <button onClick={() => { setJobId(null); setStatus(""); setPrompt(""); setTitle(""); }} className="mt-4 block w-full text-sm underline">
+            <button onClick={() => { setJobId(null); setStatus(""); setScenes([{ prompt: "", seconds: fit(10, quality) }]); setTitle(""); setProgress(null); }} className="mt-4 block w-full text-sm underline">
               Nog een film maken
             </button>
           )}
@@ -101,19 +121,55 @@ export default function Maak() {
           <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
             {themes.map((t) => <option key={t}>{t}</option>)}
           </select>
-          <textarea
-            className={input}
-            required
-            minLength={10}
-            maxLength={1500}
-            rows={5}
-            placeholder="Prompt, bijv: Een astronaut loopt in slow motion door een neonverlichte straat in Tokio, regen, filmische belichting"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-          />
+          <div className="grid grid-cols-2 gap-2">
+            {(Object.keys(MODELS) as Quality[]).map((q) => (
+              <button type="button" key={q} onClick={() => pickQuality(q)}
+                className={`rounded-lg border p-3 text-left ${quality === q ? "border-rose-500 bg-rose-600/15" : "border-neutral-800 hover:border-neutral-600"}`}>
+                <p className="font-bold">{MODELS[q].label} <span className="text-xs font-normal text-neutral-400">· {MODELS[q].model}</span></p>
+                <p className="text-xs text-neutral-400">{MODELS[q].blurb}</p>
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-3">
+            {scenes.map((sc, i) => (
+              <div key={i} className="rounded-lg border border-neutral-800 p-3">
+                <div className="mb-2 flex items-center justify-between text-sm">
+                  <span className="font-semibold">Scène {i + 1}</span>
+                  <div className="flex items-center gap-2">
+                    <select className="rounded bg-neutral-800 px-2 py-1" value={sc.seconds} onChange={(e) => setScene(i, { seconds: Number(e.target.value) })}>
+                      {m.durations.map((d) => <option key={d} value={d}>{d} sec</option>)}
+                    </select>
+                    {scenes.length > 1 && (
+                      <button type="button" onClick={() => setScenes(scenes.filter((_, n) => n !== i))} className="text-neutral-400 hover:text-rose-400">✕</button>
+                    )}
+                  </div>
+                </div>
+                <textarea
+                  className={input}
+                  required
+                  minLength={10}
+                  maxLength={1500}
+                  rows={4}
+                  placeholder={i === 0
+                    ? "Bijv: Wijd shot van een verroest ruimtestation rond Saturnus, de ringen gloeien goud, langzame camerabeweging naar een raam"
+                    : "Wat gebeurt er daarna? Beschrijf één shot: wie, waar, wat beweegt er, en welk geluid."}
+                  value={sc.prompt}
+                  onChange={(e) => setScene(i, { prompt: e.target.value })}
+                />
+              </div>
+            ))}
+            {scenes.length < MAX_SCENES && (
+              <button type="button" onClick={() => setScenes([...scenes, { prompt: "", seconds: sc0(scenes, m.durations) }])}
+                className="w-full rounded-lg border border-dashed border-neutral-700 py-2 text-sm text-neutral-300 hover:border-rose-500">
+                + Scène toevoegen
+              </button>
+            )}
+            <p className="text-xs text-neutral-500">Tip: beschrijf per scène één shot. Te veel in één scène levert rommelige beelden op.</p>
+          </div>
           <textarea className={input} maxLength={500} rows={2} placeholder="Korte beschrijving voor kijkers (optioneel)" value={description} onChange={(e) => setDescription(e.target.value)} />
           <button disabled={busy} className="w-full rounded bg-rose-600 py-3 font-bold hover:bg-rose-500 disabled:opacity-50">
-            {busy ? "Versturen…" : "🎬 Genereer film"}
+            {busy ? "Versturen…" : `🎬 Genereer film · ${total} sec · ± ${euro(cost)}`}
           </button>
           {error && <p className="text-sm text-rose-400">{error}</p>}
         </form>
@@ -137,3 +193,5 @@ export default function Maak() {
     </main>
   );
 }
+
+const sc0 = (scenes: { seconds: number }[], durations: number[]) => scenes[scenes.length - 1]?.seconds ?? durations[durations.length - 1];

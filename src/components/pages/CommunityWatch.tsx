@@ -8,7 +8,8 @@ import ReviewPanel from "@/components/ReviewPanel";
 import { statsForVideos } from "@/lib/stats";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
-import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, type CommunityVideo } from "@/lib/community";
+import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, sceneUrls, type CommunityVideo } from "@/lib/community";
+import ScenePlayer from "@/components/ScenePlayer";
 import { formatViews } from "@/lib/data";
 
 export default function CommunityWatch() {
@@ -57,7 +58,7 @@ export default function CommunityWatch() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
       {v.status === "klaar" && v.video_url ? (
-        <video src={v.video_url} controls autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" />
+        <ScenePlayer urls={sceneUrls(v)} />
       ) : (
         <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
           {v.status === "bezig" ? "Deze film wordt nog gemaakt…" : "Het maken van deze film is mislukt."}
