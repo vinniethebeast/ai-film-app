@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canCreate } from "@/lib/creators";
 import { admin, fal, missingKeys, userFromRequest } from "@/lib/server/admin";
 import { PORTRAIT_MODEL } from "@/lib/models";
 
@@ -10,6 +11,7 @@ export async function POST(req: Request) {
   const user = await userFromRequest(req);
   if (!user) return NextResponse.json({ error: "Log eerst in." }, { status: 401 });
 
+  if (!canCreate(user.id)) return NextResponse.json({ error: "Films maken is binnenkort beschikbaar." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim().slice(0, 40);
   const look = String(body.look ?? "").trim().slice(0, 600);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
+import { canCreate } from "@/lib/creators";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
 import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
@@ -84,6 +85,16 @@ export default function Maak() {
         <p className="mt-4 text-neutral-300">
           <Link href="/login" className="text-rose-400 underline">Log in</Link> om met AI een film te maken.
         </p>
+      </main>
+    );
+
+  if (!canCreate(user.id))
+    return (
+      <main className="mx-auto max-w-lg px-4 pt-16 text-center">
+        <h1 className="text-3xl font-black">Maak een film</h1>
+        <p className="mt-4 text-neutral-300">🎬 Films maken met AI is binnenkort voor iedereen beschikbaar.</p>
+        <p className="mt-2 text-sm text-neutral-500">Kijk, beoordeel en volg makers in de tussentijd.</p>
+        <Link href="/" className="mt-6 inline-block rounded bg-rose-600 px-6 py-2 font-bold">Naar Ontdekken</Link>
       </main>
     );
 
