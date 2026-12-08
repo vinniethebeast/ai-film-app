@@ -13,7 +13,7 @@ export default function Ranglijsten() {
   const makerRank = makers
     .map((m) => {
       const vs = videosByMaker(m.handle);
-      const avg = vs.reduce((s, v) => s + (v.publiek + v.kenner) / 2, 0) / vs.length;
+      const avg = vs.reduce((s, v) => s + v.publiek, 0) / vs.length;
       return { m, avg, views: vs.reduce((s, v) => s + v.views, 0) };
     })
     .sort((a, b) => b.avg - a.avg);
@@ -48,8 +48,8 @@ export default function Ranglijsten() {
                   <p className="truncate text-sm text-neutral-400">{getMaker(v.maker)?.name} · {v.theme} · {formatViews(v.views)}</p>
                 </div>
                 <div className="text-right text-sm">
-                  <p><span className="text-neutral-400">Publiek</span> <b>{formatScore(v.publiek)}</b></p>
-                  <p><span className="text-neutral-400">Kenner</span> <b>{formatScore(v.kenner)}</b></p>
+                  <p><span className="text-neutral-400">Publiek</span> <b>{formatScore(v.publiek)}★</b></p>
+                  <p><span className="text-neutral-400">Kenner</span> <b>{formatScore(v.kenner)}★</b></p>
                 </div>
               </Link>
             </li>
@@ -68,7 +68,7 @@ export default function Ranglijsten() {
                   <p className="font-semibold">{m.name}</p>
                   <p className="text-xs text-neutral-400">{m.level} · {formatViews(views)}</p>
                 </div>
-                <b>{formatScore(avg)}</b>
+                <b>{formatScore(avg)}★</b>
               </Link>
             </li>
           ))}

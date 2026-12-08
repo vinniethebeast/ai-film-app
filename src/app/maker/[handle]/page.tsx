@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import VideoCard from "@/components/VideoCard";
+import DemoMakerFilms from "@/components/DemoMakerFilms";
 import { FollowButton } from "@/components/InteractionBar";
 import { makers, getMaker, videosByMaker, formatViews } from "@/lib/data";
 
@@ -36,12 +36,7 @@ export default async function MakerPage(props: PageProps<"/maker/[handle]">) {
           </div>
         </div>
       </div>
-      <h2 className="mt-10 mb-4 text-xl font-bold">Films</h2>
-      <div className="flex flex-wrap gap-6">
-        {list.map((v) => (
-          <VideoCard key={v.id} video={v} />
-        ))}
-      </div>
+      <DemoMakerFilms handle={maker.handle} />
     </main>
   );
 }

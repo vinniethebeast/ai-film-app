@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import VideoRow from "@/components/VideoRow";
 import InteractionBar from "@/components/InteractionBar";
-import RatingPanel from "@/components/RatingPanel";
+import ReviewPanel from "@/components/ReviewPanel";
 import { videos, getVideo, getMaker, formatViews, formatAge, videoSrc, posterSrc } from "@/lib/data";
 
 export function generateStaticParams() {
@@ -49,7 +49,7 @@ export default async function WatchPage(props: PageProps<"/watch/[id]">) {
         </div>
 
         <div className="mt-4">
-          <RatingPanel video={video} />
+          <ReviewPanel video={video} />
         </div>
 
         <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">

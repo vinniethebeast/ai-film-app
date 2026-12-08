@@ -3,7 +3,10 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FollowButton } from "@/components/InteractionBar";
+import InteractionBar, { FollowButton } from "@/components/InteractionBar";
+import ReviewPanel from "@/components/ReviewPanel";
+import { statsForVideos } from "@/lib/stats";
+import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { getCommunityVideo, makerName, type CommunityVideo } from "@/lib/community";
 import { formatViews } from "@/lib/data";
@@ -12,6 +15,12 @@ export default function CommunityWatch() {
   const { id } = useParams<{ id: string }>();
   const [v, setV] = useState<CommunityVideo | null | undefined>(undefined);
   const counted = useRef(false);
+  const { user } = useUser();
+  const [likes, setLikes] = useState(0);
+
+  useEffect(() => {
+    statsForVideos([id], user?.id).then((s) => setLikes(s[id].likes));
+  }, [id, user?.id]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -62,6 +71,16 @@ export default function CommunityWatch() {
         </Link>
         {v.profiles?.handle && <FollowButton handle={v.profiles.handle} />}
       </div>
+      {v.status === "klaar" && (
+        <>
+          <div className="mt-4">
+            <InteractionBar video={{ id: v.id, likes, maker: v.profiles?.handle ?? "" }} hideFollow />
+          </div>
+          <div className="mt-4">
+            <ReviewPanel video={{ id: v.id, publiek: 0, kenner: 0, stemmen: 0 }} />
+          </div>
+        </>
+      )}
       <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
         {v.description && <p>{v.description}</p>}
         <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Gemaakt met:</span> {v.model}</p>

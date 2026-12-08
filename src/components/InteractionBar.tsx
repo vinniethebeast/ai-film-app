@@ -5,7 +5,7 @@ import type { Video } from "@/lib/data";
 
 const btn = "rounded-full px-4 py-2 text-sm font-semibold transition";
 
-export default function InteractionBar({ video }: { video: Video }) {
+export default function InteractionBar({ video, hideFollow }: { video: Pick<Video, "id" | "likes" | "maker">; hideFollow?: boolean }) {
   const s = useStore();
   const vote = s.votes[video.id];
   const saved = s.saved.includes(video.id);
@@ -23,7 +23,7 @@ export default function InteractionBar({ video }: { video: Video }) {
       <button onClick={() => actions.toggleSave(video.id)} className={`${btn} ${saved ? "bg-white text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>
         {saved ? "✓ Opgeslagen" : "+ Mijn lijst"}
       </button>
-      <FollowButton handle={video.maker} following={following} />
+      {!hideFollow && <FollowButton handle={video.maker} following={following} />}
     </div>
   );
 }

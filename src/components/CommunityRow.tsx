@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { latestVideos, makerName, type CommunityVideo } from "@/lib/community";
-import { formatViews } from "@/lib/data";
+import { formatViews, formatScore } from "@/lib/data";
 
-export function CommunityCard({ v }: { v: CommunityVideo }) {
+export function CommunityCard({ v, rating }: { v: CommunityVideo; rating?: number }) {
   return (
     <Link href={`/v/${v.id}`} className="group block w-64 shrink-0 md:w-72">
       <div className="relative aspect-video overflow-hidden rounded-md bg-neutral-800 ring-rose-500 transition group-hover:scale-[1.03] group-hover:ring-2">
@@ -25,12 +25,16 @@ export function CommunityCard({ v }: { v: CommunityVideo }) {
             {v.status === "bezig" ? "Wordt gemaakt…" : "Mislukt"}
           </div>
         )}
-        <span className="absolute left-1.5 top-1.5 rounded bg-rose-600 px-1.5 text-xs font-bold">NIEUW</span>
+        {rating ? (
+          <span className="absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 text-xs font-bold text-amber-300">★ {formatScore(rating)}</span>
+        ) : (
+          <span className="absolute left-1.5 top-1.5 rounded bg-rose-600 px-1.5 text-xs font-bold">NIEUW</span>
+        )}
       </div>
       <div className="mt-2">
         <h3 className="truncate font-semibold">{v.title}</h3>
         <p className="truncate text-sm text-neutral-400">{makerName(v)}</p>
-        <p className="text-xs text-neutral-500">{formatViews(v.views)} · {v.theme}</p>
+        <p className="text-xs text-neutral-500">{formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("nl-NL")}</p>
       </div>
     </Link>
   );
