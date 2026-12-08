@@ -20,6 +20,10 @@ export type Video = {
   durationSec: number;
   views: number;
   uploadedDaysAgo: number;
+  likes: number;
+  publiek: number; // publiekscijfer 1-10
+  kenner: number; // kennerscijfer 1-10
+  stemmen: number; // aantal beoordelingen
 };
 
 export const makers: Maker[] = [
@@ -29,14 +33,14 @@ export const makers: Maker[] = [
 ];
 
 export const videos: Video[] = [
-  { id: "neon-stad", title: "Neon Stad", maker: "luna", theme: "Sci-fi", description: "Een duik in een eindeloze stad van licht.", prompt: "Endless fractal neon city, slow zoom, cinematic", model: "Veo 3.1 Lite", durationSec: 8, views: 184_302, uploadedDaysAgo: 2 },
-  { id: "zonnestorm", title: "Zonnestorm", maker: "luna", theme: "Sci-fi", description: "Een ruimteschip vliegt de kern van een zonnestorm in.", prompt: "Spaceship diving into a golden solar storm, deep zoom", model: "Veo 3.1 Lite", durationSec: 8, views: 96_120, uploadedDaysAgo: 5 },
-  { id: "signaal", title: "Het Signaal", maker: "kas", theme: "Horror", description: "Een vreemd patroon verschijnt op elk scherm in de stad.", prompt: "Glitching pattern spreading over screens, eerie", model: "Kling 2.5", durationSec: 8, views: 58_744, uploadedDaysAgo: 1 },
-  { id: "leven", title: "Uitbraak", maker: "kas", theme: "Horror", description: "Iets groeit. En het stopt niet.", prompt: "Red organic cells multiplying in the dark", model: "Veo 3.1 Lite", durationSec: 8, views: 41_009, uploadedDaysAgo: 9 },
-  { id: "glitch", title: "Kanaal 404", maker: "kas", theme: "Experimenteel", description: "Wat als de tv terugkijkt?", prompt: "Retro tv test pattern melting into colors", model: "Wan 2.5", durationSec: 8, views: 12_530, uploadedDaysAgo: 3 },
-  { id: "oceaan", title: "Diepzee", maker: "noor", theme: "Natuur", description: "Rustige beelden van de diepe oceaan.", prompt: "Calm deep ocean light, gentle movement", model: "Veo 3.1 Lite", durationSec: 8, views: 3_214, uploadedDaysAgo: 0 },
-  { id: "woestijn", title: "Woestijnzon", maker: "noor", theme: "Natuur", description: "De zon komt op boven een eindeloze woestijn.", prompt: "Desert sunrise, warm glow, slow", model: "Veo 3.1 Lite", durationSec: 8, views: 1_877, uploadedDaysAgo: 4 },
-  { id: "nachtvlucht", title: "Nachtvlucht", maker: "luna", theme: "Experimenteel", description: "Een droom in paars en zwart.", prompt: "Purple dreamlike night flight, abstract", model: "Kling 2.5", durationSec: 8, views: 22_610, uploadedDaysAgo: 12 },
+  { id: "neon-stad", title: "Neon Stad", maker: "luna", theme: "Sci-fi", description: "Een duik in een eindeloze stad van licht.", prompt: "Endless fractal neon city, slow zoom, cinematic", model: "Veo 3.1 Lite", durationSec: 8, views: 184_302, uploadedDaysAgo: 2, likes: 9120, publiek: 8.4, kenner: 8.9, stemmen: 1302 },
+  { id: "zonnestorm", title: "Zonnestorm", maker: "luna", theme: "Sci-fi", description: "Een ruimteschip vliegt de kern van een zonnestorm in.", prompt: "Spaceship diving into a golden solar storm, deep zoom", model: "Veo 3.1 Lite", durationSec: 8, views: 96_120, uploadedDaysAgo: 5, likes: 4410, publiek: 8.1, kenner: 8.6, stemmen: 712 },
+  { id: "signaal", title: "Het Signaal", maker: "kas", theme: "Horror", description: "Een vreemd patroon verschijnt op elk scherm in de stad.", prompt: "Glitching pattern spreading over screens, eerie", model: "Kling 2.5", durationSec: 8, views: 58_744, uploadedDaysAgo: 1, likes: 3380, publiek: 7.9, kenner: 8.3, stemmen: 640 },
+  { id: "leven", title: "Uitbraak", maker: "kas", theme: "Horror", description: "Iets groeit. En het stopt niet.", prompt: "Red organic cells multiplying in the dark", model: "Veo 3.1 Lite", durationSec: 8, views: 41_009, uploadedDaysAgo: 9, likes: 1904, publiek: 7.2, kenner: 6.8, stemmen: 388 },
+  { id: "glitch", title: "Kanaal 404", maker: "kas", theme: "Experimenteel", description: "Wat als de tv terugkijkt?", prompt: "Retro tv test pattern melting into colors", model: "Wan 2.5", durationSec: 8, views: 12_530, uploadedDaysAgo: 3, likes: 611, publiek: 6.9, kenner: 7.7, stemmen: 140 },
+  { id: "oceaan", title: "Diepzee", maker: "noor", theme: "Natuur", description: "Rustige beelden van de diepe oceaan.", prompt: "Calm deep ocean light, gentle movement", model: "Veo 3.1 Lite", durationSec: 8, views: 3_214, uploadedDaysAgo: 0, likes: 198, publiek: 7.4, kenner: 7.0, stemmen: 41 },
+  { id: "woestijn", title: "Woestijnzon", maker: "noor", theme: "Natuur", description: "De zon komt op boven een eindeloze woestijn.", prompt: "Desert sunrise, warm glow, slow", model: "Veo 3.1 Lite", durationSec: 8, views: 1_877, uploadedDaysAgo: 4, likes: 102, publiek: 7.0, kenner: 6.5, stemmen: 22 },
+  { id: "nachtvlucht", title: "Nachtvlucht", maker: "luna", theme: "Experimenteel", description: "Een droom in paars en zwart.", prompt: "Purple dreamlike night flight, abstract", model: "Kling 2.5", durationSec: 8, views: 22_610, uploadedDaysAgo: 12, likes: 1201, publiek: 7.6, kenner: 8.1, stemmen: 259 },
 ];
 
 export const getVideo = (id: string) => videos.find((v) => v.id === id);
@@ -64,3 +68,7 @@ export function formatDuration(sec: number) {
   const s = sec % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+
+export const deelscores = ["Verhaal", "Beeld", "Geluid", "Echtheid", "Originaliteit"] as const;
+
+export const formatScore = (n: number) => n.toFixed(1).replace(".", ",");

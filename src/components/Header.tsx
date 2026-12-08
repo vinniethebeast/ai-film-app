@@ -10,7 +10,8 @@ export default function Header() {
           </Link>
           <nav className="hidden gap-5 text-sm text-neutral-300 md:flex">
             <Link href="/" className="hover:text-white">Ontdekken</Link>
-            <span className="cursor-not-allowed text-neutral-500" title="Komt binnenkort">Ranglijsten</span>
+            <Link href="/ranglijsten" className="hover:text-white">Ranglijsten</Link>
+            <Link href="/mijn-lijst" className="hover:text-white">Mijn lijst</Link>
             <span className="cursor-not-allowed text-neutral-500" title="Komt binnenkort">Maak een film</span>
           </nav>
         </div>

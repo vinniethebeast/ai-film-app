@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import VideoRow from "@/components/VideoRow";
+import InteractionBar from "@/components/InteractionBar";
+import RatingPanel from "@/components/RatingPanel";
 import { videos, getVideo, getMaker, formatViews, formatAge, videoSrc, posterSrc } from "@/lib/data";
 
 export function generateStaticParams() {
@@ -30,7 +32,7 @@ export default async function WatchPage(props: PageProps<"/watch/[id]">) {
           {formatViews(video.views)} · {formatAge(video.uploadedDaysAgo)} · {video.theme}
         </p>
 
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-neutral-900 p-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-neutral-900 p-4">
           <Link href={`/maker/${video.maker}`} className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-lg font-bold">
               {maker?.name[0]}
@@ -43,11 +45,11 @@ export default async function WatchPage(props: PageProps<"/watch/[id]">) {
               <p className="text-xs text-neutral-400">{maker?.level} · {maker?.followers.toLocaleString("nl-NL")} volgers</p>
             </div>
           </Link>
-          <div className="flex gap-2 text-sm">
-            <button disabled title="Komt binnenkort" className="rounded-full bg-neutral-800 px-4 py-2 opacity-60">👍</button>
-            <button disabled title="Komt binnenkort" className="rounded-full bg-neutral-800 px-4 py-2 opacity-60">👎</button>
-            <button disabled title="Komt binnenkort" className="rounded-full bg-neutral-800 px-4 py-2 opacity-60">Volgen</button>
-          </div>
+          <InteractionBar video={video} />
+        </div>
+
+        <div className="mt-4">
+          <RatingPanel video={video} />
         </div>
 
         <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">

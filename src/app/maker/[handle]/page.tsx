@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import VideoCard from "@/components/VideoCard";
+import { FollowButton } from "@/components/InteractionBar";
 import { makers, getMaker, videosByMaker, formatViews } from "@/lib/data";
 
 export function generateStaticParams() {
@@ -26,6 +27,7 @@ export default async function MakerPage(props: PageProps<"/maker/[handle]">) {
           </h1>
           <p className="text-neutral-400">@{maker.handle}</p>
           <p className="mt-2 max-w-xl">{maker.bio}</p>
+          <div className="mt-3"><FollowButton handle={maker.handle} /></div>
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-rose-600/20 px-3 py-1 text-rose-300">{maker.level}</span>
             <span className="rounded-full bg-neutral-800 px-3 py-1">{maker.followers.toLocaleString("nl-NL")} volgers</span>

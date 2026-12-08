@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { type Video, getMaker, formatViews, formatAge, formatDuration, videoSrc, posterSrc } from "@/lib/data";
+import { type Video, getMaker, formatViews, formatAge, formatDuration, formatScore, videoSrc, posterSrc } from "@/lib/data";
 
 export default function VideoCard({ video }: { video: Video }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -31,6 +31,9 @@ export default function VideoCard({ video }: { video: Video }) {
           preload="none"
           className="h-full w-full object-cover"
         />
+        <span className="absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 text-xs font-bold text-amber-300" title="Publiekscijfer">
+          ★ {formatScore(video.publiek)}
+        </span>
         <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 text-xs">
           {formatDuration(video.durationSec)}
         </span>
