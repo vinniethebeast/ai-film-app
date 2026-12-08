@@ -83,7 +83,8 @@ export async function POST(req: Request) {
   // Eerst opslaan, dan pas betalen bij fal.ai.
   const { data, error } = await db.from("videos").insert({
     user_id: user.id, title, theme, description, quality, cost_usd: Number(cost.toFixed(2)),
-    prompt: scenes.map((s) => s.prompt).join("\n\n"), model: m.model,
+    // volledige scène-prompts staan in "scenes"; dit veld is een samenvatting (max. 1500 tekens)
+    prompt: scenes.map((s) => s.prompt).join("\n\n").slice(0, 1500), model: m.model,
     scenes: scenes.map((s) => ({ ...s, status: "wacht" })), ...seriesFields,
   }).select("id").single();
   if (error) {
