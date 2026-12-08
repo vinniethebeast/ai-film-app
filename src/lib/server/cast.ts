@@ -11,7 +11,7 @@ export const outsideQuotes = (text: string, fn: (t: string) => string) =>
   text.split(QUOTES).map((part, i) => (i % 2 ? part : fn(part))).join("");
 
 export const STYLE =
-  "Natural cinematic acting and camera movement; characters stay in the scene and never pose for or stare into the camera. Keep everything alive, never a frozen frame: characters constantly show subtle natural micro-movements (breathing, blinking, eyes that move and react, small shifts of weight, slight head turns, restless hands); hair and clothing respond to movement and air; dust, smoke or light flicker in the environment; gentle handheld camera drift or a slow push-in.";
+  "Natural cinematic acting and camera movement; characters stay in the scene and never pose for or stare into the camera. Keep everything alive, never a frozen frame: characters constantly show subtle natural micro-movements (breathing, blinking, glancing around and shifting their gaze naturally, eyes that react, small shifts of weight, slight head turns, restless hands); hair and clothing respond to movement and air; dust, smoke or light flicker in the environment; gentle handheld camera drift or a slow push-in.";
 
 
 // Wie wordt genoemd (ook in dialoog) en wie is echt in beeld (naam buiten dialoog, niet "voice only").

@@ -15,7 +15,7 @@ House rules for great AI video:
 - Every scene = ONE clear action or beat. Never cram several actions into one clip.
 - image_prompt: describes the frozen opening moment like a photo: who is where, pose, expression, wardrobe, setting, lighting, camera angle and lens (e.g. "low angle close-up, 35mm"). Self-contained. Mention characters by their exact name.
 - prompt (animation): what moves in that clip: the one action, the camera move, any dialogue written as NAME says: "line" (max ~12 words of dialogue per scene, natural, no exposition), and "Sound:" with ambient sound effects. No music (music is added later).
-- Never static: in every animation prompt include subtle micro-movements for the characters (breathing, blinking, glances, small weight shifts, hand gestures) and a gentle camera move (handheld drift, slow push-in, slow pan).
+- Never static: in every animation prompt include subtle micro-movements for the characters (breathing, blinking, looking around and shifting gaze, small weight shifts, hand gestures) and a gentle camera move (handheld drift, slow push-in, slow pan).
 - In every image_prompt include tactile texture details (skin, fabric, materials, weather, dust, light).
 - Characters: max 4. Each gets a concrete physical look (age, build, face, hair, distinctive detail, wardrobe) and a voice description. Refer to them by name everywhere.
 - Story: strong hook in scene 1, rising tension, a visual payoff, and end on a cliffhanger or punchline.
