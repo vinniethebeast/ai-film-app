@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
 import { DIRECTOR_MODELS, DIRECTOR_PRICE, ENGINES, STYLES, styleOf } from "@/lib/models";
 
 export const maxDuration = 120;
@@ -59,11 +59,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
 
   const style = styleOf(body.style ?? d.studio.style);
   const engine = STYLES[style].engine;
-  const cast = await seriesCast(d.series_id);
+  const cast = await seriesCast(castSeriesId(d));
   const castText = cast.length
     ? `Existing fixed characters in this series (reuse them, same names): ${cast.map((c) => `${c.name}: ${c.look}${c.voice ? `; voice: ${c.voice}` : ""}`).join(" | ")}`
     : "No fixed characters yet.";
-  const ctxText = `Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is an episode of a series." : ""}`;
+  const ch = d.challenge;
+  const challengeText = ch
+    ? ` This film is an entry for the Deepreel Episode Challenge: episode ${ch.episode} of the series "${ch.series_title}"${ch.series_description ? ` (${ch.series_description})` : ""}. The episode brief everyone must follow: """${ch.brief}""". Stay true to the series, its characters and the brief, but make it surprising.`
+    : "";
+  const ctxText = `Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is an episode of a series." : ""}${challengeText}`;
 
   try {
     if (body.step === "questions") {

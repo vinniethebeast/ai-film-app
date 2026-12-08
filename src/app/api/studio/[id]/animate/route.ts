@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
 import { castIn, STYLE, voiceLine } from "@/lib/server/cast";
 import { ENGINES, engineOf, fitDuration, STYLES, styleOf } from "@/lib/models";
 
@@ -26,7 +26,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
   const cost = seconds * E.perSec;
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
-  const { mentioned } = castIn(prompt, await seriesCast(d.series_id));
+  const { mentioned } = castIn(prompt, await seriesCast(castSeriesId(d)));
   const look = STYLES[styleOf(d.studio.style)];
   const NEGATIVE = look.negative;
   const full = [prompt, voiceLine(mentioned), look.motion, STYLE].filter(Boolean).join("\n\n");

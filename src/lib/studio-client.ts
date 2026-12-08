@@ -24,6 +24,11 @@ export type Draft = {
   scenes: StudioScene[];
   studio: { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string };
   cost_usd: number;
+  challenge_id?: string | null;
+  challenge?: {
+    id: string; month: string; brief: string; series_id: string; series_title: string; series_description: string | null;
+    season: number; episode: number; starts_at: string; submit_until: string;
+  } | null;
 };
 
 // Roept de studio-API aan met je login. Geeft { data } of { error }.

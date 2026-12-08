@@ -13,6 +13,7 @@ export default function Header() {
             <Link href="/" className="hover:text-white">Discover</Link>
             <Link href="/ranglijsten" className="hover:text-white">Rankings</Link>
             <Link href="/mijn-lijst" className="hover:text-white">My list</Link>
+            <Link href="/challenge" className="hover:text-white">Challenge</Link>
             <Link href="/studio" className="hover:text-white">Studio</Link>
             <Link href="/maak" className="font-semibold text-rose-400 hover:text-rose-300">+ Make a film</Link>
           </nav>

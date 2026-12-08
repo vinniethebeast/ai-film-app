@@ -8,7 +8,10 @@ import SocialLinks from "@/components/SocialLinks";
 import AwardBadges from "@/components/AwardBadges";
 import TrailerPlayer from "@/components/TrailerPlayer";
 import { trailerClips } from "@/lib/vertical";
-import { getSeries, videosOfSeries, type CommunityVideo } from "@/lib/community";
+import { challengeVideos, getSeries, makerName, videosOfSeries, type CommunityVideo } from "@/lib/community";
+import { getSupabase } from "@/lib/supabase/client";
+import { monthLabel, type Challenge } from "@/lib/challenge";
+import { useNow } from "@/lib/useNow";
 import { formatViews } from "@/lib/data";
 import CharacterManager from "@/components/CharacterManager";
 import { useUser } from "@/lib/supabase/useUser";
@@ -21,10 +24,23 @@ export default function SeriesView() {
   const { user } = useUser();
   const [trailer, setTrailer] = useState(false);
   const [awardLabels, setAwardLabels] = useState<string[]>([]);
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [alts, setAlts] = useState<CommunityVideo[]>([]);
+  const now = useNow(60000);
 
   useEffect(() => {
     getSeries(id).then(setSerie);
     videosOfSeries(id).then(setEps);
+    (async () => {
+      const { data } = (await getSupabase()?.from("challenges").select("*").eq("series_id", id).order("month", { ascending: false })) ?? { data: null };
+      const list = (data ?? []) as Challenge[];
+      setChallenges(list);
+      const entries = await challengeVideos(list.map((c) => c.id));
+      const hide = new Set(list.flatMap((c) => [...(c.vetoed ?? []), ...(c.winner_video_id ? [c.winner_video_id] : [])]));
+      // Alleen afgesloten challenges: tijdens de challenge staan de inzendingen op de challenge-pagina.
+      const closed = new Set(list.filter((c) => c.closed_at || c.winner_video_id).map((c) => c.id));
+      setAlts(entries.filter((v) => !hide.has(v.id) && closed.has(v.challenge_id ?? "")));
+    })();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (new URLSearchParams(location.search).get("trailer")) setTrailer(true);
   }, [id]);
@@ -78,6 +94,18 @@ export default function SeriesView() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 md:px-8">
+        {now !== null && challenges.filter((c) => !c.closed_at && now < Date.parse(c.vote_until)).map((c) => (
+          <Link key={c.id} href={`/challenge?id=${c.id}`}
+            className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-600/10 p-4 hover:border-rose-400">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-rose-400">🎬 Episode Challenge · {monthLabel(c.month)}</p>
+              <p className="font-bold">
+                {now < Date.parse(c.submit_until) ? `Make episode ${c.episode} of this series. The best one becomes the official episode.` : `Vote for the best version of episode ${c.episode}.`}
+              </p>
+            </div>
+            <span className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black">{now < Date.parse(c.submit_until) ? "Take part" : "Vote"}</span>
+          </Link>
+        ))}
         <div className="mt-6">
           <CharacterManager seriesId={serie.id} editable={user?.id === serie.user_id} />
         </div>
@@ -103,6 +131,7 @@ export default function SeriesView() {
                   {e.video_url && <video src={`${e.video_url}#t=1`} preload="metadata" muted className="aspect-video w-36 rounded object-cover" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{e.title}</p>
+                    {e.challenge_id && <p className="text-xs text-amber-300">🏆 Episode Challenge winner · by {makerName(e)}</p>}
                     {e.description && <p className="line-clamp-2 text-sm text-neutral-400">{e.description}</p>}
                     <p className="text-xs text-neutral-500">{formatViews(e.views)}</p>
                   </div>
@@ -110,6 +139,29 @@ export default function SeriesView() {
               </li>
             ))}
           </ol>
+        )}
+
+        {alts.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-xl font-bold">Alternative episodes</h2>
+            <p className="text-sm text-neutral-400">Other makers’ versions from the Episode Challenge.</p>
+            <ul className="mt-3 grid gap-3 md:grid-cols-2">
+              {alts.map((e) => {
+                const ch = challenges.find((c) => c.id === e.challenge_id);
+                return (
+                  <li key={e.id}>
+                    <Link href={`/v/${e.id}`} className="flex items-center gap-3 rounded-lg bg-neutral-900 p-3 hover:bg-neutral-800">
+                      {e.video_url && <video src={`${e.video_url}#t=1`} preload="metadata" muted className="aspect-video w-28 rounded object-cover" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{e.title}</p>
+                        <p className="text-xs text-neutral-400">by {makerName(e)}{ch ? ` · alt. episode ${ch.episode} · ${monthLabel(ch.month)}` : ""}</p>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
       </div>
     </main>

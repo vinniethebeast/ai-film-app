@@ -3,6 +3,7 @@ import VideoRow from "@/components/VideoRow";
 import CommunityRow from "@/components/CommunityRow";
 import FollowingRow from "@/components/FollowingRow";
 import FilmOfTheDay from "@/components/FilmOfTheDay";
+import ChallengeBanner from "@/components/ChallengeBanner";
 import { videos, themes, getMaker, formatViews, videoSrc, posterSrc } from "@/lib/data";
 
 export default function Home() {
@@ -43,6 +44,7 @@ export default function Home() {
         </div>
       </section>
 
+      <ChallengeBanner />
       <FilmOfTheDay />
       <FollowingRow />
       <CommunityRow />

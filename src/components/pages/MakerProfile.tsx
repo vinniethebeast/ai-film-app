@@ -43,7 +43,9 @@ export default function MakerProfile() {
   const n = rated.reduce((t, x) => t + x.stemmen, 0);
   const avg = n ? rated.reduce((t, x) => t + x.publiek * x.stemmen, 0) / n : 0;
   const level = levelFor({ films: list.length, views, followers, avg, ratings: n, likes: Object.values(stats).reduce((t, x) => t + x.likes, 0) }).current.name;
-  const loose = list.filter((v) => !v.series_id);
+  // Films zonder eigen serie (ook gewonnen challenge-afleveringen in andermans serie).
+  const own = new Set(series.map((s) => s.id));
+  const loose = list.filter((v) => !v.series_id || !own.has(v.series_id));
   const sorted = [...loose].sort((a, b) =>
     mode === "nieuw" ? b.created_at.localeCompare(a.created_at) : (stats[b.id]?.publiek ?? 0) - (stats[a.id]?.publiek ?? 0),
   );

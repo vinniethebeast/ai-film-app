@@ -7,14 +7,19 @@ export type Candidate = { video_id: string; series_id: string | null; user_id: s
 
 const bayes = (sum: number, n: number, prior = 3, weight = 3) => (sum + prior * weight) / (n + weight);
 
-export async function candidates(sinceIso: string, untilIso = new Date().toISOString(), minVotes = 1): Promise<Candidate[]> {
+// Ruwe film-rij zoals we hem uit de database halen.
+export type VideoRow = { id: string; series_id: string | null; user_id: string; title: string; views: number; video_url?: string | null; created_at?: string; profiles: unknown };
+export type Scored = Candidate & { likes: number; handle: string | null; video_url: string | null; created_at: string };
+
+// Scoort films op beoordelingen binnen een periode. excludeSelf: eigen sterren/duimpjes tellen niet mee.
+export async function scoreVideos(vids: VideoRow[], sinceIso: string, untilIso: string, excludeSelf = false): Promise<Scored[]> {
+  if (!vids.length) return [];
   const db = admin();
-  const { data: vids } = await db.from("videos").select("id,series_id,user_id,title,views,profiles(name,handle)").eq("status", "klaar").limit(1000);
-  if (!vids?.length) return [];
-  const ids = vids.map((v) => v.id as string);
+  const ids = vids.map((v) => v.id);
+  const owner = new Map(vids.map((v) => [v.id, v.user_id]));
   const [{ data: ratings }, { data: votes }, { data: allRatings }] = await Promise.all([
     db.from("ratings").select("video_id,user_id,cijfer").in("video_id", ids).gte("created_at", sinceIso).lt("created_at", untilIso),
-    db.from("votes").select("video_id,value").in("video_id", ids),
+    db.from("votes").select("video_id,value,user_id").in("video_id", ids),
     db.from("ratings").select("user_id"),
   ]);
   const count: Record<string, number> = {};
@@ -22,33 +27,45 @@ export async function candidates(sinceIso: string, untilIso = new Date().toISOSt
   const agg: Record<string, { p: number; n: number; k: number; kn: number; likes: number }> = {};
   ids.forEach((id) => (agg[id] = { p: 0, n: 0, k: 0, kn: 0, likes: 0 }));
   (ratings ?? []).forEach((r) => {
+    if (excludeSelf && owner.get(r.video_id) === r.user_id) return;
     const a = agg[r.video_id];
     a.p += Number(r.cijfer);
     a.n++;
     if ((count[r.user_id] ?? 0) >= 5) { a.k += Number(r.cijfer); a.kn++; }
   });
-  (votes ?? []).forEach((v) => (agg[v.video_id].likes += v.value === 1 ? 1 : 0));
+  (votes ?? []).forEach((v) => {
+    if (excludeSelf && owner.get(v.video_id) === v.user_id) return;
+    agg[v.video_id].likes += v.value === 1 ? 1 : 0;
+  });
   return vids
     .map((v) => {
-      const a = agg[v.id as string];
-      const prof = v.profiles as unknown as { name: string | null; handle: string | null } | null;
+      const a = agg[v.id];
+      const prof = v.profiles as { name: string | null; handle: string | null } | null;
       const pub = bayes(a.p, a.n);
       const exp = a.kn ? bayes(a.k, a.kn) : pub;
       return {
-        video_id: v.id as string,
-        series_id: (v.series_id as string | null) ?? null,
-        user_id: v.user_id as string,
-        title: v.title as string,
+        video_id: v.id,
+        series_id: v.series_id ?? null,
+        user_id: v.user_id,
+        title: v.title,
         maker: prof?.name || prof?.handle || "maker",
+        handle: prof?.handle ?? null,
+        video_url: v.video_url ?? null,
+        created_at: v.created_at ?? "",
         score: pub + 0.6 * exp + 0.05 * a.likes + 0.15 * Math.log10(1 + Number(v.views)),
         votes: a.n,
         avg: a.n ? a.p / a.n : 0,
         expert: a.kn ? a.k / a.kn : 0,
+        likes: a.likes,
         views: Number(v.views),
       };
     })
-    .filter((c) => c.votes >= minVotes)
     .sort((a, b) => b.score - a.score);
+}
+
+export async function candidates(sinceIso: string, untilIso = new Date().toISOString(), minVotes = 1): Promise<Candidate[]> {
+  const { data: vids } = await admin().from("videos").select("id,series_id,user_id,title,views,profiles(name,handle)").eq("status", "klaar").limit(1000);
+  return (await scoreVideos((vids ?? []) as unknown as VideoRow[], sinceIso, untilIso)).filter((c) => c.votes >= minVotes);
 }
 
 // Makers die in de afgelopen 7 dagen al Film of the Day wonnen (max 1 per week).

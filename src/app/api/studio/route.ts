@@ -18,7 +18,14 @@ export async function POST(req: Request) {
   const db = admin();
 
   let seriesFields: Record<string, unknown> = {};
-  if (body.series_id) {
+  if (body.challenge_id) {
+    // Inzending voor de Episode Challenge: geen eigen serie, cast en briefing komen van de challenge.
+    const { data: ch } = await db.from("challenges").select("id,starts_at,submit_until").eq("id", body.challenge_id).maybeSingle();
+    const now = new Date().toISOString();
+    if (!ch) return NextResponse.json({ error: "Challenge not found." }, { status: 404 });
+    if (now < ch.starts_at || now >= ch.submit_until) return NextResponse.json({ error: "Submissions for this challenge are closed." }, { status: 400 });
+    seriesFields = { challenge_id: ch.id };
+  } else if (body.series_id) {
     const { data: serie } = await db.from("series").select("id").eq("id", body.series_id).eq("user_id", user.id).maybeSingle();
     if (!serie) return NextResponse.json({ error: "That series isn't yours." }, { status: 400 });
     const season = Math.min(99, Math.max(1, Number(body.season) || 1));
@@ -29,7 +36,7 @@ export async function POST(req: Request) {
 
   const { data, error } = await db.from("videos").insert({
     user_id: user.id, title, theme, description: String(body.description ?? "").slice(0, 500),
-    prompt: "Studio", model: "Studio (Nano Banana + Kling 3 Pro)", quality: "studio", status: "concept",
+    prompt: "Studio", model: "Studio (Nano Banana Pro + Veo 3.1 / Kling 3 Pro)", quality: "studio", status: "concept",
     scenes: [{ id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" }],
     studio: { look: "film" }, ...seriesFields,
   }).select("id").single();

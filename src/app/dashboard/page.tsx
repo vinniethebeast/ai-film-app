@@ -164,7 +164,7 @@ export default function Dashboard() {
                     <td className="text-right">{nl(per[v.id]?.likes ?? 0)}</td>
                     <td className="text-right">{per[v.id]?.stemmen ? `★ ${formatScore(per[v.id].publiek)}` : "–"}</td>
                     <td className="text-right">{nl(per[v.id]?.stemmen ?? 0)}</td>
-                    <td className="pl-4"><SeriesAssign video={v} series={series} all={films} onMoved={() => setTick((t) => t + 1)} /></td>
+                    <td className="pl-4">{v.challenge_id ? <Link href={`/challenge?id=${v.challenge_id}`} className="text-xs text-amber-300 underline">Episode Challenge</Link> : <SeriesAssign video={v} series={series} all={films} onMoved={() => setTick((t) => t + 1)} />}</td>
                   </tr>
                 ))}
               </tbody>

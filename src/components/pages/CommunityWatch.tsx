@@ -12,6 +12,8 @@ import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, scene
 import ScenePlayer from "@/components/ScenePlayer";
 import ShareSheet from "@/components/ShareSheet";
 import AwardBadges from "@/components/AwardBadges";
+import { monthLabel, phaseOf } from "@/lib/challenge";
+import { useNow } from "@/lib/useNow";
 import { formatViews } from "@/lib/data";
 
 export default function CommunityWatch() {
@@ -21,6 +23,15 @@ export default function CommunityWatch() {
   const { user } = useUser();
   const [likes, setLikes] = useState(0);
   const [awardLabels, setAwardLabels] = useState<string[]>([]);
+  const [ch, setCh] = useState<{ id: string; month: string; episode: number; starts_at: string; submit_until: string; vote_until: string; closed_at: string | null; winner_video_id: string | null; series: { title: string } | null } | null>(null);
+  const now = useNow(60000);
+  const challengeId = v?.challenge_id ?? null;
+  useEffect(() => {
+    if (!challengeId) return;
+    getSupabase()?.from("challenges").select("id,month,episode,starts_at,submit_until,vote_until,closed_at,winner_video_id,series(title)")
+      .eq("id", challengeId).maybeSingle()
+      .then(({ data }) => setCh(data as unknown as typeof ch));
+  }, [challengeId]);
   const [serie, setSerie] = useState<{ title: string; next?: CommunityVideo } | null>(null);
 
   useEffect(() => {
@@ -81,6 +92,15 @@ export default function CommunityWatch() {
       )}
       <h1 className="mt-2 text-2xl font-bold md:text-3xl">{v.title}</h1>
       <div className="mt-2"><AwardBadges by="video_id" id={v.id} onLoad={setAwardLabels} /></div>
+      {ch && now !== null && (
+        <Link href={`/challenge?id=${ch.id}`} className="mt-3 block rounded-lg border border-rose-500/40 bg-rose-600/10 p-3 text-sm hover:border-rose-400">
+          {ch.winner_video_id === v.id
+            ? `🏆 Winning episode of the ${monthLabel(ch.month)} Episode Challenge${ch.series ? ` · ${ch.series.title}` : ""}`
+            : `🎬 Entry in the ${monthLabel(ch.month)} Episode Challenge${ch.series ? `: ${ch.series.title}, episode ${ch.episode}` : ""}`}
+          {phaseOf(ch, now) === "vote" && <span className="ml-1 font-bold text-rose-300">Voting is open: rate this episode below to vote!</span>}
+          {phaseOf(ch, now) === "closed" && ch.winner_video_id !== v.id && <span className="ml-1 text-neutral-400">Alternative episode.</span>}
+        </Link>
+      )}
       <p className="mt-1 text-sm text-neutral-400">
         {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("en-US")} · {v.theme}
       </p>

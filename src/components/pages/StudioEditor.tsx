@@ -80,9 +80,11 @@ export default function StudioEditor() {
   function applyPlan(p: Plan) {
     if (!d) return;
     const has = (txt: string, n: string) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(txt);
-    // Zonder serie (geen vaste cast): uiterlijk/stem direct in de prompts zetten.
+    // Personages zonder vaste cast-plek: uiterlijk/stem direct in de prompts zetten.
+    const inCast = new Set(cast.map((c) => c.name.toLowerCase()));
+    const loose = d.series_id ? [] : p.characters.filter((c) => !inCast.has(c.name.toLowerCase()));
     const inline = (txt: string, kind: "look" | "voice") =>
-      d.series_id ? txt : [txt, ...p.characters.filter((c) => has(txt, c.name) && c[kind]).map((c) => `${c.name}: ${c[kind]}.`)].join(" ");
+      [txt, ...loose.filter((c) => has(txt, c.name) && c[kind]).map((c) => `${c.name}: ${c[kind]}.`)].join(" ");
     const fresh = p.scenes.map((s) => ({ ...newScene(), engine: STYLES[styleOf(d.studio.style)].engine, image_prompt: inline(s.image_prompt, "look"), prompt: inline(s.prompt, "voice"), seconds: s.seconds }));
     const empty = d.scenes.every((s) => !s.stills.length && s.status === "leeg");
     update({ ...d, title: p.title || d.title, studio: { ...d.studio, music_prompt: p.music_prompt || d.studio.music_prompt }, scenes: empty ? fresh : [...d.scenes, ...fresh] });
@@ -125,6 +127,18 @@ export default function StudioEditor() {
 
       {error && <p className="mt-4 rounded bg-rose-600/20 p-3 text-sm text-rose-200">{error}</p>}
 
+      {d.challenge && (
+        <div className="mt-6 rounded-xl border border-amber-400/40 bg-amber-500/10 p-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">🎬 Episode Challenge entry</p>
+          <p className="mt-1 font-bold">{d.challenge.series_title} · Season {d.challenge.season}, Episode {d.challenge.episode}</p>
+          <p className="mt-2 whitespace-pre-line text-sm text-neutral-200">{d.challenge.brief}</p>
+          <p className="mt-2 text-xs text-neutral-400">
+            Use the fixed cast below. Submissions close {new Date(d.challenge.submit_until).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.{" "}
+            <Link href={`/challenge?id=${d.challenge.id}`} className="underline">View the challenge</Link>
+          </p>
+        </div>
+      )}
+
       <div className="mt-6">
         <p className="text-sm font-semibold text-neutral-300">Style</p>
         <div className="mt-2 flex flex-wrap gap-2 text-sm">
@@ -147,6 +161,11 @@ export default function StudioEditor() {
       {d.series_id && (
         <div className="mt-6">
           <CharacterManager key={castKey} seriesId={d.series_id} editable onChange={setCast} />
+        </div>
+      )}
+      {!d.series_id && d.challenge && (
+        <div className="mt-6">
+          <CharacterManager seriesId={d.challenge.series_id} editable={false} onChange={setCast} />
         </div>
       )}
 
@@ -304,7 +323,7 @@ export default function StudioEditor() {
             })}
             className="rounded bg-rose-600 px-6 py-3 font-bold disabled:opacity-40"
           >
-            <span className="text-rose-200">5</span> Publish
+            <span className="text-rose-200">5</span> {d.challenge ? "Submit to the challenge" : "Publish"}
           </button>
         )}
       </div>

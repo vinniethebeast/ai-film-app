@@ -17,6 +17,7 @@ export type CommunityVideo = {
   series_id: string | null;
   season: number | null;
   episode: number | null;
+  challenge_id?: string | null;
   scenes?: { prompt: string; seconds: number; status: string; url?: string }[];
   quality?: string;
   cost_usd?: number;
@@ -104,6 +105,14 @@ export async function moveToSeries(videoId: string, seriesId: string | null, sea
   if (!sb) return "Not connected";
   const { error } = await sb.from("videos").update({ series_id: seriesId, season, episode }).eq("id", videoId);
   return error?.message ?? null;
+}
+
+// Episode Challenge-inzendingen (alternatieve afleveringen) van een lijst challenges.
+export async function challengeVideos(challengeIds: string[]) {
+  const sb = getSupabase();
+  if (!sb || !challengeIds.length) return [];
+  const { data } = await sb.from("videos").select(cols).in("challenge_id", challengeIds).eq("status", "klaar").order("created_at");
+  return (data ?? []) as unknown as CommunityVideo[];
 }
 
 export const epLabel = (v: Pick<CommunityVideo, "season" | "episode">) =>

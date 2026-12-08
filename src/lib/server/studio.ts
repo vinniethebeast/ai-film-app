@@ -31,7 +31,38 @@ export type Draft = {
   scenes: StudioScene[];
   studio: StudioMeta;
   cost_usd: number;
+  challenge_id?: string | null;
+  challenge?: DraftChallenge | null;
 };
+
+// Een inzending voor de Episode Challenge gebruikt de vaste cast en briefing van de challenge-serie.
+export type DraftChallenge = {
+  id: string;
+  month: string;
+  brief: string;
+  series_id: string;
+  series_title: string;
+  series_description: string | null;
+  season: number;
+  episode: number;
+  starts_at: string;
+  submit_until: string;
+};
+
+// Van welke serie komt de vaste cast? Eigen serie, of de serie van de challenge.
+export const castSeriesId = (d: Draft) => d.series_id ?? d.challenge?.series_id ?? null;
+
+export async function draftChallenge(challengeId: string): Promise<DraftChallenge | null> {
+  const { data } = await admin().from("challenges")
+    .select("id,month,brief,series_id,season,episode,starts_at,submit_until,series(title,description)")
+    .eq("id", challengeId).maybeSingle();
+  if (!data) return null;
+  const s = data.series as unknown as { title: string; description: string | null } | null;
+  return {
+    id: data.id, month: data.month, brief: data.brief, series_id: data.series_id, season: data.season, episode: data.episode,
+    starts_at: data.starts_at, submit_until: data.submit_until, series_title: s?.title ?? "Series", series_description: s?.description ?? null,
+  };
+}
 
 // Controleert login, toegang en eigenaarschap. Geeft de draft terug of een foutantwoord.
 export async function loadDraft(req: Request, id: string): Promise<{ draft: Draft } | { error: NextResponse }> {
@@ -41,12 +72,19 @@ export async function loadDraft(req: Request, id: string): Promise<{ draft: Draf
   if (!canCreate(user.id)) return { error: NextResponse.json({ error: "The studio opens soon." }, { status: 403 }) };
   const { data } = await admin()
     .from("videos")
-    .select("id,user_id,title,theme,description,status,series_id,scenes,studio,cost_usd")
+    .select("*")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
   if (!data) return { error: NextResponse.json({ error: "Not found." }, { status: 404 }) };
-  return { draft: { ...data, scenes: data.scenes ?? [], studio: data.studio ?? {}, cost_usd: Number(data.cost_usd) } as Draft };
+  const challenge = data.challenge_id ? await draftChallenge(data.challenge_id) : null;
+  return {
+    draft: {
+      id: data.id, user_id: data.user_id, title: data.title, theme: data.theme, description: data.description, status: data.status,
+      series_id: data.series_id ?? null, scenes: data.scenes ?? [], studio: data.studio ?? {}, cost_usd: Number(data.cost_usd),
+      challenge_id: data.challenge_id ?? null, challenge,
+    } as Draft,
+  };
 }
 
 // Past het dagbudget toe (films en concepten die in de laatste 24 uur zijn begonnen).
