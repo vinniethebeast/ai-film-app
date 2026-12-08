@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccountButton from "./AccountButton";
 
 export default function Header() {
   return (
@@ -15,13 +16,7 @@ export default function Header() {
             <span className="cursor-not-allowed text-neutral-500" title="Komt binnenkort">Maak een film</span>
           </nav>
         </div>
-        <button
-          disabled
-          title="Inloggen komt in de volgende stap"
-          className="rounded bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white opacity-60"
-        >
-          Inloggen
-        </button>
+        <AccountButton />
       </div>
     </header>
   );

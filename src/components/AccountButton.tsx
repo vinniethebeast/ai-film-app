@@ -1,0 +1,20 @@
+"use client";
+
+import Link from "next/link";
+import { useUser } from "@/lib/supabase/useUser";
+
+export default function AccountButton() {
+  const { user, loading } = useUser();
+  if (loading) return <span className="h-8 w-20" />;
+  if (user)
+    return (
+      <Link href="/profiel" className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 text-sm font-bold" title="Mijn profiel">
+        {(user.email ?? "?")[0].toUpperCase()}
+      </Link>
+    );
+  return (
+    <Link href="/login" className="rounded bg-rose-600 px-4 py-1.5 text-sm font-semibold hover:bg-rose-500">
+      Inloggen
+    </Link>
+  );
+}
