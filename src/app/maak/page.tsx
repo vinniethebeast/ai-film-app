@@ -9,6 +9,7 @@ import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
 import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
 import CharacterManager from "@/components/CharacterManager";
+import LoadingGame from "@/components/LoadingGame";
 import type { Character } from "@/lib/community";
 import { MODELS, MAX_SCENES, costUsd, euro, type Quality } from "@/lib/models";
 
@@ -30,9 +31,32 @@ export default function Maak() {
   const [serie, setSerie] = useState<SeriesChoice>({ series_id: null, season: 1 });
   const [cast, setCast] = useState<Character[]>([]);
 
+  const [startedAt, setStartedAt] = useState(0);
+  const [now, setNow] = useState(0);
+  const [celebrated, setCelebrated] = useState(false);
+
   useEffect(() => {
-    if (user) myVideos(user.id).then(setMine);
+    if (!user) return;
+    myVideos(user.id).then((list) => {
+      setMine(list);
+      // Film nog bezig (bijv. na verversen)? Dan verder volgen.
+      const running = list.find((v) => v.status === "bezig");
+      if (running && !jobId) {
+        setJobId(running.id);
+        setStatus("bezig");
+        setStartedAt(new Date(running.created_at).getTime());
+        const n = running.scenes?.length || 1;
+        setProgress({ klaar: running.scenes?.filter((x) => x.status === "klaar").length ?? 0, totaal: n });
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, status]);
+
+  useEffect(() => {
+    if (status !== "bezig") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [status]);
 
   useEffect(() => {
     if (!jobId) return;
@@ -62,8 +86,14 @@ export default function Maak() {
     if (!r.ok) return setError(j.error);
     setJobId(j.id);
     setStatus("bezig");
+    setStartedAt(Date.now());
+    setCelebrated(false);
     setProgress({ klaar: 0, totaal: scenes.length });
   }
+
+  const totaal = progress?.totaal ?? 1;
+  const expected = (90 + 40 * totaal) * 1000;
+  const gameProgress = Math.max((progress?.klaar ?? 0) / totaal, Math.min(0.92, now && startedAt ? (now - startedAt) / expected : 0));
 
   const m = MODELS[quality];
   const fit = (sec: number, q: Quality) => MODELS[q].durations.reduce((a, b) => (Math.abs(b - sec) < Math.abs(a - sec) ? b : a));
@@ -105,24 +135,24 @@ export default function Maak() {
 
       {jobId ? (
         <div className="mt-8 rounded-lg bg-neutral-900 p-6 text-center">
-          {status === "bezig" && (
+          {(status === "bezig" || (status === "klaar" && !celebrated)) && (
             <>
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-neutral-700 border-t-rose-500" />
-              <p className="mt-4 font-semibold">Je film wordt gemaakt…</p>
+              <LoadingGame progress={gameProgress} done={status === "klaar"} onFinished={() => setCelebrated(true)} />
+              <p className="mt-4 font-semibold">{status === "klaar" ? "Boom! Je film is klaar…" : "Je film wordt gemaakt…"}</p>
               {progress && progress.totaal > 1 && (
                 <p className="mt-1 text-sm text-rose-300">{progress.klaar} van {progress.totaal} scènes klaar</p>
               )}
               <p className="text-sm text-neutral-400">Dit duurt meestal 2 tot 6 minuten. Je mag deze pagina open laten.</p>
             </>
           )}
-          {status === "klaar" && (
+          {status === "klaar" && celebrated && (
             <>
               <p className="text-lg font-bold">🎬 Je film is klaar!</p>
               <Link href={`/v/${jobId}`} className="mt-4 inline-block rounded bg-rose-600 px-6 py-2 font-bold">Bekijken</Link>
             </>
           )}
           {status === "mislukt" && <p className="text-rose-400">Het maken is mislukt. Probeer een andere prompt.</p>}
-          {status !== "bezig" && (
+          {status !== "bezig" && (status !== "klaar" || celebrated) && (
             <button onClick={() => { setJobId(null); setStatus(""); setScenes([{ prompt: "", seconds: fit(10, quality) }]); setTitle(""); setProgress(null); }} className="mt-4 block w-full text-sm underline">
               Nog een film maken
             </button>
