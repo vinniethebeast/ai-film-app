@@ -53,7 +53,10 @@ export default function Profiel() {
       {!supabaseConfigured && <div className="mt-6"><NotConfigured /></div>}
       {p && (
         <form onSubmit={save} className="mt-6 space-y-4">
-          <span className="inline-block rounded-full bg-rose-600/20 px-3 py-1 text-sm text-rose-300">Niveau: {p.level}</span>
+          <div className="flex items-center gap-4">
+            <span className="inline-block rounded-full bg-rose-600/20 px-3 py-1 text-sm text-rose-300">Niveau: {p.level}</span>
+            {p.handle && <a href={`/m/${p.handle}`} className="text-sm underline">Bekijk mijn openbare pagina</a>}
+          </div>
           <label className="block">
             <span className="text-sm text-neutral-400">Naam</span>
             <input className={input} maxLength={50} value={p.name ?? ""} onChange={(e) => setP({ ...p, name: e.target.value })} />

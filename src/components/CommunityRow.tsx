@@ -1,0 +1,53 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { latestVideos, makerName, type CommunityVideo } from "@/lib/community";
+import { formatViews } from "@/lib/data";
+
+export function CommunityCard({ v }: { v: CommunityVideo }) {
+  return (
+    <Link href={`/v/${v.id}`} className="group block w-64 shrink-0 md:w-72">
+      <div className="relative aspect-video overflow-hidden rounded-md bg-neutral-800 ring-rose-500 transition group-hover:scale-[1.03] group-hover:ring-2">
+        {v.video_url ? (
+          <video
+            src={`${v.video_url}#t=1`}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-cover"
+            onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
+            onMouseLeave={(e) => e.currentTarget.pause()}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+            {v.status === "bezig" ? "Wordt gemaakt…" : "Mislukt"}
+          </div>
+        )}
+        <span className="absolute left-1.5 top-1.5 rounded bg-rose-600 px-1.5 text-xs font-bold">NIEUW</span>
+      </div>
+      <div className="mt-2">
+        <h3 className="truncate font-semibold">{v.title}</h3>
+        <p className="truncate text-sm text-neutral-400">{makerName(v)}</p>
+        <p className="text-xs text-neutral-500">{formatViews(v.views)} · {v.theme}</p>
+      </div>
+    </Link>
+  );
+}
+
+export default function CommunityRow() {
+  const [list, setList] = useState<CommunityVideo[]>([]);
+  useEffect(() => {
+    latestVideos().then(setList);
+  }, []);
+  if (!list.length) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 px-4 text-lg font-bold md:px-8 md:text-xl">Vers van makers</h2>
+      <div className="flex gap-4 overflow-x-auto px-4 pb-4 md:px-8 [scrollbar-width:none]">
+        {list.map((v) => <CommunityCard key={v.id} v={v} />)}
+      </div>
+    </section>
+  );
+}

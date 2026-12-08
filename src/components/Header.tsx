@@ -13,7 +13,7 @@ export default function Header() {
             <Link href="/" className="hover:text-white">Ontdekken</Link>
             <Link href="/ranglijsten" className="hover:text-white">Ranglijsten</Link>
             <Link href="/mijn-lijst" className="hover:text-white">Mijn lijst</Link>
-            <span className="cursor-not-allowed text-neutral-500" title="Komt binnenkort">Maak een film</span>
+            <Link href="/maak" className="font-semibold text-rose-400 hover:text-rose-300">+ Maak een film</Link>
           </nav>
         </div>
         <AccountButton />

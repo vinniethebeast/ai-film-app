@@ -1,0 +1,72 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { FollowButton } from "@/components/InteractionBar";
+import { getSupabase } from "@/lib/supabase/client";
+import { getCommunityVideo, makerName, type CommunityVideo } from "@/lib/community";
+import { formatViews } from "@/lib/data";
+
+export default function CommunityWatch() {
+  const { id } = useParams<{ id: string }>();
+  const [v, setV] = useState<CommunityVideo | null | undefined>(undefined);
+  const counted = useRef(false);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const load = async () => {
+      const data = await getCommunityVideo(id);
+      setV(data);
+      if (data?.status === "bezig" && !timer) {
+        timer = setInterval(async () => {
+          const r = await fetch(`/api/generate/${id}`).then((r) => r.json()).catch(() => null);
+          if (r?.status && r.status !== "bezig") {
+            clearInterval(timer);
+            setV(await getCommunityVideo(id));
+          }
+        }, 6000);
+      }
+      if (data?.status === "klaar" && !counted.current) {
+        counted.current = true;
+        getSupabase()?.rpc("add_view", { vid: id });
+      }
+    };
+    load();
+    return () => clearInterval(timer);
+  }, [id]);
+
+  if (v === undefined) return null;
+  if (v === null) return <main className="p-10 text-center text-neutral-400">Deze film bestaat niet (meer).</main>;
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
+      {v.status === "klaar" && v.video_url ? (
+        <video src={v.video_url} controls autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" />
+      ) : (
+        <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
+          {v.status === "bezig" ? "Deze film wordt nog gemaakt…" : "Het maken van deze film is mislukt."}
+        </div>
+      )}
+      <h1 className="mt-4 text-2xl font-bold md:text-3xl">{v.title}</h1>
+      <p className="mt-1 text-sm text-neutral-400">
+        {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("nl-NL")} · {v.theme}
+      </p>
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 p-4">
+        <Link href={v.profiles?.handle ? `/m/${v.profiles.handle}` : "#"} className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-lg font-bold">{makerName(v)[0]}</div>
+        <div>
+          <p className="font-semibold">{makerName(v)}</p>
+          <p className="text-xs text-neutral-400">{v.profiles?.level ?? "Rookie"}</p>
+        </div>
+        </Link>
+        {v.profiles?.handle && <FollowButton handle={v.profiles.handle} />}
+      </div>
+      <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
+        {v.description && <p>{v.description}</p>}
+        <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Gemaakt met:</span> {v.model}</p>
+        <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
+      </div>
+    </main>
+  );
+}

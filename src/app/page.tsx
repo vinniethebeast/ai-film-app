@@ -1,5 +1,7 @@
 import Link from "next/link";
 import VideoRow from "@/components/VideoRow";
+import CommunityRow from "@/components/CommunityRow";
+import FollowingRow from "@/components/FollowingRow";
 import { videos, themes, getMaker, formatViews, videoSrc, posterSrc } from "@/lib/data";
 
 export default function Home() {
@@ -40,6 +42,8 @@ export default function Home() {
         </div>
       </section>
 
+      <FollowingRow />
+      <CommunityRow />
       <VideoRow title="Trending" videos={trending} />
       <VideoRow title="Nieuw" videos={nieuw} />
       {themes.map((t) => (
