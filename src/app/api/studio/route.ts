@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import { canCreate } from "@/lib/creators";
+import { admin, missingKeys, userFromRequest } from "@/lib/server/admin";
+import { sceneId } from "@/lib/server/studio";
+import { themes } from "@/lib/data";
+
+// Nieuw studio-project (concept). Kost niets.
+export async function POST(req: Request) {
+  if (missingKeys().length) return NextResponse.json({ error: "Generator is nog niet ingesteld." }, { status: 503 });
+  const user = await userFromRequest(req);
+  if (!user) return NextResponse.json({ error: "Log eerst in." }, { status: 401 });
+  if (!canCreate(user.id)) return NextResponse.json({ error: "De studio is binnenkort beschikbaar." }, { status: 403 });
+
+  const body = await req.json().catch(() => ({}));
+  const title = String(body.title ?? "").trim().slice(0, 80);
+  if (!title) return NextResponse.json({ error: "Geef je film een titel." }, { status: 400 });
+  const theme = themes.includes(body.theme) ? body.theme : themes[0];
+  const db = admin();
+
+  let seriesFields: Record<string, unknown> = {};
+  if (body.series_id) {
+    const { data: serie } = await db.from("series").select("id").eq("id", body.series_id).eq("user_id", user.id).maybeSingle();
+    if (!serie) return NextResponse.json({ error: "Die serie hoort niet bij jou." }, { status: 400 });
+    const season = Math.min(99, Math.max(1, Number(body.season) || 1));
+    const { data: last } = await db.from("videos").select("episode").eq("series_id", serie.id).eq("season", season)
+      .order("episode", { ascending: false }).limit(1).maybeSingle();
+    seriesFields = { series_id: serie.id, season, episode: (last?.episode ?? 0) + 1 };
+  }
+
+  const { data, error } = await db.from("videos").insert({
+    user_id: user.id, title, theme, description: String(body.description ?? "").slice(0, 500),
+    prompt: "Studio", model: "Studio (Nano Banana + Kling 3 Pro)", quality: "studio", status: "concept",
+    scenes: [{ id: sceneId(), image_prompt: "", prompt: "", seconds: 5, stills: [], status: "leeg" }],
+    studio: { look: "film" }, ...seriesFields,
+  }).select("id").single();
+  if (error) return NextResponse.json({ error: `Opslaan mislukt (${error.message}).` }, { status: 500 });
+  return NextResponse.json({ id: data.id });
+}

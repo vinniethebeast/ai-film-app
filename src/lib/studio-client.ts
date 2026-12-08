@@ -1,0 +1,39 @@
+"use client";
+
+import { getSupabase } from "./supabase/client";
+
+export type StudioScene = {
+  id: string;
+  image_prompt: string;
+  prompt: string;
+  seconds: number;
+  stills: string[];
+  still?: string;
+  status: "leeg" | "bezig" | "klaar" | "mislukt";
+  url?: string;
+};
+
+export type Draft = {
+  id: string;
+  title: string;
+  theme: string;
+  description: string | null;
+  status: string;
+  series_id: string | null;
+  scenes: StudioScene[];
+  studio: { music_prompt?: string; music_url?: string; look?: "film" | "schoon" };
+  cost_usd: number;
+};
+
+// Roept de studio-API aan met je login. Geeft { data } of { error }.
+export async function studioApi<T = unknown>(path: string, method = "GET", body?: unknown): Promise<{ data?: T; error?: string }> {
+  const { data } = await getSupabase()!.auth.getSession();
+  const r = await fetch(`/api/studio${path}`, {
+    method,
+    headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
+  return r.ok ? { data: j as T } : { error: j.error ?? "Er ging iets mis." };
+}

@@ -42,3 +42,13 @@ export function falInput(q: Quality, prompt: string, seconds: number) {
 
 export const costUsd = (q: Quality, secs: number[]) => secs.reduce((t, s) => t + s * MODELS[q].pricePerSec, 0);
 export const euro = (usd: number) => `€${(usd * EUR_PER_USD).toFixed(2).replace(".", ",")}`;
+
+// Studio-stappen
+export const STILL_MODEL_T2I = "fal-ai/nano-banana";
+export const STILL_MODEL_EDIT = "fal-ai/nano-banana/edit";
+export const STILL_PRICE = 0.04; // per beeld
+export const ANIMATE_MODEL = "fal-ai/kling-video/v3/pro/image-to-video";
+export const ANIMATE_PRICE_PER_SEC = 0.168; // met geluid
+export const STUDIO_DURATIONS = [3, 5, 8, 10];
+export const MUSIC_MODEL = "fal-ai/stable-audio-25/text-to-audio";
+export const MUSIC_PRICE = 0.2;

@@ -58,7 +58,7 @@ export default function CommunityWatch() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
       {v.status === "klaar" && v.video_url ? (
-        <ScenePlayer urls={sceneUrls(v)} />
+        <ScenePlayer urls={sceneUrls(v)} music={v.studio?.music_url} look={v.studio?.look} />
       ) : (
         <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
           {v.status === "bezig" ? "Deze film wordt nog gemaakt…" : "Het maken van deze film is mislukt."}

@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import { fal } from "@/lib/server/admin";
+import { budgetLeft, keep, loadDraft, saveDraft } from "@/lib/server/studio";
+import { MUSIC_MODEL, MUSIC_PRICE } from "@/lib/models";
+
+export const maxDuration = 60;
+
+// Stap 3: filmmuziek voor de hele film.
+export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/music">) {
+  const { id } = await ctx.params;
+  const r = await loadDraft(req, id);
+  if ("error" in r) return r.error;
+  const d = r.draft;
+  const body = await req.json().catch(() => ({}));
+  const musicPrompt = String(body.music_prompt ?? d.studio.music_prompt ?? "").trim().slice(0, 500);
+  if (musicPrompt.length < 5) return NextResponse.json({ error: "Beschrijf de muziek." }, { status: 400 });
+  if ((await budgetLeft(d.user_id)) < MUSIC_PRICE) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
+
+  const total = Math.max(10, Math.min(190, d.scenes.reduce((t, s) => t + (s.seconds || 5), 0) + 2));
+  try {
+    const res = await fal().subscribe(MUSIC_MODEL, {
+      input: { prompt: `${musicPrompt}. Cinematic film score, instrumental, no vocals.`, seconds_total: total } as never,
+    });
+    const url = (res.data as { audio?: { url?: string } }).audio?.url;
+    if (!url) throw new Error("geen audio");
+    const kept = await keep(url, `${d.user_id}/${id}/music-${Date.now()}.wav`, "audio/wav");
+    const studio = { ...d.studio, music_prompt: musicPrompt, music_url: kept };
+    await saveDraft(id, { studio, cost_usd: Number((d.cost_usd + MUSIC_PRICE).toFixed(2)) });
+    return NextResponse.json({ studio });
+  } catch (e) {
+    console.error("music", e);
+    return NextResponse.json({ error: "Muziek maken mislukt." }, { status: 502 });
+  }
+}

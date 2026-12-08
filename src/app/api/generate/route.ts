@@ -5,26 +5,13 @@ import { themes } from "@/lib/data";
 import { MODELS, MAX_SCENES, KLING_REFERENCE, costUsd, euro, falInput, type Quality } from "@/lib/models";
 
 type SceneIn = { prompt?: unknown; seconds?: unknown };
-type Character = { name: string; look: string; voice: string | null; image_url: string | null; voice_only?: boolean };
-
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const nameRe = (n: string, flags = "i") => new RegExp(`\\b${esc(n)}\\b`, flags);
-const QUOTES = /("[^"]*"|“[^”]*”)/;
-
-// Past fn alleen toe op tekst buiten aanhalingstekens (dialoog blijft ongemoeid).
-const outsideQuotes = (text: string, fn: (t: string) => string) =>
-  text.split(QUOTES).map((part, i) => (i % 2 ? part : fn(part))).join("");
-
-const STYLE = "Natural cinematic acting and camera movement; characters stay in the scene and never pose for or stare into the camera.";
+import { castIn, nameRe, outsideQuotes, STYLE, voiceLine, type Character } from "@/lib/server/cast";
 
 // Voegt vaste personages toe aan een scène.
 // - Alleen wie echt in beeld is (naam buiten de dialoog, niet "alleen stem") krijgt een referentiebeeld.
 // - Stemmen worden kort als regel toegevoegd voor iedereen die genoemd wordt.
 function withCast(quality: Quality, prompt: string, seconds: number, cast: Character[]) {
-  let outside = "";
-  outsideQuotes(prompt, (t) => ((outside += ` ${t}`), t));
-  const mentioned = cast.filter((c) => nameRe(c.name).test(prompt));
-  const onScreen = mentioned.filter((c) => !c.voice_only && nameRe(c.name).test(outside));
+  const { mentioned, onScreen } = castIn(prompt, cast);
   const base = falInput(quality, prompt, seconds) as Record<string, unknown>;
   if (!mentioned.length) return { endpoint: MODELS[quality].endpoint, input: { ...base, prompt: `${prompt}\n\n${STYLE}` } };
 
@@ -41,11 +28,11 @@ function withCast(quality: Quality, prompt: string, seconds: number, cast: Chara
     );
   });
   const looks = onScreen.filter((c) => !withImg.includes(c)).map((c) => `${c.name}: ${c.look}`);
-  const voices = mentioned.filter((c) => c.voice).map((c) => `${c.name}: ${c.voice}`);
+  const voices = voiceLine(mentioned);
   const full = [
     text,
     looks.length ? `Characters: ${looks.join(". ")}.` : "",
-    voices.length ? `Voices: ${voices.join("; ")}.` : "",
+    voices,
     STYLE,
   ].filter(Boolean).join("\n\n");
 

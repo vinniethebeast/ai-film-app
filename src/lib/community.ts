@@ -9,7 +9,7 @@ export type CommunityVideo = {
   description: string | null;
   prompt: string;
   model: string;
-  status: "bezig" | "klaar" | "mislukt";
+  status: "concept" | "bezig" | "klaar" | "mislukt";
   video_url: string | null;
   views: number;
   created_at: string;
@@ -20,6 +20,7 @@ export type CommunityVideo = {
   scenes?: { prompt: string; seconds: number; status: string; url?: string }[];
   quality?: string;
   cost_usd?: number;
+  studio?: { music_url?: string; music_prompt?: string; look?: "film" | "schoon" };
   profiles: { name: string | null; handle: string | null; level: string } | null;
 };
 

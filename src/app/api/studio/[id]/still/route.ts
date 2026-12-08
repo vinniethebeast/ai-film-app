@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { fal } from "@/lib/server/admin";
+import { budgetLeft, keep, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
+import { castIn } from "@/lib/server/cast";
+import { STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE } from "@/lib/models";
+
+export const maxDuration = 60;
+
+// Stap 1: twee stills voor een scène, met de portretten van je personages als referentie.
+export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/still">) {
+  const { id } = await ctx.params;
+  const r = await loadDraft(req, id);
+  if ("error" in r) return r.error;
+  const d = r.draft;
+  const body = await req.json().catch(() => ({}));
+  const i = d.scenes.findIndex((s) => s.id === body.scene_id);
+  if (i < 0) return NextResponse.json({ error: "Scène niet gevonden." }, { status: 404 });
+  const imagePrompt = String(body.image_prompt ?? d.scenes[i].image_prompt ?? "").trim().slice(0, 1500);
+  if (imagePrompt.length < 10) return NextResponse.json({ error: "Beschrijf het beeld (min. 10 tekens)." }, { status: 400 });
+
+  const n = 2;
+  const cost = n * STILL_PRICE;
+  if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
+
+  const { onScreen } = castIn(imagePrompt, await seriesCast(d.series_id));
+  const refs = onScreen.filter((c) => c.image_url).slice(0, 4);
+  const who = refs.map((c, k) => `image ${k + 1} is ${c.name}`).join(", ");
+  const prompt = [
+    refs.length ? `Use the exact same people from the reference images (${who}), same face, hair and clothing.` : "",
+    imagePrompt,
+    "Cinematic film still, 16:9, photorealistic, natural skin texture, realistic lighting, shot on 35mm film, shallow depth of field, no text, no watermark.",
+  ].filter(Boolean).join(" ");
+
+  try {
+    const res = refs.length
+      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: refs.map((c) => c.image_url!), num_images: n, aspect_ratio: "16:9", output_format: "jpeg" } as never })
+      : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio: "16:9", output_format: "jpeg" } as never });
+    const imgs = ((res.data as { images?: { url: string }[] }).images ?? []).map((x) => x.url);
+    if (!imgs.length) throw new Error("geen beelden");
+    const kept = await Promise.all(imgs.map((u, k) => keep(u, `${d.user_id}/${id}/${d.scenes[i].id}-${Date.now()}-${k}.jpg`, "image/jpeg")));
+    const sc = d.scenes[i];
+    d.scenes[i] = { ...sc, image_prompt: imagePrompt, stills: [...kept, ...sc.stills].slice(0, 8), still: sc.still ?? kept[0] };
+    await saveDraft(id, { scenes: d.scenes, cost_usd: Number((d.cost_usd + cost).toFixed(2)) });
+    return NextResponse.json({ scene: d.scenes[i] });
+  } catch (e) {
+    console.error("still", e);
+    return NextResponse.json({ error: "Beelden maken mislukt. Probeer een andere omschrijving." }, { status: 502 });
+  }
+}
