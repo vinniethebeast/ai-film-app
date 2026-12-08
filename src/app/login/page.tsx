@@ -29,7 +29,7 @@ export default function Login() {
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) setMsg({ ok: false, text: "Onjuist e-mailadres of wachtwoord, of je mail is nog niet bevestigd." });
-      else router.push("/profiel");
+      else return router.push("/profiel");
     }
     setBusy(false);
   }
@@ -46,7 +46,7 @@ export default function Login() {
           <input className={input} type="email" required placeholder="E-mailadres" value={email} onChange={(e) => setEmail(e.target.value)} />
           <input className={input} type="password" required minLength={8} placeholder="Wachtwoord (min. 8 tekens)" value={password} onChange={(e) => setPassword(e.target.value)} />
           <button disabled={busy} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
-            {mode === "in" ? "Inloggen" : "Account maken"}
+            {busy ? "Even geduld…" : mode === "in" ? "Inloggen" : "Account maken"}
           </button>
           {msg && <p className={`text-sm ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
         </form>
