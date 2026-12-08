@@ -21,7 +21,7 @@ const MIN = 20;
 
 export function Stars({ value, size = "text-base" }: { value: number; size?: string }) {
   return (
-    <span className={`${size} tracking-tight`} aria-label={`${formatScore(value)} van 5 sterren`}>
+    <span className={`${size} tracking-tight`} aria-label={`${formatScore(value)} of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <span
           key={i}
@@ -91,8 +91,8 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (cijfer < 0) return setError("Kies een aantal sterren.");
-    if (comment.trim().length < MIN) return setError(`Onderbouw je beoordeling in minimaal ${MIN} tekens.`);
+    if (cijfer < 0) return setError("Pick a number of stars.");
+    if (comment.trim().length < MIN) return setError(`Explain your rating in at least ${MIN} characters.`);
     setBusy(true);
     const err = await actions.rate(video.id, { cijfer, comment: comment.trim(), deel });
     setBusy(false);
@@ -112,17 +112,17 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
   return (
     <div className="rounded-lg bg-neutral-900 p-4">
       <div className="flex flex-wrap items-center gap-8">
-        <Score label="Publiek" value={publiek} sub={`${stemmen.toLocaleString("nl-NL")} beoordelingen`} />
-        <Score label="Kenners" value={kenner} sub="kijkers met 5+ beoordelingen" />
+        <Score label="Audience" value={publiek} sub={`${stemmen.toLocaleString("en-US")} reviews`} />
+        <Score label="Experts" value={kenner} sub="viewers with 5+ reviews" />
         <div className="ml-auto">
           {!user ? (
             <Link href="/login" className="rounded-full bg-white px-5 py-2 text-sm font-bold text-black">
-              ★ Log in om te beoordelen
+              ★ Log in to rate
             </Link>
           ) : (
             !open && (
               <button onClick={startEdit} className="rounded-full bg-white px-5 py-2 text-sm font-bold text-black">
-                {mine ? "Jouw beoordeling wijzigen" : "★ Beoordeel deze film"}
+                {mine ? "Edit your review" : "★ Rate this film"}
               </button>
             )
           )}
@@ -132,19 +132,19 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
       {open && (
         <form onSubmit={save} className="mt-5 space-y-4 border-t border-neutral-800 pt-4">
           <div>
-            <p className="mb-2 font-semibold">Hoeveel sterren?</p>
+            <p className="mb-2 font-semibold">How many stars?</p>
             <StarInput value={cijfer} onChange={setCijfer} />
           </div>
           <div>
             <p className="mb-2 font-semibold">
-              Waarom? <span className="text-sm font-normal text-neutral-400">(verplicht, min. {MIN} tekens)</span>
+              Waarom? <span className="text-sm font-normal text-neutral-400">(required, min. {MIN} characters)</span>
             </p>
             <textarea
               rows={3}
               maxLength={1000}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Wat vond je goed of minder goed aan het verhaal, de beelden of het geluid?"
+              placeholder="What did you like or dislike about the story, visuals or sound?"
               className="w-full rounded bg-neutral-800 px-3 py-2 outline-none ring-rose-500 focus:ring-2"
             />
             <p className={`text-xs ${comment.trim().length >= MIN ? "text-emerald-400" : "text-neutral-500"}`}>
@@ -152,7 +152,7 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
             </p>
           </div>
           <details className="text-sm">
-            <summary className="cursor-pointer text-neutral-400">Deelscores geven (optioneel)</summary>
+            <summary className="cursor-pointer text-neutral-400">Detailed scores (optional)</summary>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               {deelscores.map((d) => (
                 <div key={d}>
@@ -164,10 +164,10 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
           </details>
           <div className="flex items-center gap-4">
             <button disabled={busy} className="rounded-full bg-rose-600 px-6 py-2 font-bold disabled:opacity-40">
-              Plaatsen
+              Post
             </button>
             <button type="button" onClick={() => setOpen(false)} className="text-sm text-neutral-400 underline">
-              Annuleren
+              Cancel
             </button>
           </div>
           {error && <p className="text-sm text-rose-400">{error}</p>}
@@ -175,9 +175,9 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
       )}
 
       <div className="mt-6 border-t border-neutral-800 pt-4">
-        <h3 className="font-bold">Beoordelingen</h3>
+        <h3 className="font-bold">Reviews</h3>
         {reviews.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-500">Nog geen beoordelingen met uitleg. Wees de eerste!</p>
+          <p className="mt-2 text-sm text-neutral-500">No reviews yet. Be the first!</p>
         ) : (
           <ul className="mt-3 space-y-4">
             {reviews.map((r) => (
@@ -188,10 +188,10 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
                       {r.profiles.name || r.profiles.handle}
                     </Link>
                   ) : (
-                    <span className="font-semibold">{r.profiles?.name || "Kijker"}</span>
+                    <span className="font-semibold">{r.profiles?.name || "Viewer"}</span>
                   )}
                   <Stars value={r.cijfer} />
-                  <span className="text-xs text-neutral-500">{new Date(r.created_at).toLocaleDateString("nl-NL")}</span>
+                  <span className="text-xs text-neutral-500">{new Date(r.created_at).toLocaleDateString("en-US")}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-line text-neutral-300">{r.comment}</p>
               </li>

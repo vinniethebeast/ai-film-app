@@ -22,12 +22,12 @@ export default function SeriesAssign({ video, series, all, onMoved }: { video: C
   return (
     <div className="flex items-center gap-1">
       <select disabled={busy} className={cls} value={video.series_id ?? ""} onChange={(e) => move(e.target.value || null, season)}>
-        <option value="">Losse film</option>
+        <option value="">Standalone film</option>
         {series.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
       </select>
       {video.series_id && (
         <>
-          <input disabled={busy} type="number" min={1} max={99} className={`${cls} w-14`} value={season} title="Seizoen"
+          <input disabled={busy} type="number" min={1} max={99} className={`${cls} w-14`} value={season} title="Season"
             onChange={(e) => setSeason(Math.max(1, Number(e.target.value) || 1))}
             onBlur={() => season !== video.season && move(video.series_id, season)} />
           <span className="text-xs text-neutral-500">A{video.episode}</span>

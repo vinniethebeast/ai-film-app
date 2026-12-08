@@ -29,7 +29,7 @@ export default function SeriesView() {
   const clips = useMemo(() => trailerClips(eps), [eps]);
 
   if (serie === undefined) return null;
-  if (!serie) return <main className="p-10 text-center text-neutral-400">Deze serie bestaat niet.</main>;
+  if (!serie) return <main className="p-10 text-center text-neutral-400">This series doesn't exist.</main>;
 
   const seasons = Array.from(new Set(eps.map((e) => e.season ?? 1))).sort((a, b) => a - b);
   const active = season ?? seasons[0] ?? 1;
@@ -45,7 +45,7 @@ export default function SeriesView() {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
         <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-end px-4 pb-8 md:px-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-rose-400">Serie</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-rose-400">Series</p>
           <h1 className="text-4xl font-black md:text-5xl">{serie.title}</h1>
           {serie.description && <p className="mt-2 max-w-xl text-neutral-200">{serie.description}</p>}
           <p className="mt-2 text-sm text-neutral-400">
@@ -55,11 +55,11 @@ export default function SeriesView() {
             ) : (
               serie.profiles?.name ?? "maker"
             )}{" "}
-            · {seasons.length} {seasons.length === 1 ? "seizoen" : "seizoenen"} · {eps.length} afleveringen
+            · {seasons.length} {seasons.length === 1 ? "season" : "seasons"} · {eps.length} episodes
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {first && (
-              <Link href={`/v/${first.id}`} className="rounded bg-white px-6 py-2 font-bold text-black">▶ Afspelen vanaf aflevering 1</Link>
+              <Link href={`/v/${first.id}`} className="rounded bg-white px-6 py-2 font-bold text-black">▶ Play from episode 1</Link>
             )}
             {clips.length > 0 && (
               <>
@@ -81,14 +81,14 @@ export default function SeriesView() {
             {seasons.map((s) => (
               <button key={s} onClick={() => setSeason(s)}
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold ${s === active ? "bg-white text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>
-                Seizoen {s}
+                Season {s}
               </button>
             ))}
           </div>
         )}
-        <h2 className="mt-6 text-xl font-bold">Seizoen {active}</h2>
+        <h2 className="mt-6 text-xl font-bold">Season {active}</h2>
         {list.length === 0 ? (
-          <p className="mt-3 text-neutral-400">Nog geen afleveringen.</p>
+          <p className="mt-3 text-neutral-400">No episodes yet.</p>
         ) : (
           <ol className="mt-3 space-y-3">
             {list.map((e) => (

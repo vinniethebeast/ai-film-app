@@ -51,8 +51,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
   const d = r.draft;
   const body = await req.json().catch(() => ({}));
   const idea = String(body.idea ?? "").trim().slice(0, 2000);
-  if (idea.length < 10) return NextResponse.json({ error: "Beschrijf je idee in een paar zinnen." }, { status: 400 });
-  if ((await budgetLeft(d.user_id)) < DIRECTOR_PRICE) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
+  if (idea.length < 10) return NextResponse.json({ error: "Describe your idea in a few sentences." }, { status: 400 });
+  if ((await budgetLeft(d.user_id)) < DIRECTOR_PRICE) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   const style = styleOf(body.style ?? d.studio.style);
   const engine = STYLES[style].engine;
@@ -105,6 +105,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
     return NextResponse.json({ plan });
   } catch (e) {
     console.error("director", e);
-    return NextResponse.json({ error: "De regie-assistent kon niet antwoorden. Probeer het opnieuw." }, { status: 502 });
+    return NextResponse.json({ error: "The director assistant couldn't answer. Try again." }, { status: 502 });
   }
 }

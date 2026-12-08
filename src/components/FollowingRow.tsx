@@ -8,7 +8,7 @@ import VideoCard from "./VideoCard";
 import { CommunityCard } from "./CommunityRow";
 
 // Nieuwste films van makers die je volgt
-export default function FollowingRow({ title = "Van makers die je volgt" }: { title?: string }) {
+export default function FollowingRow({ title = "From creators you follow" }: { title?: string }) {
   const { following } = useStore();
   const [community, setCommunity] = useState<CommunityVideo[]>([]);
   const key = following.join(",");

@@ -22,19 +22,19 @@ export function CommunityCard({ v, rating }: { v: CommunityVideo; rating?: numbe
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-neutral-400">
-            {v.status === "bezig" ? "Wordt gemaakt…" : "Mislukt"}
+            {v.status === "bezig" ? "Being made…" : "Failed"}
           </div>
         )}
         {rating ? (
           <span className="absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 text-xs font-bold text-amber-300">★ {formatScore(rating)}</span>
         ) : (
-          <span className="absolute left-1.5 top-1.5 rounded bg-rose-600 px-1.5 text-xs font-bold">NIEUW</span>
+          <span className="absolute left-1.5 top-1.5 rounded bg-rose-600 px-1.5 text-xs font-bold">NEW</span>
         )}
       </div>
       <div className="mt-2">
         <h3 className="truncate font-semibold">{v.title}</h3>
         <p className="truncate text-sm text-neutral-400">{makerName(v)}</p>
-        <p className="text-xs text-neutral-500">{formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("nl-NL")}</p>
+        <p className="text-xs text-neutral-500">{formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("en-US")}</p>
       </div>
     </Link>
   );
@@ -48,7 +48,7 @@ export default function CommunityRow() {
   if (!list.length) return null;
   return (
     <section className="mt-8">
-      <h2 className="mb-3 px-4 text-lg font-bold md:px-8 md:text-xl">Vers van makers</h2>
+      <h2 className="mb-3 px-4 text-lg font-bold md:px-8 md:text-xl">Fresh from creators</h2>
       <div className="flex gap-4 overflow-x-auto px-4 pb-4 md:px-8 [scrollbar-width:none]">
         {list.map((v) => <CommunityCard key={v.id} v={v} />)}
       </div>

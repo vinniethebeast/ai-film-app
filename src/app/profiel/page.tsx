@@ -43,8 +43,8 @@ export default function Profiel() {
     setSaving(false);
     setMsg(
       error
-        ? { ok: false, text: error.code === "23505" ? "Die gebruikersnaam is al bezet." : "Gebruikersnaam: 3-20 tekens, alleen a-z, 0-9 en _." }
-        : { ok: true, text: "Opgeslagen." },
+        ? { ok: false, text: error.code === "23505" ? "That username is taken." : "Username: 3-20 characters, only a-z, 0-9 and _." }
+        : { ok: true, text: "Saved." },
     );
   }
 
@@ -57,35 +57,35 @@ export default function Profiel() {
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-12 pb-16">
-      <h1 className="text-3xl font-black">Mijn profiel</h1>
+      <h1 className="text-3xl font-black">My profile</h1>
       {!supabaseConfigured && <div className="mt-6"><NotConfigured /></div>}
-      {!p && supabaseConfigured && <p className="mt-6 text-neutral-400">Laden…</p>}
+      {!p && supabaseConfigured && <p className="mt-6 text-neutral-400">Loading…</p>}
       {p && (
         <form onSubmit={save} className="mt-6 space-y-4">
           <div className="flex items-center gap-4">
-            <span className="inline-block rounded-full bg-rose-600/20 px-3 py-1 text-sm text-rose-300">Niveau: {p.level}</span>
-            {p.handle && <a href={`/m/${p.handle}`} className="text-sm underline">Bekijk mijn openbare pagina</a>}
+            <span className="inline-block rounded-full bg-rose-600/20 px-3 py-1 text-sm text-rose-300">Level: {p.level}</span>
+            {p.handle && <a href={`/m/${p.handle}`} className="text-sm underline">View my public page</a>}
           </div>
           <label className="block">
-            <span className="text-sm text-neutral-400">Naam</span>
+            <span className="text-sm text-neutral-400">Name</span>
             <input className={input} maxLength={50} value={p.name ?? ""} onChange={(e) => setP({ ...p, name: e.target.value })} />
           </label>
           <label className="block">
-            <span className="text-sm text-neutral-400">Gebruikersnaam</span>
-            <input className={input} maxLength={20} placeholder="bijv. filmfan_23" value={p.handle ?? ""} onChange={(e) => setP({ ...p, handle: e.target.value })} />
+            <span className="text-sm text-neutral-400">Username</span>
+            <input className={input} maxLength={20} placeholder="e.g. filmfan_23" value={p.handle ?? ""} onChange={(e) => setP({ ...p, handle: e.target.value })} />
           </label>
           <label className="block">
-            <span className="text-sm text-neutral-400">Over jou</span>
+            <span className="text-sm text-neutral-400">About you</span>
             <textarea className={input} rows={3} maxLength={300} value={p.bio ?? ""} onChange={(e) => setP({ ...p, bio: e.target.value })} />
           </label>
           <button disabled={saving} className="flex items-center gap-2 rounded bg-rose-600 px-6 py-2 font-bold hover:bg-rose-500 disabled:opacity-60">
             {saving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
-            {saving ? "Opslaan…" : "Opslaan en verder"}
+            {saving ? "Saving…" : "Save and continue"}
           </button>
           {msg && <p className={`text-sm ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
         </form>
       )}
-      {user && <button onClick={logout} className="mt-10 text-sm text-neutral-400 underline">Uitloggen</button>}
+      {user && <button onClick={logout} className="mt-10 text-sm text-neutral-400 underline">Log out</button>}
     </main>
   );
 }

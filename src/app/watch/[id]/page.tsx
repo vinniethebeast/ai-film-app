@@ -42,7 +42,7 @@ export default async function WatchPage(props: PageProps<"/watch/[id]">) {
                 {maker?.name}
                 {maker?.verified && <span className="ml-1 text-rose-400">✓</span>}
               </p>
-              <p className="text-xs text-neutral-400">{maker?.level} · {maker?.followers.toLocaleString("nl-NL")} volgers</p>
+              <p className="text-xs text-neutral-400">{maker?.level} · {maker?.followers.toLocaleString("en-US")} followers</p>
             </div>
           </Link>
           <InteractionBar video={video} />
@@ -55,14 +55,14 @@ export default async function WatchPage(props: PageProps<"/watch/[id]">) {
         <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
           <p>{video.description}</p>
           <p className="mt-3 text-neutral-400">
-            <span className="font-semibold text-neutral-300">Gemaakt met:</span> {video.model}
+            <span className="font-semibold text-neutral-300">Made with:</span> {video.model}
           </p>
           <p className="mt-1 text-neutral-400">
             <span className="font-semibold text-neutral-300">Prompt:</span> <em>{video.prompt}</em>
           </p>
         </div>
       </div>
-      <VideoRow title="Meer zoals dit" videos={related} />
+      <VideoRow title="More like this" videos={related} />
     </main>
   );
 }

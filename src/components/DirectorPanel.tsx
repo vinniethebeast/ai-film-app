@@ -69,7 +69,7 @@ export default function DirectorPanel({
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
       body: JSON.stringify({ series_id: seriesId, name: c.name, look: c.look, voice: c.voice }),
     });
-    const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
+    const j = await r.json().catch(() => ({ error: "Something went wrong." }));
     setBusy(null);
     if (!r.ok) return setErr(j.error);
     setAdded([...added, c.name]);
@@ -79,31 +79,31 @@ export default function DirectorPanel({
   if (!open)
     return (
       <button onClick={() => setOpen(true)} className="w-full rounded-xl border border-rose-500/40 bg-rose-600/10 p-4 text-left hover:bg-rose-600/20">
-        <span className="font-bold">✨ Regie-assistent</span>
-        <span className="ml-2 text-sm text-neutral-300">Vertel je idee in gewone taal, de assistent stelt vragen en schrijft alle scènes.</span>
+        <span className="font-bold">✨ Director assistant</span>
+        <span className="ml-2 text-sm text-neutral-300">Tell your idea in plain words; the assistant asks questions and writes every scene.</span>
       </button>
     );
 
   return (
     <section className="rounded-xl border border-rose-500/40 bg-rose-600/5 p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">✨ Regie-assistent</h2>
-        <button onClick={() => setOpen(false)} className="text-sm text-neutral-400">Verberg</button>
+        <h2 className="text-lg font-bold">✨ Director assistant</h2>
+        <button onClick={() => setOpen(false)} className="text-sm text-neutral-400">Hide</button>
       </div>
 
-      <p className="mt-3 text-sm text-neutral-300">1. Wat voor film wil je maken? Schrijf het zoals je het aan een vriend vertelt.</p>
+      <p className="mt-3 text-sm text-neutral-300">1. What film do you want to make? Write it like you'd tell a friend.</p>
       <textarea className={`${input} mt-2`} rows={3} maxLength={2000} value={idea} onChange={(e) => setIdea(e.target.value)}
-        placeholder="Bijv: een astronaut wordt wakker op een verlaten ruimtestation en merkt dat er iemand anders aan boord is" />
+        placeholder="E.g. an astronaut wakes up on an abandoned space station and realises someone else is on board" />
       {!qs && (
         <button onClick={questions} disabled={busy !== null || idea.trim().length < 10}
           className="mt-2 rounded bg-rose-600 px-4 py-2 text-sm font-bold disabled:opacity-40">
-          {busy === "q" ? "Denkt na…" : `Verder (${usd(DIRECTOR_PRICE / 2)})`}
+          {busy === "q" ? "Thinking…" : `Continue (${usd(DIRECTOR_PRICE / 2)})`}
         </button>
       )}
 
       {qs && (
         <div className="mt-5 space-y-4">
-          <p className="text-sm text-neutral-300">2. Een paar vragen om je film beter te maken. Tik een antwoord of typ je eigen.</p>
+          <p className="text-sm text-neutral-300">2. A few questions to make your film better. Tap an answer or type your own.</p>
           {qs.map((q, i) => (
             <div key={i}>
               <p className="text-sm font-semibold">{q.q}</p>
@@ -113,18 +113,18 @@ export default function DirectorPanel({
                     className={`rounded-full px-3 py-1 text-xs ${answers[i] === o ? "bg-white font-bold text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>{o}</button>
                 ))}
               </div>
-              <input className={`${input} mt-2`} value={answers[i] ?? ""} maxLength={300} placeholder="Of typ je eigen antwoord"
+              <input className={`${input} mt-2`} value={answers[i] ?? ""} maxLength={300} placeholder="Or type your own answer"
                 onChange={(e) => setAnswers(answers.map((a, j) => (j === i ? e.target.value : a)))} />
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-sm text-neutral-300">Aantal scènes
+            <label className="text-sm text-neutral-300">Number of scenes
               <select value={scenes} onChange={(e) => setScenes(Number(e.target.value))} className="ml-2 rounded bg-neutral-800 px-2 py-1">
                 {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
             <button onClick={write} disabled={busy !== null} className="rounded bg-rose-600 px-4 py-2 text-sm font-bold disabled:opacity-40">
-              {busy === "p" ? "Schrijft je film… (±30 sec)" : `${plan ? "Opnieuw schrijven" : "Schrijf mijn film"} (${usd(DIRECTOR_PRICE)})`}
+              {busy === "p" ? "Writing your film… (±30 sec)" : `${plan ? "Rewrite" : "Write my film"} (${usd(DIRECTOR_PRICE)})`}
             </button>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function DirectorPanel({
 
           {plan.characters.length > 0 && (
             <div className="mt-4">
-              <p className="text-sm font-semibold">Personages</p>
+              <p className="text-sm font-semibold">Characters</p>
               <ul className="mt-2 space-y-2">
                 {plan.characters.map((c) => {
                   const has = castNames.includes(c.name) || added.includes(c.name);
@@ -147,37 +147,37 @@ export default function DirectorPanel({
                       <div className="flex items-center justify-between gap-2">
                         <b>{c.name}</b>
                         {seriesId && (has ? (
-                          <span className="text-xs text-emerald-400">✓ in je cast</span>
+                          <span className="text-xs text-emerald-400">✓ in your cast</span>
                         ) : (
                           <button onClick={() => addCharacter(c)} disabled={busy !== null} className="rounded bg-white px-3 py-1 text-xs font-bold text-black disabled:opacity-40">
-                            {busy === `c-${c.name}` ? "Portret maken…" : "Voeg toe met portret ($0.15)"}
+                            {busy === `c-${c.name}` ? "Making portrait…" : "Add with portrait ($0.15)"}
                           </button>
                         ))}
                       </div>
                       <p className="mt-1 text-neutral-300">{c.look}</p>
-                      {c.voice && <p className="text-xs text-neutral-400">Stem: {c.voice}</p>}
+                      {c.voice && <p className="text-xs text-neutral-400">Voice: {c.voice}</p>}
                     </li>
                   );
                 })}
               </ul>
-              {seriesId && <p className="mt-1 text-xs text-neutral-500">Met een portret blijft het gezicht in elke scène hetzelfde.</p>}
+              {seriesId && <p className="mt-1 text-xs text-neutral-500">With a portrait the face stays the same in every scene.</p>}
             </div>
           )}
 
-          <p className="mt-4 text-sm font-semibold">{plan.scenes.length} scènes · {plan.scenes.reduce((t, s) => t + s.seconds, 0)} sec</p>
+          <p className="mt-4 text-sm font-semibold">{plan.scenes.length} scenes · {plan.scenes.reduce((t, s) => t + s.seconds, 0)} sec</p>
           <ol className="mt-2 space-y-2 text-sm">
             {plan.scenes.map((s, i) => (
               <li key={i} className="rounded bg-neutral-800 p-3">
-                <p className="text-xs font-bold text-neutral-400">Scène {i + 1} · {s.seconds} sec</p>
-                <p className="mt-1"><span className="text-neutral-400">Beeld:</span> {s.image_prompt}</p>
-                <p className="mt-1"><span className="text-neutral-400">Actie:</span> {s.prompt}</p>
+                <p className="text-xs font-bold text-neutral-400">Scene {i + 1} · {s.seconds} sec</p>
+                <p className="mt-1"><span className="text-neutral-400">Image:</span> {s.image_prompt}</p>
+                <p className="mt-1"><span className="text-neutral-400">Action:</span> {s.prompt}</p>
               </li>
             ))}
           </ol>
           <button onClick={() => { onApply(plan); setOpen(false); }} className="mt-4 w-full rounded bg-white py-2 font-bold text-black">
-            Gebruik dit plan (je kunt alles nog aanpassen)
+            Use this plan (you can still change everything)
           </button>
-          <p className="mt-1 text-center text-xs text-neutral-500">Dit vult je scènes en muziek in. Er wordt nog niets gemaakt of betaald.</p>
+          <p className="mt-1 text-center text-xs text-neutral-500">This fills in your scenes and music. Nothing is generated or paid yet.</p>
         </div>
       )}
       {err && <p className="mt-3 text-sm text-rose-400">{err}</p>}

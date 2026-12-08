@@ -33,10 +33,10 @@ export default function Home() {
           </p>
           <div className="mt-5 flex gap-3">
             <Link href={`/watch/${featured.id}`} className="rounded bg-white px-6 py-2 font-bold text-black hover:bg-neutral-200">
-              ▶ Afspelen
+              ▶ Play
             </Link>
             <Link href={`/maker/${featured.maker}`} className="rounded bg-neutral-500/50 px-6 py-2 font-bold hover:bg-neutral-500/70">
-              Over de maker
+              About the creator
             </Link>
           </div>
         </div>
@@ -45,7 +45,7 @@ export default function Home() {
       <FollowingRow />
       <CommunityRow />
       <VideoRow title="Trending" videos={trending} />
-      <VideoRow title="Nieuw" videos={nieuw} />
+      <VideoRow title="New" videos={nieuw} />
       {themes.map((t) => (
         <VideoRow key={t} title={t} videos={videos.filter((v) => v.theme === t)} />
       ))}

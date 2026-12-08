@@ -35,6 +35,6 @@ export async function studioApi<T = unknown>(path: string, method = "GET", body?
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
-  const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
-  return r.ok ? { data: j as T } : { error: j.error ?? "Er ging iets mis." };
+  const j = await r.json().catch(() => ({ error: "Something went wrong." }));
+  return r.ok ? { data: j as T } : { error: j.error ?? "Something went wrong." };
 }

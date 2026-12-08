@@ -48,7 +48,7 @@ export async function myVideos(userId: string) {
   return (data ?? []) as unknown as CommunityVideo[];
 }
 
-export const makerName = (v: CommunityVideo) => v.profiles?.name || v.profiles?.handle || "Nieuwe maker";
+export const makerName = (v: CommunityVideo) => v.profiles?.name || v.profiles?.handle || "New maker";
 
 export type PublicProfile = { id: string; handle: string; name: string | null; bio: string | null; level: string };
 
@@ -94,20 +94,20 @@ export async function videosOfSeries(id: string) {
 
 export async function createSeries(title: string, description = "") {
   const sb = getSupabase();
-  if (!sb) return { error: "Niet verbonden" };
+  if (!sb) return { error: "Not connected" };
   const { data, error } = await sb.from("series").insert({ title, description }).select("id,user_id,title,description,created_at").single();
   return error ? { error: error.message } : { data: data as Series };
 }
 
 export async function moveToSeries(videoId: string, seriesId: string | null, season: number | null, episode: number | null) {
   const sb = getSupabase();
-  if (!sb) return "Niet verbonden";
+  if (!sb) return "Not connected";
   const { error } = await sb.from("videos").update({ series_id: seriesId, season, episode }).eq("id", videoId);
   return error?.message ?? null;
 }
 
 export const epLabel = (v: Pick<CommunityVideo, "season" | "episode">) =>
-  v.season && v.episode ? `S${v.season} · A${v.episode}` : "";
+  v.season && v.episode ? `S${v.season} · E${v.episode}` : "";
 
 // Alle klare scène-URL's op volgorde (oude films: alleen video_url)
 export const sceneUrls = (v: Pick<CommunityVideo, "scenes" | "video_url">) => {

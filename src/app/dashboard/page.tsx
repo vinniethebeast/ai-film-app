@@ -11,7 +11,7 @@ import { creatorStats, type VideoStats } from "@/lib/stats";
 import { deepreelScore, levelFor, levels, milestones, type CreatorStats } from "@/lib/levels";
 import { formatScore } from "@/lib/data";
 
-const nl = (n: number) => n.toLocaleString("nl-NL");
+const nl = (n: number) => n.toLocaleString("en-US");
 
 export default function Dashboard() {
   const { user, loading } = useUser();
@@ -49,11 +49,11 @@ export default function Dashboard() {
   if (!user)
     return (
       <main className="mx-auto max-w-lg px-4 pt-16">
-        <h1 className="text-3xl font-black">Makersdashboard</h1>
-        <p className="mt-4"><Link href="/login" className="text-rose-400 underline">Log in</Link> om je statistieken te zien.</p>
+        <h1 className="text-3xl font-black">Creator dashboard</h1>
+        <p className="mt-4"><Link href="/login" className="text-rose-400 underline">Log in</Link> to see your stats.</p>
       </main>
     );
-  if (!stats) return <main className="p-10 text-center text-neutral-400">Laden…</main>;
+  if (!stats) return <main className="p-10 text-center text-neutral-400">Loading…</main>;
 
   const { current, next } = levelFor(stats);
   const score = deepreelScore(stats);
@@ -62,15 +62,15 @@ export default function Dashboard() {
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm uppercase tracking-widest text-neutral-400">Makersdashboard</p>
-          <h1 className="text-3xl font-black">Niveau: <span className="text-rose-400">{current.name}</span></h1>
+          <p className="text-sm uppercase tracking-widest text-neutral-400">Creator dashboard</p>
+          <h1 className="text-3xl font-black">Level: <span className="text-rose-400">{current.name}</span></h1>
         </div>
-        <Link href="/maak" className="rounded bg-rose-600 px-5 py-2 font-bold hover:bg-rose-500">+ Nieuwe film</Link>
+        <Link href="/maak" className="rounded bg-rose-600 px-5 py-2 font-bold hover:bg-rose-500">+ New film</Link>
       </div>
 
       {!handle && handle !== undefined && (
         <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
-          Kies eerst een gebruikersnaam in <Link href="/profiel" className="underline">je profiel</Link>, dan kunnen kijkers je volgen.
+          First pick a username in <Link href="/profiel" className="underline">your profile</Link>, so viewers can follow you.
         </p>
       )}
 
@@ -81,22 +81,22 @@ export default function Dashboard() {
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Tile label="Weergaven" value={nl(stats.views)} />
-        <Tile label="Volgers" value={nl(stats.followers)} />
-        <Tile label="Duimpjes" value={nl(stats.likes)} />
-        <Tile label="Gem. sterren" value={stats.ratings ? `★ ${formatScore(stats.avg)}` : "–"} sub={`${nl(stats.ratings)} beoordelingen`} />
-        <Tile label="Deepreel-score" value={`${score}/100`} highlight />
+        <Tile label="Views" value={nl(stats.views)} />
+        <Tile label="Followers" value={nl(stats.followers)} />
+        <Tile label="Thumbs up" value={nl(stats.likes)} />
+        <Tile label="Avg. stars" value={stats.ratings ? `★ ${formatScore(stats.avg)}` : "–"} sub={`${nl(stats.ratings)} reviews`} />
+        <Tile label="Deepreel score" value={`${score}/100`} highlight />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="rounded-lg bg-neutral-900 p-5">
-          <h2 className="text-lg font-bold">{next ? `Op weg naar ${next.name}` : "Hoogste niveau bereikt!"}</h2>
+          <h2 className="text-lg font-bold">{next ? `On the way to ${next.name}` : "Highest level reached!"}</h2>
           {next && (
             <div className="mt-4 space-y-3">
               <Bar label="Films" have={stats.films} need={next.need.films} />
-              <Bar label="Volgers" have={stats.followers} need={next.need.followers} />
-              <Bar label="Weergaven" have={stats.views} need={next.need.views} />
-              {next.need.avg > 0 && <Bar label="Gem. sterren (min. 5 beoordelingen)" have={stats.ratings >= 5 ? stats.avg : 0} need={next.need.avg} decimals />}
+              <Bar label="Followers" have={stats.followers} need={next.need.followers} />
+              <Bar label="Views" have={stats.views} need={next.need.views} />
+              {next.need.avg > 0 && <Bar label="Avg. stars (min. 5 reviews)" have={stats.ratings >= 5 ? stats.avg : 0} need={next.need.avg} decimals />}
             </div>
           )}
           <div className="mt-5 flex flex-wrap gap-2 text-xs">
@@ -107,7 +107,7 @@ export default function Dashboard() {
         </section>
 
         <section className="rounded-lg bg-neutral-900 p-5">
-          <h2 className="text-lg font-bold">Mijlpalen</h2>
+          <h2 className="text-lg font-bold">Milestones</h2>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {milestones.map((m) => {
               const done = m.done(stats);
@@ -123,14 +123,14 @@ export default function Dashboard() {
       </div>
 
       <section className="mt-6 rounded-lg border border-neutral-800 p-5">
-        <h2 className="text-lg font-bold">Zo zien adverteerders jou</h2>
+        <h2 className="text-lg font-bold">How advertisers see you</h2>
         <p className="mt-1 text-sm text-neutral-400">
-          Merken kiezen straks makers voor productplaatsing op basis van bereik, volgers, waardering en betrokkenheid. Je Deepreel-score ({score}/100) vat dat samen.
+          Brands will soon pick makers for product placement based on reach, followers, ratings and engagement. Your Deepreel score ({score}/100) sums that up.
         </p>
       </section>
 
       <section className="mt-6 rounded-lg bg-neutral-900 p-5">
-        <h2 className="text-lg font-bold">Mijn series</h2>
+        <h2 className="text-lg font-bold">My series</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {series.map((se) => (
             <Link key={se.id} href={`/serie/${se.id}`} className="rounded-full bg-neutral-800 px-4 py-1.5 text-sm hover:bg-neutral-700">
@@ -138,28 +138,28 @@ export default function Dashboard() {
             </Link>
           ))}
           <div className="flex gap-2">
-            <input value={newSerie} onChange={(e) => setNewSerie(e.target.value)} maxLength={80} placeholder="Nieuwe serie…" className="rounded bg-neutral-800 px-3 py-1.5 text-sm" />
+            <input value={newSerie} onChange={(e) => setNewSerie(e.target.value)} maxLength={80} placeholder="New series…" className="rounded bg-neutral-800 px-3 py-1.5 text-sm" />
             <button onClick={addSerie} className="rounded bg-white px-3 text-sm font-bold text-black">+</button>
           </div>
         </div>
-        <p className="mt-2 text-xs text-neutral-500">Zet hieronder per film in welke serie en welk seizoen hij hoort.</p>
+        <p className="mt-2 text-xs text-neutral-500">Below, set the series and season for each film.</p>
       </section>
 
       <section className="mt-6">
-        <h2 className="text-lg font-bold">Mijn films</h2>
+        <h2 className="text-lg font-bold">My films</h2>
         {films.length === 0 ? (
-          <p className="mt-2 text-neutral-400">Nog geen films. <Link href="/maak" className="underline">Maak je eerste film</Link>.</p>
+          <p className="mt-2 text-neutral-400">No films yet. <Link href="/maak" className="underline">Make your first film</Link>.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-neutral-400">
-                <tr><th className="py-2">Film</th><th>Datum</th><th className="text-right">Weergaven</th><th className="text-right">👍</th><th className="text-right">Sterren</th><th className="text-right">Beoordelingen</th><th className="pl-4">Serie / seizoen</th></tr>
+                <tr><th className="py-2">Film</th><th>Date</th><th className="text-right">Views</th><th className="text-right">👍</th><th className="text-right">Stars</th><th className="text-right">Reviews</th><th className="pl-4">Series / season</th></tr>
               </thead>
               <tbody>
                 {films.map((v) => (
                   <tr key={v.id} className="border-t border-neutral-800">
                     <td className="py-2"><Link href={`/v/${v.id}`} className="hover:underline">{v.title}</Link></td>
-                    <td>{new Date(v.created_at).toLocaleDateString("nl-NL")}</td>
+                    <td>{new Date(v.created_at).toLocaleDateString("en-US")}</td>
                     <td className="text-right">{nl(v.views)}</td>
                     <td className="text-right">{nl(per[v.id]?.likes ?? 0)}</td>
                     <td className="text-right">{per[v.id]?.stemmen ? `★ ${formatScore(per[v.id].publiek)}` : "–"}</td>

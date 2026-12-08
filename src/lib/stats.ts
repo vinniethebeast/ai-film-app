@@ -5,7 +5,7 @@ import type { CreatorStats } from "./levels";
 
 export type VideoStats = { likes: number; dislikes: number; publiek: number; kenner: number; stemmen: number };
 
-// Haalt duimpjes en cijfers op voor een lijst video's. Kenners = kijkers met 5+ beoordelingen.
+// Haalt duimpjes en cijfers op voor een lijst video's. Kenners = viewers with 5+ reviews.
 export async function statsForVideos(ids: string[], excludeUser?: string) {
   const sb = getSupabase();
   const out: Record<string, VideoStats> = {};

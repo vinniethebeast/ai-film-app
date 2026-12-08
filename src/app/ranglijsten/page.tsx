@@ -31,7 +31,7 @@ export default function Ranglijsten() {
   return (
     <main className="mx-auto grid max-w-7xl gap-10 px-4 pb-16 pt-8 md:px-8 lg:grid-cols-[2fr_1fr]">
       <section>
-        <h1 className="text-3xl font-black">Beste films</h1>
+        <h1 className="text-3xl font-black">Top films</h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {tab("Alles")}
           {themes.map((t) => tab(t, t))}
@@ -48,8 +48,8 @@ export default function Ranglijsten() {
                   <p className="truncate text-sm text-neutral-400">{getMaker(v.maker)?.name} · {v.theme} · {formatViews(v.views)}</p>
                 </div>
                 <div className="text-right text-sm">
-                  <p><span className="text-neutral-400">Publiek</span> <b>{formatScore(v.publiek)}★</b></p>
-                  <p><span className="text-neutral-400">Kenner</span> <b>{formatScore(v.kenner)}★</b></p>
+                  <p><span className="text-neutral-400">Audience</span> <b>{formatScore(v.publiek)}★</b></p>
+                  <p><span className="text-neutral-400">Expert</span> <b>{formatScore(v.kenner)}★</b></p>
                 </div>
               </Link>
             </li>

@@ -19,7 +19,7 @@ export default function SeriesPicker({ userId, value, onChange }: { userId: stri
   async function create() {
     if (!title.trim()) return;
     const r = await createSeries(title.trim());
-    if ("error" in r) return setErr("Serie aanmaken mislukt.");
+    if ("error" in r) return setErr("Creating series failed.");
     setList([...list, r.data!]);
     onChange({ series_id: r.data!.id, season: 1 });
     setCreating(false);
@@ -30,7 +30,7 @@ export default function SeriesPicker({ userId, value, onChange }: { userId: stri
 
   return (
     <div className="rounded-lg border border-neutral-800 p-3">
-      <p className="mb-2 text-sm font-semibold">Hoort bij</p>
+      <p className="mb-2 text-sm font-semibold">Belongs to</p>
       <div className="flex flex-wrap gap-2">
         <select
           className={`${input} flex-1`}
@@ -41,13 +41,13 @@ export default function SeriesPicker({ userId, value, onChange }: { userId: stri
             onChange({ series_id: e.target.value || null, season: value.season });
           }}
         >
-          <option value="">Losse film (geen serie)</option>
-          {list.map((s) => <option key={s.id} value={s.id}>Serie: {s.title}</option>)}
-          <option value="__new">+ Nieuwe serie…</option>
+          <option value="">Standalone film (no series)</option>
+          {list.map((s) => <option key={s.id} value={s.id}>Series: {s.title}</option>)}
+          <option value="__new">+ New series…</option>
         </select>
         {value.series_id && !creating && (
           <label className="flex items-center gap-2 text-sm">
-            Seizoen
+            Season
             <input type="number" min={1} max={99} className={`${input} w-20`} value={value.season}
               onChange={(e) => onChange({ ...value, season: Math.max(1, Number(e.target.value) || 1) })} />
           </label>
@@ -55,8 +55,8 @@ export default function SeriesPicker({ userId, value, onChange }: { userId: stri
       </div>
       {creating && (
         <div className="mt-2 flex gap-2">
-          <input className={`${input} flex-1`} maxLength={80} placeholder="Naam van de serie" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button type="button" onClick={create} className="rounded bg-white px-4 font-bold text-black">Aanmaken</button>
+          <input className={`${input} flex-1`} maxLength={80} placeholder="Series name" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <button type="button" onClick={create} className="rounded bg-white px-4 font-bold text-black">Create</button>
         </div>
       )}
       {err && <p className="mt-1 text-sm text-rose-400">{err}</p>}

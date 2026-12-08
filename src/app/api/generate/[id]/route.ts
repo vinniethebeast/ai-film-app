@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/generate/[id]">
   if (missingKeys().length) return NextResponse.json({ status: "mislukt" });
   const db = admin();
   const { data: v } = await db.from("videos").select("id,user_id,status,quality,scenes,video_url,fal_request_id").eq("id", id).single();
-  if (!v) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
+  if (!v) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (v.status !== "bezig") return NextResponse.json({ status: v.status, video_url: v.video_url });
 
   const endpoint = MODELS[(v.quality as Quality) ?? "snel"].endpoint;

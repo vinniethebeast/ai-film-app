@@ -10,14 +10,14 @@ export default function AccountButton() {
     return (
       <div className="flex items-center gap-4">
       <Link href="/dashboard" className="text-sm text-neutral-300 hover:text-white">Dashboard</Link>
-      <Link href="/profiel" className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 text-sm font-bold" title="Mijn profiel">
+      <Link href="/profiel" className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 text-sm font-bold" title="My profile">
         {(user.email ?? "?")[0].toUpperCase()}
       </Link>
       </div>
     );
   return (
     <Link href="/login" className="rounded bg-rose-600 px-4 py-1.5 text-sm font-semibold hover:bg-rose-500">
-      Inloggen
+      Log in
     </Link>
   );
 }

@@ -12,19 +12,19 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
   const d = r.draft;
   const body = await req.json().catch(() => ({}));
   const i = d.scenes.findIndex((s) => s.id === body.scene_id);
-  if (i < 0) return NextResponse.json({ error: "Scène niet gevonden." }, { status: 404 });
+  if (i < 0) return NextResponse.json({ error: "Scene not found." }, { status: 404 });
   const sc = d.scenes[i];
   const still = typeof body.still === "string" && sc.stills.includes(body.still) ? body.still : sc.still;
-  if (!still) return NextResponse.json({ error: "Kies eerst een beeld." }, { status: 400 });
+  if (!still) return NextResponse.json({ error: "Pick an image first." }, { status: 400 });
   const prompt = String(body.prompt ?? sc.prompt ?? "").trim().slice(0, 1500);
-  if (prompt.length < 5) return NextResponse.json({ error: "Beschrijf wat er beweegt of gezegd wordt." }, { status: 400 });
+  if (prompt.length < 5) return NextResponse.json({ error: "Describe what moves or is said." }, { status: 400 });
   const engine = engineOf(body.engine ?? sc.engine);
   const E = ENGINES[engine];
   const seconds = fitDuration(engine, Number(body.seconds) || sc.seconds || 6);
-  if (sc.status === "bezig") return NextResponse.json({ error: "Deze scène wordt al gemaakt." }, { status: 409 });
+  if (sc.status === "bezig") return NextResponse.json({ error: "This scene is already being made." }, { status: 409 });
 
   const cost = seconds * E.perSec;
-  if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
+  if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   const { mentioned } = castIn(prompt, await seriesCast(d.series_id));
   const look = STYLES[styleOf(d.studio.style)];
@@ -41,6 +41,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
     return NextResponse.json({ scene: d.scenes[i] });
   } catch (e) {
     console.error("animate", e);
-    return NextResponse.json({ error: "Animeren kon niet starten. Probeer het later opnieuw." }, { status: 502 });
+    return NextResponse.json({ error: "Animation couldn't start. Try again later." }, { status: 502 });
   }
 }

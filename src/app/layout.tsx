@@ -8,13 +8,13 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Deepreel – AI-films van makers, voor kijkers",
-  description: "Bekijk, beoordeel en steun AI-films van nieuwe makers.",
+  title: "Deepreel – AI films by creators, for viewers",
+  description: "Watch, rate and support AI films from new creators.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="nl" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-neutral-950 text-white">
         <Header />
         {children}

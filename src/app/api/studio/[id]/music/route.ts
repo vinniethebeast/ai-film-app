@@ -13,8 +13,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
   const d = r.draft;
   const body = await req.json().catch(() => ({}));
   const musicPrompt = String(body.music_prompt ?? d.studio.music_prompt ?? "").trim().slice(0, 500);
-  if (musicPrompt.length < 5) return NextResponse.json({ error: "Beschrijf de muziek." }, { status: 400 });
-  if ((await budgetLeft(d.user_id)) < MUSIC_PRICE) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
+  if (musicPrompt.length < 5) return NextResponse.json({ error: "Describe the music." }, { status: 400 });
+  if ((await budgetLeft(d.user_id)) < MUSIC_PRICE) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   const total = Math.max(10, Math.min(190, d.scenes.reduce((t, s) => t + (s.seconds || 5), 0) + 2));
   try {
@@ -29,6 +29,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
     return NextResponse.json({ studio });
   } catch (e) {
     console.error("music", e);
-    return NextResponse.json({ error: "Muziek maken mislukt." }, { status: 502 });
+    return NextResponse.json({ error: "Making music failed." }, { status: 502 });
   }
 }

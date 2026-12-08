@@ -34,7 +34,7 @@ export default function MakerProfile() {
   }, [handle]);
 
   if (p === undefined) return null;
-  if (p === null) return <main className="p-10 text-center text-neutral-400">Deze maker bestaat niet.</main>;
+  if (p === null) return <main className="p-10 text-center text-neutral-400">This maker doesn't exist.</main>;
   const name = p.name || p.handle;
   const views = list.reduce((s, v) => s + v.views, 0);
   const rated = Object.values(stats).filter((x) => x.stemmen);
@@ -57,10 +57,10 @@ export default function MakerProfile() {
           <div className="mt-3 flex flex-wrap gap-2"><FollowButton handle={p.handle} /><ShareProfileButton handle={p.handle} /></div>
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-rose-600/20 px-3 py-1 text-rose-300">{level}</span>
-            <span className="rounded-full bg-neutral-800 px-3 py-1">{followers.toLocaleString("nl-NL")} volgers</span>
+            <span className="rounded-full bg-neutral-800 px-3 py-1">{followers.toLocaleString("en-US")} followers</span>
             <span className="rounded-full bg-neutral-800 px-3 py-1">{list.length} films</span>
             <span className="rounded-full bg-neutral-800 px-3 py-1">{formatViews(views)}</span>
-            {avg > 0 && <span className="rounded-full bg-neutral-800 px-3 py-1 text-amber-300">★ {formatScore(avg)} gemiddeld</span>}
+            {avg > 0 && <span className="rounded-full bg-neutral-800 px-3 py-1 text-amber-300">★ {formatScore(avg)} average</span>}
           </div>
         </div>
       </div>
@@ -76,10 +76,10 @@ export default function MakerProfile() {
                 <Link key={se.id} href={`/serie/${se.id}`} className="group block w-64 md:w-72">
                   <div className="relative aspect-video overflow-hidden rounded-md bg-neutral-800 ring-rose-500 group-hover:ring-2">
                     {cover && <video src={`${cover.video_url}#t=1`} preload="metadata" muted className="h-full w-full object-cover" />}
-                    <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">SERIE</span>
+                    <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">SERIES</span>
                   </div>
                   <h3 className="mt-2 truncate font-semibold">{se.title}</h3>
-                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "seizoen" : "seizoenen"} · {eps.length} afleveringen</p>
+                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "season" : "seasons"} · {eps.length} episodes</p>
                 </Link>
               );
             })}
@@ -87,13 +87,13 @@ export default function MakerProfile() {
         </>
       )}
       <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{series.length ? "Losse films" : "Films"}</h2>
+        <h2 className="text-xl font-bold">{series.length ? "Standalone films" : "Films"}</h2>
         <SortToggle value={mode} onChange={setMode} />
       </div>
       {sorted.length ? (
         <div className="flex flex-wrap gap-6">{sorted.map((v) => <CommunityCard key={v.id} v={v} rating={stats[v.id]?.publiek} />)}</div>
       ) : (
-        <p className="text-neutral-400">Nog geen films.</p>
+        <p className="text-neutral-400">No films yet.</p>
       )}
     </main>
   );

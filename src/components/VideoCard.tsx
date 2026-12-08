@@ -31,7 +31,7 @@ export default function VideoCard({ video }: { video: Video }) {
           preload="none"
           className="h-full w-full object-cover"
         />
-        <span className="absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 text-xs font-bold text-amber-300" title="Publiekscijfer">
+        <span className="absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 text-xs font-bold text-amber-300" title="Audience rating">
           ★ {formatScore(video.publiek)}
         </span>
         <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 text-xs">
@@ -42,7 +42,7 @@ export default function VideoCard({ video }: { video: Video }) {
         <h3 className="truncate font-semibold">{video.title}</h3>
         <p className="truncate text-sm text-neutral-400">
           {maker?.name}
-          {maker?.verified && <span className="ml-1 text-rose-400" title="Geverifieerde maker">✓</span>}
+          {maker?.verified && <span className="ml-1 text-rose-400" title="Verified creator">✓</span>}
         </p>
         <p className="text-xs text-neutral-500">
           {formatViews(video.views)} · {formatAge(video.uploadedDaysAgo)}

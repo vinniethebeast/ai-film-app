@@ -81,7 +81,7 @@ export default function Maak() {
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
       body: JSON.stringify({ title, theme, description, quality, scenes, ...serie }),
     });
-    const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
+    const j = await r.json().catch(() => ({ error: "Something went wrong." }));
     setBusy(false);
     if (!r.ok) return setError(j.error);
     setJobId(j.id);
@@ -111,9 +111,9 @@ export default function Maak() {
   if (!user)
     return (
       <main className="mx-auto max-w-lg px-4 pt-16">
-        <h1 className="text-3xl font-black">Maak een film</h1>
+        <h1 className="text-3xl font-black">Make a film</h1>
         <p className="mt-4 text-neutral-300">
-          <Link href="/login" className="text-rose-400 underline">Log in</Link> om met AI een film te maken.
+          <Link href="/login" className="text-rose-400 underline">Log in</Link> to make a film with AI.
         </p>
       </main>
     );
@@ -121,50 +121,50 @@ export default function Maak() {
   if (!canCreate(user.id))
     return (
       <main className="mx-auto max-w-lg px-4 pt-16 text-center">
-        <h1 className="text-3xl font-black">Maak een film</h1>
-        <p className="mt-4 text-neutral-300">🎬 Films maken met AI is binnenkort voor iedereen beschikbaar.</p>
-        <p className="mt-2 text-sm text-neutral-500">Kijk, beoordeel en volg makers in de tussentijd.</p>
-        <Link href="/" className="mt-6 inline-block rounded bg-rose-600 px-6 py-2 font-bold">Naar Ontdekken</Link>
+        <h1 className="text-3xl font-black">Make a film</h1>
+        <p className="mt-4 text-neutral-300">🎬 Making films with AI opens to everyone soon.</p>
+        <p className="mt-2 text-sm text-neutral-500">Meanwhile, watch, rate and follow makers.</p>
+        <Link href="/" className="mt-6 inline-block rounded bg-rose-600 px-6 py-2 font-bold">Go to Discover</Link>
       </main>
     );
 
   return (
     <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
-      <h1 className="text-3xl font-black">Maak een film</h1>
-      <p className="mt-1 text-sm text-neutral-400">Beschrijf je film scène voor scène. De AI maakt elke scène met beeld en geluid, en speelt ze achter elkaar af.</p>
+      <h1 className="text-3xl font-black">Make a film</h1>
+      <p className="mt-1 text-sm text-neutral-400">Describe your film scene by scene. The AI makes each scene with picture and sound, and plays them back to back.</p>
 
       {jobId ? (
         <div className="mt-8 rounded-lg bg-neutral-900 p-6 text-center">
           {(status === "bezig" || (status === "klaar" && !celebrated)) && (
             <>
               <LoadingGame progress={gameProgress} done={status === "klaar"} onFinished={() => setCelebrated(true)} />
-              <p className="mt-4 font-semibold">{status === "klaar" ? "Boom! Je film is klaar…" : "Je film wordt gemaakt…"}</p>
+              <p className="mt-4 font-semibold">{status === "klaar" ? "Boom! Your film is ready…" : "Your film is being made…"}</p>
               {progress && progress.totaal > 1 && (
-                <p className="mt-1 text-sm text-rose-300">{progress.klaar} van {progress.totaal} scènes klaar</p>
+                <p className="mt-1 text-sm text-rose-300">{progress.klaar} of {progress.totaal} scenes done</p>
               )}
-              <p className="text-sm text-neutral-400">Dit duurt meestal 2 tot 6 minuten. Je mag deze pagina open laten.</p>
+              <p className="text-sm text-neutral-400">This usually takes 2 to 6 minutes. You can leave this page open.</p>
             </>
           )}
           {status === "klaar" && celebrated && (
             <>
-              <p className="text-lg font-bold">🎬 Je film is klaar!</p>
-              <Link href={`/v/${jobId}`} className="mt-4 inline-block rounded bg-rose-600 px-6 py-2 font-bold">Bekijken</Link>
+              <p className="text-lg font-bold">🎬 Your film is ready!</p>
+              <Link href={`/v/${jobId}`} className="mt-4 inline-block rounded bg-rose-600 px-6 py-2 font-bold">Watch</Link>
             </>
           )}
-          {status === "mislukt" && <p className="text-rose-400">Het maken is mislukt. Probeer een andere prompt.</p>}
+          {status === "mislukt" && <p className="text-rose-400">Generation failed. Try a different prompt.</p>}
           {status !== "bezig" && (status !== "klaar" || celebrated) && (
             <button onClick={() => { setJobId(null); setStatus(""); setScenes([{ prompt: "", seconds: fit(10, quality) }]); setTitle(""); setProgress(null); }} className="mt-4 block w-full text-sm underline">
-              Nog een film maken
+              Make another film
             </button>
           )}
         </div>
       ) : (
         <form onSubmit={submit} className="mt-8 space-y-4">
-          <Step n={1} title="Serie en personages" />
+          <Step n={1} title="Series and characters" />
           <SeriesPicker userId={user.id} value={serie} onChange={(c) => { setSerie(c); if (!c.series_id) setCast([]); }} />
           {serie.series_id && <CharacterManager key={serie.series_id} seriesId={serie.series_id} editable onChange={setCast} />}
-          <Step n={2} title="Titel, genre en kwaliteit" />
-          <input className={input} required maxLength={80} placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Step n={2} title="Title, genre and quality" />
+          <input className={input} required maxLength={80} placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
           <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
             {themes.map((t) => <option key={t}>{t}</option>)}
           </select>
@@ -178,10 +178,10 @@ export default function Maak() {
             ))}
           </div>
 
-          <Step n={3} title="Scènes" />
+          <Step n={3} title="Scenes" />
           {cast.length > 0 && (
             <p className="text-xs text-neutral-400">
-              Je personages: {cast.map((c) => <b key={c.id} className="mr-2 text-rose-300">{c.name}</b>)} typ gewoon hun naam in een scène.
+              Your characters: {cast.map((c) => <b key={c.id} className="mr-2 text-rose-300">{c.name}</b>)} just type their name in a scene.
             </p>
           )}
           <div className="space-y-3">
@@ -189,9 +189,9 @@ export default function Maak() {
               <div key={i} className="rounded-lg border border-neutral-800 p-3">
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <span className="flex items-center gap-3">
-                    <span className="font-semibold">Scène {i + 1}</span>
+                    <span className="font-semibold">Scene {i + 1}</span>
                     {!sc.prompt && (
-                      <button type="button" onClick={() => setScene(i, { prompt: TEMPLATE })} className="text-xs text-rose-400 underline">sjabloon</button>
+                      <button type="button" onClick={() => setScene(i, { prompt: TEMPLATE })} className="text-xs text-rose-400 underline">template</button>
                     )}
                   </span>
                   <div className="flex items-center gap-2">
@@ -210,8 +210,8 @@ export default function Maak() {
                   maxLength={1500}
                   rows={4}
                   placeholder={i === 0
-                    ? "Bijv: Wijd shot van een verroest ruimtestation rond Saturnus, de ringen gloeien goud, langzame camerabeweging naar een raam"
-                    : "Wat gebeurt er daarna? Beschrijf één shot: wie, waar, wat beweegt er, en welk geluid."}
+                    ? "E.g. Wide shot of a rusty space station orbiting Saturn, the rings glow gold, slow camera move toward a window"
+                    : "What happens next? Describe one shot: who, where, what moves, and what sound."}
                   value={sc.prompt}
                   onChange={(e) => setScene(i, { prompt: e.target.value })}
                 />
@@ -220,14 +220,14 @@ export default function Maak() {
             {scenes.length < MAX_SCENES && (
               <button type="button" onClick={() => setScenes([...scenes, { prompt: "", seconds: sc0(scenes, m.durations) }])}
                 className="w-full rounded-lg border border-dashed border-neutral-700 py-2 text-sm text-neutral-300 hover:border-rose-500">
-                + Scène toevoegen
+                + Add scene
               </button>
             )}
-            <p className="text-xs text-neutral-500">Tip: beschrijf per scène één shot. Te veel in één scène levert rommelige beelden op. Engels werkt het best; dialoog mag in het Engels tussen aanhalingstekens.</p>
+            <p className="text-xs text-neutral-500">Tip: describe one shot per scene. Too much in one scene gives messy results. Put dialogue in quotes.</p>
           </div>
-          <textarea className={input} maxLength={500} rows={2} placeholder="Korte beschrijving voor kijkers (optioneel)" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <textarea className={input} maxLength={500} rows={2} placeholder="Short description for viewers (optional)" value={description} onChange={(e) => setDescription(e.target.value)} />
           <button disabled={busy} className="w-full rounded bg-rose-600 py-3 font-bold hover:bg-rose-500 disabled:opacity-50">
-            {busy ? "Versturen…" : `🎬 Genereer film · ${total} sec · ± ${euro(cost)}`}
+            {busy ? "Sending…" : `🎬 Generate film · ${total} sec · ± ${euro(cost)}`}
           </button>
           {error && <p className="text-sm text-rose-400">{error}</p>}
         </form>
@@ -235,13 +235,13 @@ export default function Maak() {
 
       {mine.length > 0 && (
         <>
-          <h2 className="mt-12 text-xl font-bold">Mijn films</h2>
+          <h2 className="mt-12 text-xl font-bold">My films</h2>
           <ul className="mt-3 space-y-2">
             {mine.map((v) => (
               <li key={v.id}>
                 <Link href={`/v/${v.id}`} className="flex justify-between rounded bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
                   <span>{v.title}</span>
-                  <span className="text-sm text-neutral-400">{v.status === "klaar" ? `${v.views} weergaven` : v.status}</span>
+                  <span className="text-sm text-neutral-400">{v.status === "klaar" ? `${v.views} views` : v.status}</span>
                 </Link>
               </li>
             ))}

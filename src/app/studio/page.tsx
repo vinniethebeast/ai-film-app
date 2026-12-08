@@ -39,7 +39,7 @@ export default function StudioHome() {
     return (
       <main className="mx-auto max-w-lg px-4 pt-16 text-center">
         <h1 className="text-3xl font-black">Studio</h1>
-        <p className="mt-4 text-neutral-300">De studio is binnenkort voor iedereen beschikbaar.</p>
+        <p className="mt-4 text-neutral-300">The studio opens to everyone soon.</p>
       </main>
     );
 
@@ -47,19 +47,19 @@ export default function StudioHome() {
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-10">
       <h1 className="text-3xl font-black">🎬 Studio</h1>
       <p className="mt-1 text-neutral-400">
-        Zo werken goede AI-filmmakers: eerst per scène een paar <b>beelden</b> maken en de beste kiezen, dan dat beeld laten
-        <b> bewegen</b> met stem en geluid, <b>muziek</b> eronder, en <b>publiceren</b>. Je ziet bij elke stap wat het kost.
+        This is how good AI filmmakers work: first make a few <b>images</b> per scene and pick the best, then let that image
+        <b> move</b> with voice and sound, add <b>music</b>, and <b>publish</b>. Every step shows what it costs.
       </p>
 
       {drafts.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-lg font-bold">Verder werken</h2>
+          <h2 className="text-lg font-bold">Continue editing</h2>
           <ul className="mt-2 space-y-2">
             {drafts.map((d) => (
               <li key={d.id}>
                 <Link href={`/studio/${d.id}`} className="flex justify-between rounded bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
                   <span className="font-semibold">{d.title}</span>
-                  <span className="text-sm text-neutral-400">{d.scenes?.length ?? 0} scènes · ${Number(d.cost_usd ?? 0).toFixed(2)} uitgegeven</span>
+                  <span className="text-sm text-neutral-400">{d.scenes?.length ?? 0} scenes · ${Number(d.cost_usd ?? 0).toFixed(2)} spent</span>
                 </Link>
               </li>
             ))}
@@ -68,14 +68,14 @@ export default function StudioHome() {
       )}
 
       <form onSubmit={create} className="mt-8 space-y-4 rounded-lg bg-neutral-900 p-5">
-        <h2 className="text-lg font-bold">Nieuw project</h2>
+        <h2 className="text-lg font-bold">New project</h2>
         <SeriesPicker userId={user.id} value={serie} onChange={setSerie} />
-        <input className={input} required maxLength={80} placeholder="Titel van de film of aflevering" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className={input} required maxLength={80} placeholder="Title of the film or episode" value={title} onChange={(e) => setTitle(e.target.value)} />
         <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
           {themes.map((t) => <option key={t}>{t}</option>)}
         </select>
         <button disabled={busy} className="w-full rounded bg-rose-600 py-3 font-bold hover:bg-rose-500 disabled:opacity-50">
-          {busy ? "Even geduld…" : "Project starten (gratis)"}
+          {busy ? "One moment…" : "Start project (free)"}
         </button>
         {error && <p className="text-sm text-rose-400">{error}</p>}
       </form>

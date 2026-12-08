@@ -35,17 +35,17 @@ export type Draft = {
 
 // Controleert login, toegang en eigenaarschap. Geeft de draft terug of een foutantwoord.
 export async function loadDraft(req: Request, id: string): Promise<{ draft: Draft } | { error: NextResponse }> {
-  if (missingKeys().length) return { error: NextResponse.json({ error: "Generator is nog niet ingesteld." }, { status: 503 }) };
+  if (missingKeys().length) return { error: NextResponse.json({ error: "The generator isn't set up yet." }, { status: 503 }) };
   const user = await userFromRequest(req);
-  if (!user) return { error: NextResponse.json({ error: "Log eerst in." }, { status: 401 }) };
-  if (!canCreate(user.id)) return { error: NextResponse.json({ error: "De studio is binnenkort beschikbaar." }, { status: 403 }) };
+  if (!user) return { error: NextResponse.json({ error: "Log in first." }, { status: 401 }) };
+  if (!canCreate(user.id)) return { error: NextResponse.json({ error: "The studio opens soon." }, { status: 403 }) };
   const { data } = await admin()
     .from("videos")
     .select("id,user_id,title,theme,description,status,series_id,scenes,studio,cost_usd")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (!data) return { error: NextResponse.json({ error: "Niet gevonden." }, { status: 404 }) };
+  if (!data) return { error: NextResponse.json({ error: "Not found." }, { status: 404 }) };
   return { draft: { ...data, scenes: data.scenes ?? [], studio: data.studio ?? {}, cost_usd: Number(data.cost_usd) } as Draft };
 }
 

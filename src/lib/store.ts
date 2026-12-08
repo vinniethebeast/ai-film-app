@@ -107,11 +107,11 @@ export const actions = {
   // Beoordelen kan alleen met account (het is een openbare comment).
   async rate(id: string, r: Rating): Promise<string | null> {
     const sb = getSupabase();
-    if (!sb || !userId) return "Log in om een beoordeling te geven.";
+    if (!sb || !userId) return "Log in to leave a review.";
     const { error } = await sb
       .from("ratings")
       .upsert({ user_id: userId, video_id: id, cijfer: r.cijfer, deel: r.deel, comment: r.comment, created_at: new Date().toISOString() });
-    if (error) return "Opslaan mislukt. Probeer het opnieuw.";
+    if (error) return "Saving failed. Try again.";
     set({ ...state, ratings: { ...state.ratings, [id]: r } });
     return null;
   },

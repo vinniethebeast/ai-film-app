@@ -13,8 +13,8 @@ export default function SortToggle({ value, onChange }: { value: SortMode; onCha
   );
   return (
     <div className="flex gap-2">
-      {b("nieuw", "Nieuwste eerst")}
-      {b("best", "Best beoordeeld")}
+      {b("nieuw", "Newest first")}
+      {b("best", "Top rated")}
     </div>
   );
 }

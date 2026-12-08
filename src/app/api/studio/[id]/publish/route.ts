@@ -8,8 +8,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/pub
   if ("error" in r) return r.error;
   const d = r.draft;
   const ready = d.scenes.filter((s) => s.status === "klaar" && s.url);
-  if (!ready.length) return NextResponse.json({ error: "Er is nog geen enkele scène geanimeerd." }, { status: 400 });
-  if (d.scenes.some((s) => s.status === "bezig")) return NextResponse.json({ error: "Wacht tot alle scènes klaar zijn." }, { status: 409 });
+  if (!ready.length) return NextResponse.json({ error: "No scene has been animated yet." }, { status: 400 });
+  if (d.scenes.some((s) => s.status === "bezig")) return NextResponse.json({ error: "Wait until all scenes are done." }, { status: 409 });
   await saveDraft(id, {
     status: "klaar",
     video_url: ready[0].url,

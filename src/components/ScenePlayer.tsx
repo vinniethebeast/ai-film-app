@@ -72,11 +72,11 @@ export default function ScenePlayer({ urls, music, look }: { urls: string[]; mus
                 setI(n);
               }}
               className={`h-1.5 flex-1 rounded-full ${n === i ? "bg-rose-500" : n < i ? "bg-neutral-400" : "bg-neutral-700"}`}
-              title={`Scène ${n + 1}`}
+              title={`Scene ${n + 1}`}
             />
           ))}
           <span className="ml-2 text-xs text-neutral-400">
-            Scène {i + 1}/{urls.length}
+            Scene {i + 1}/{urls.length}
           </span>
         </div>
       )}

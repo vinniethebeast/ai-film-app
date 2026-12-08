@@ -10,11 +10,11 @@ export default function Header() {
             DEEP<span className="text-white">REEL</span>
           </Link>
           <nav className="hidden gap-5 text-sm text-neutral-300 md:flex">
-            <Link href="/" className="hover:text-white">Ontdekken</Link>
-            <Link href="/ranglijsten" className="hover:text-white">Ranglijsten</Link>
-            <Link href="/mijn-lijst" className="hover:text-white">Mijn lijst</Link>
+            <Link href="/" className="hover:text-white">Discover</Link>
+            <Link href="/ranglijsten" className="hover:text-white">Rankings</Link>
+            <Link href="/mijn-lijst" className="hover:text-white">My list</Link>
             <Link href="/studio" className="hover:text-white">Studio</Link>
-            <Link href="/maak" className="font-semibold text-rose-400 hover:text-rose-300">+ Maak een film</Link>
+            <Link href="/maak" className="font-semibold text-rose-400 hover:text-rose-300">+ Make a film</Link>
           </nav>
         </div>
         <AccountButton />

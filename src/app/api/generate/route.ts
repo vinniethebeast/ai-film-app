@@ -8,7 +8,7 @@ type SceneIn = { prompt?: unknown; seconds?: unknown };
 import { castIn, nameRe, outsideQuotes, STYLE, voiceLine, type Character } from "@/lib/server/cast";
 
 // Voegt vaste personages toe aan een scène.
-// - Alleen wie echt in beeld is (naam buiten de dialoog, niet "alleen stem") krijgt een referentiebeeld.
+// - Alleen wie echt in beeld is (naam buiten de dialoog, niet "voice only") krijgt een referentiebeeld.
 // - Stemmen worden kort als regel toegevoegd voor iedereen die genoemd wordt.
 function withCast(quality: Quality, prompt: string, seconds: number, cast: Character[]) {
   const { mentioned, onScreen } = castIn(prompt, cast);
@@ -48,11 +48,11 @@ function withCast(quality: Quality, prompt: string, seconds: number, cast: Chara
 }
 
 export async function POST(req: Request) {
-  if (missingKeys().length) return NextResponse.json({ error: "Generator is nog niet ingesteld." }, { status: 503 });
+  if (missingKeys().length) return NextResponse.json({ error: "The generator isn't set up yet." }, { status: 503 });
   const user = await userFromRequest(req);
-  if (!user) return NextResponse.json({ error: "Log eerst in." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
 
-  if (!canCreate(user.id)) return NextResponse.json({ error: "Films maken is binnenkort beschikbaar." }, { status: 403 });
+  if (!canCreate(user.id)) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const title = String(body.title ?? "").trim().slice(0, 80);
   const description = String(body.description ?? "").trim().slice(0, 500);
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     prompt: String(sc.prompt ?? "").trim().slice(0, 1500),
     seconds: m.durations.includes(Number(sc.seconds)) ? Number(sc.seconds) : m.durations[m.durations.length - 1],
   })).filter((sc) => sc.prompt.length >= 10);
-  if (!title || scenes.length === 0) return NextResponse.json({ error: "Vul een titel en minimaal één scène (min. 10 tekens) in." }, { status: 400 });
+  if (!title || scenes.length === 0) return NextResponse.json({ error: "Enter a title and at least one scene (min. 10 characters)." }, { status: 400 });
 
   const cost = costUsd(quality, scenes.map((s) => s.seconds));
   const db = admin();
@@ -76,13 +76,13 @@ export async function POST(req: Request) {
   const spent = (recent ?? []).reduce((t, r) => t + Number(r.cost_usd || 0), 0);
   if (spent + cost > DAILY_BUDGET_USD)
     return NextResponse.json({
-      error: `Daglimiet bereikt: je kunt per 24 uur voor ${euro(DAILY_BUDGET_USD)} maken (nog ${euro(Math.max(0, DAILY_BUDGET_USD - spent))} over). Kies minder of kortere scènes.`,
+      error: `Daily limit reached: you can spend ${euro(DAILY_BUDGET_USD)} per 24 hours (${euro(Math.max(0, DAILY_BUDGET_USD - spent))} left). Choose fewer or shorter scenes.`,
     }, { status: 429 });
 
   let seriesFields: { series_id: string; season: number; episode: number } | Record<string, never> = {};
   if (body.series_id) {
     const { data: serie } = await db.from("series").select("id").eq("id", body.series_id).eq("user_id", user.id).maybeSingle();
-    if (!serie) return NextResponse.json({ error: "Die serie hoort niet bij jou." }, { status: 400 });
+    if (!serie) return NextResponse.json({ error: "That series isn't yours." }, { status: 400 });
     const season = Math.min(99, Math.max(1, Number(body.season) || 1));
     const { data: last } = await db.from("videos").select("episode").eq("series_id", serie.id).eq("season", season)
       .order("episode", { ascending: false }).limit(1).maybeSingle();
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
   }).select("id").single();
   if (error) {
     console.error("videos insert", error);
-    return NextResponse.json({ error: `Opslaan mislukt (${error.message}).` }, { status: 500 });
+    return NextResponse.json({ error: `Saving failed (${error.message}).` }, { status: 500 });
   }
 
   const client = fal();
@@ -119,6 +119,6 @@ export async function POST(req: Request) {
   }));
   const anyOk = submitted.some((s) => s.status === "bezig");
   await db.from("videos").update({ scenes: submitted, ...(anyOk ? {} : { status: "mislukt" }) }).eq("id", data.id);
-  if (!anyOk) return NextResponse.json({ error: "De AI-generator gaf een fout. Probeer het later opnieuw." }, { status: 502 });
+  if (!anyOk) return NextResponse.json({ error: "The AI generator returned an error. Try again later." }, { status: 502 });
   return NextResponse.json({ id: data.id, cost: euro(cost) });
 }

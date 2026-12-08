@@ -25,10 +25,10 @@ export default function Login() {
         password,
         options: { emailRedirectTo: `${location.origin}/profiel` },
       });
-      setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check je mail en klik op de bevestigingslink." });
+      setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check your email and click the confirmation link." });
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) setMsg({ ok: false, text: "Onjuist e-mailadres of wachtwoord, of je mail is nog niet bevestigd." });
+      if (error) setMsg({ ok: false, text: "Wrong email or password, or your email isn't confirmed yet." });
       else return router.push("/profiel");
     }
     setBusy(false);
@@ -38,21 +38,21 @@ export default function Login() {
 
   return (
     <main className="mx-auto max-w-sm px-4 pt-16">
-      <h1 className="text-3xl font-black">{mode === "in" ? "Inloggen" : "Account maken"}</h1>
+      <h1 className="text-3xl font-black">{mode === "in" ? "Log in" : "Create account"}</h1>
       {!supabaseConfigured ? (
         <div className="mt-6"><NotConfigured /></div>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-3">
-          <input className={input} type="email" required placeholder="E-mailadres" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className={input} type="password" required minLength={8} placeholder="Wachtwoord (min. 8 tekens)" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className={input} type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={input} type="password" required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
           <button disabled={busy} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
-            {busy ? "Even geduld…" : mode === "in" ? "Inloggen" : "Account maken"}
+            {busy ? "One moment…" : mode === "in" ? "Log in" : "Create account"}
           </button>
           {msg && <p className={`text-sm ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
         </form>
       )}
       <button onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }} className="mt-6 text-sm text-neutral-400 underline">
-        {mode === "in" ? "Nog geen account? Maak er een" : "Heb je al een account? Log in"}
+        {mode === "in" ? "No account yet? Create one" : "Already have an account? Log in"}
       </button>
     </main>
   );

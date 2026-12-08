@@ -14,13 +14,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const d = r.draft;
   const body = await req.json().catch(() => ({}));
   const i = d.scenes.findIndex((s) => s.id === body.scene_id);
-  if (i < 0) return NextResponse.json({ error: "Scène niet gevonden." }, { status: 404 });
+  if (i < 0) return NextResponse.json({ error: "Scene not found." }, { status: 404 });
   const imagePrompt = String(body.image_prompt ?? d.scenes[i].image_prompt ?? "").trim().slice(0, 1500);
-  if (imagePrompt.length < 10) return NextResponse.json({ error: "Beschrijf het beeld (min. 10 tekens)." }, { status: 400 });
+  if (imagePrompt.length < 10) return NextResponse.json({ error: "Describe the image (min. 10 characters)." }, { status: 400 });
 
   const n = 2;
   const cost = n * STILL_PRICE;
-  if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
+  if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   const style = styleOf(d.studio.style);
   const { onScreen } = castIn(imagePrompt, await seriesCast(d.series_id));
@@ -49,6 +49,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
     return NextResponse.json({ scene: d.scenes[i] });
   } catch (e) {
     console.error("still", e);
-    return NextResponse.json({ error: "Beelden maken mislukt. Probeer een andere omschrijving." }, { status: 502 });
+    return NextResponse.json({ error: "Making images failed. Try a different description." }, { status: 502 });
   }
 }

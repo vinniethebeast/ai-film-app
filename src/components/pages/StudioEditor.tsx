@@ -98,7 +98,7 @@ export default function StudioEditor() {
     setBusy(null);
   }
 
-  if (loading || (!d && !error)) return <main className="p-10 text-center text-neutral-400">Laden…</main>;
+  if (loading || (!d && !error)) return <main className="p-10 text-center text-neutral-400">Loading…</main>;
   if (!d) return <main className="p-10 text-center text-rose-400">{error}</main>;
 
   const ready = d.scenes.filter((s) => s.status === "klaar" && s.url);
@@ -117,9 +117,9 @@ export default function StudioEditor() {
           />
         </div>
         <div className="text-right text-sm">
-          <p className="text-neutral-400">Uitgegeven aan dit project</p>
+          <p className="text-neutral-400">Spent on this project</p>
           <p className="text-xl font-bold">{usd(d.cost_usd)}</p>
-          <p className="text-xs text-neutral-500">{saved ? "Opgeslagen" : "Opslaan…"}</p>
+          <p className="text-xs text-neutral-500">{saved ? "Saved" : "Saving…"}</p>
         </div>
       </div>
 
@@ -154,12 +154,12 @@ export default function StudioEditor() {
         {d.scenes.map((sc, idx) => (
           <section key={sc.id} className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">Scène {idx + 1}</h2>
+              <h2 className="text-lg font-bold">Scene {idx + 1}</h2>
               <div className="flex items-center gap-2 text-sm">
-                <button disabled={idx === 0} onClick={() => { const s = [...d.scenes]; [s[idx - 1], s[idx]] = [s[idx], s[idx - 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Omhoog">↑</button>
-                <button disabled={idx === d.scenes.length - 1} onClick={() => { const s = [...d.scenes]; [s[idx + 1], s[idx]] = [s[idx], s[idx + 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Omlaag">↓</button>
+                <button disabled={idx === 0} onClick={() => { const s = [...d.scenes]; [s[idx - 1], s[idx]] = [s[idx], s[idx - 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move up">↑</button>
+                <button disabled={idx === d.scenes.length - 1} onClick={() => { const s = [...d.scenes]; [s[idx + 1], s[idx]] = [s[idx], s[idx + 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move down">↓</button>
                 {d.scenes.length > 1 && (
-                  <button onClick={() => update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) })} className="px-2 text-neutral-400 hover:text-rose-400" title="Verwijderen">✕</button>
+                  <button onClick={() => update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) })} className="px-2 text-neutral-400 hover:text-rose-400" title="Delete">✕</button>
                 )}
               </div>
             </div>
@@ -167,21 +167,21 @@ export default function StudioEditor() {
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               {/* Stap 1: beeld */}
               <div>
-                <p className="mb-1 text-sm font-semibold"><span className="text-rose-400">1</span> Beeld: wat zie je?</p>
+                <p className="mb-1 text-sm font-semibold"><span className="text-rose-400">1</span> Image: what do you see?</p>
                 <textarea
                   className={input}
                   rows={4}
                   maxLength={1500}
                   value={sc.image_prompt}
                   onChange={(e) => setScene(sc.id, { image_prompt: e.target.value })}
-                  placeholder={`Eén moment, als een foto. Bijv: ${cast[0]?.name ?? "Mara"} kneels in a dark corridor, red alarm light on her face, holding a flashlight, looking at a door.`}
+                  placeholder={`One moment, like a photo. E.g. ${cast[0]?.name ?? "Mara"} kneels in a dark corridor, red alarm light on her face, holding a flashlight, looking at a door.`}
                 />
                 <button
                   disabled={busy !== null || sc.image_prompt.trim().length < 10}
                   onClick={() => run(`still-${sc.id}`, () => studioApi(`/${id}/still`, "POST", { scene_id: sc.id, image_prompt: sc.image_prompt }))}
                   className="mt-2 rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-40"
                 >
-                  {busy === `still-${sc.id}` ? "Beelden maken…" : `Maak 2 beelden (${usd(2 * STILL_PRICE)})`}
+                  {busy === `still-${sc.id}` ? "Making images…" : `Make 2 images (${usd(2 * STILL_PRICE)})`}
                 </button>
                 {sc.stills.length > 0 && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -193,19 +193,19 @@ export default function StudioEditor() {
                     ))}
                   </div>
                 )}
-                {sc.stills.length > 0 && <p className="mt-1 text-xs text-neutral-500">Klik op het beste beeld. Niet goed? Pas de tekst aan en maak nieuwe.</p>}
+                {sc.stills.length > 0 && <p className="mt-1 text-xs text-neutral-500">Click the best image. Not right? Change the text and make new ones.</p>}
               </div>
 
               {/* Stap 2: beweging */}
               <div>
-                <p className="mb-1 text-sm font-semibold"><span className="text-rose-400">2</span> Beweging, dialoog en geluid</p>
+                <p className="mb-1 text-sm font-semibold"><span className="text-rose-400">2</span> Motion, dialogue and sound</p>
                 <textarea
                   className={input}
                   rows={4}
                   maxLength={1500}
                   value={sc.prompt}
                   onChange={(e) => setScene(sc.id, { prompt: e.target.value })}
-                  placeholder={`Eén actie. Bijv: She slowly stands up and turns toward the door. ${cast[0]?.name ?? "Mara"} whispers: "Someone's here." Sound: distant footsteps, humming lights.`}
+                  placeholder={`One action. E.g. She slowly stands up and turns toward the door. ${cast[0]?.name ?? "Mara"} whispers: "Someone's here." Sound: distant footsteps, humming lights.`}
                 />
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <select value={engineOf(sc.engine)} onChange={(e) => { const en = e.target.value as Engine; setScene(sc.id, { engine: en, seconds: fitDuration(en, sc.seconds) }); }} className="rounded bg-neutral-800 px-2 py-1.5 text-sm">
@@ -219,18 +219,18 @@ export default function StudioEditor() {
                     onClick={() => run(`anim-${sc.id}`, () => studioApi(`/${id}/animate`, "POST", { scene_id: sc.id, still: sc.still, prompt: sc.prompt, seconds: sc.seconds, engine: engineOf(sc.engine) }))}
                     className="rounded bg-rose-600 px-4 py-1.5 text-sm font-bold disabled:opacity-40"
                   >
-                    {sc.status === "klaar" ? "Opnieuw animeren" : "Animeer"} ({usd(sc.seconds * ENGINES[engineOf(sc.engine)].perSec)})
+                    {sc.status === "klaar" ? "Animate again" : "Animate"} ({usd(sc.seconds * ENGINES[engineOf(sc.engine)].perSec)})
                   </button>
                 </div>
-                {!sc.still && <p className="mt-1 text-xs text-neutral-500">Maak en kies eerst een beeld.</p>}
+                {!sc.still && <p className="mt-1 text-xs text-neutral-500">Make and pick an image first.</p>}
                 <div className="mt-3">
                   {sc.status === "bezig" && (
                     <div className="flex aspect-video items-center justify-center gap-3 rounded bg-black text-sm text-neutral-300">
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-600 border-t-rose-500" /> Wordt geanimeerd (1-3 min)…
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-600 border-t-rose-500" /> Animating (1-3 min)…
                     </div>
                   )}
                   {sc.status === "klaar" && sc.url && <video src={sc.url} controls playsInline className="aspect-video w-full rounded bg-black" />}
-                  {sc.status === "mislukt" && <p className="text-sm text-rose-400">Animeren mislukt. Probeer een eenvoudigere beweging.</p>}
+                  {sc.status === "mislukt" && <p className="text-sm text-rose-400">Animation failed. Try a simpler movement.</p>}
                 </div>
               </div>
             </div>
@@ -238,21 +238,21 @@ export default function StudioEditor() {
         ))}
 
         <button onClick={() => update({ ...d, scenes: [...d.scenes, newScene()] })} className="w-full rounded-xl border border-dashed border-neutral-700 py-3 text-neutral-300 hover:border-rose-500">
-          + Scène toevoegen
+          + Add scene
         </button>
       </div>
 
       {/* Stap 3: muziek */}
       <section className="mt-8 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
-        <h2 className="text-lg font-bold"><span className="text-rose-400">3</span> Muziek onder de hele film</h2>
-        <p className="text-sm text-neutral-400">Stemmen en geluidseffecten zitten al in elke scène. Hier komt de filmmuziek eroverheen.</p>
+        <h2 className="text-lg font-bold"><span className="text-rose-400">3</span> Music for the whole film</h2>
+        <p className="text-sm text-neutral-400">Voices and sound effects are already in each scene. The score goes on top here.</p>
         <textarea
           className={`${input} mt-2`}
           rows={2}
           maxLength={500}
           value={d.studio.music_prompt ?? ""}
           onChange={(e) => update({ ...d, studio: { ...d.studio, music_prompt: e.target.value } })}
-          placeholder="Bijv: dark tense sci-fi score, slow pulsing synth bass, rising strings, ends with a sudden hit"
+          placeholder="E.g. dark tense sci-fi score, slow pulsing synth bass, rising strings, ends with a sudden hit"
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button
@@ -260,7 +260,7 @@ export default function StudioEditor() {
             onClick={() => run("music", () => studioApi(`/${id}/music`, "POST", { music_prompt: d.studio.music_prompt }))}
             className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-40"
           >
-            {busy === "music" ? "Muziek maken…" : `${d.studio.music_url ? "Nieuwe muziek" : "Maak muziek"} (${usd(MUSIC_PRICE)})`}
+            {busy === "music" ? "Making music…" : `${d.studio.music_url ? "New music" : "Make music"} (${usd(MUSIC_PRICE)})`}
           </button>
           {d.studio.music_url && <audio src={d.studio.music_url} controls className="h-9" />}
         </div>
@@ -269,31 +269,31 @@ export default function StudioEditor() {
       {/* Stap 4: montage */}
       <section className="mt-8 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold"><span className="text-rose-400">4</span> Montage</h2>
+          <h2 className="text-lg font-bold"><span className="text-rose-400">4</span> Edit</h2>
           <div className="flex gap-2 text-sm">
             {(["film", "schoon"] as const).map((l) => (
               <button key={l} onClick={() => update({ ...d, studio: { ...d.studio, look: l } })}
                 className={`rounded-full px-3 py-1 ${ (d.studio.look ?? "film") === l ? "bg-white font-bold text-black" : "bg-neutral-800"}`}>
-                {l === "film" ? "Filmlook (korrel, kleur, balken)" : "Schoon"}
+                {l === "film" ? "Film look (grain, color, bars)" : "Clean"}
               </button>
             ))}
           </div>
         </div>
-        <p className="mt-1 text-sm text-neutral-400">De scènes spelen achter elkaar in deze volgorde. Verander de volgorde met ↑ ↓ bij een scène.</p>
+        <p className="mt-1 text-sm text-neutral-400">Scenes play back to back in this order. Reorder them with ↑ ↓ on a scene.</p>
         <div className="mt-3">
           {ready.length ? (
             <ScenePlayer key={ready.map((s) => s.url).join()} urls={ready.map((s) => s.url!)} music={d.studio.music_url} look={d.studio.look ?? "film"} />
           ) : (
-            <p className="rounded bg-black p-6 text-center text-sm text-neutral-500">Nog geen geanimeerde scènes.</p>
+            <p className="rounded bg-black p-6 text-center text-sm text-neutral-500">No animated scenes yet.</p>
           )}
         </div>
       </section>
 
       {/* Stap 5: publiceren */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-neutral-400">{ready.length} van {d.scenes.length} scènes klaar · {ready.reduce((t, s) => t + s.seconds, 0)} sec</p>
+        <p className="text-sm text-neutral-400">{ready.length} of {d.scenes.length} scenes done · {ready.reduce((t, s) => t + s.seconds, 0)} sec</p>
         {published ? (
-          <Link href={`/v/${id}`} className="rounded bg-white px-6 py-3 font-bold text-black">Bekijk gepubliceerde film</Link>
+          <Link href={`/v/${id}`} className="rounded bg-white px-6 py-3 font-bold text-black">View published film</Link>
         ) : (
           <button
             disabled={busy !== null || !ready.length || anyBusy}
@@ -304,7 +304,7 @@ export default function StudioEditor() {
             })}
             className="rounded bg-rose-600 px-6 py-3 font-bold disabled:opacity-40"
           >
-            <span className="text-rose-200">5</span> Publiceren
+            <span className="text-rose-200">5</span> Publish
           </button>
         )}
       </div>

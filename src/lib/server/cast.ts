@@ -14,7 +14,7 @@ export const STYLE =
   "Natural cinematic acting and camera movement; characters stay in the scene and never pose for or stare into the camera.";
 
 
-// Wie wordt genoemd (ook in dialoog) en wie is echt in beeld (naam buiten dialoog, niet "alleen stem").
+// Wie wordt genoemd (ook in dialoog) en wie is echt in beeld (naam buiten dialoog, niet "voice only").
 export function castIn(prompt: string, cast: Character[]) {
   let outside = "";
   outsideQuotes(prompt, (t) => ((outside += ` ${t}`), t));

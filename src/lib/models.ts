@@ -10,20 +10,20 @@ export const MODELS: Record<Quality, {
   blurb: string;
 }> = {
   snel: {
-    label: "Snel",
+    label: "Fast",
     model: "Veo 3.1 Lite",
     endpoint: "fal-ai/veo3.1/lite",
     pricePerSec: 0.05,
     durations: [4, 6, 8],
-    blurb: "Goedkoop, goed om ideeën te testen",
+    blurb: "Cheap, good for testing ideas",
   },
   bioscoop: {
-    label: "Bioscoop",
+    label: "Cinema",
     model: "Kling 3 Pro",
     endpoint: "fal-ai/kling-video/v3/pro/text-to-video",
     pricePerSec: 0.168,
     durations: [5, 10, 15],
-    blurb: "Veel betere beelden, tot 15 sec per scène",
+    blurb: "Much better visuals, up to 15 sec per scene",
   },
 };
 
@@ -32,7 +32,6 @@ export const KLING_REFERENCE = "fal-ai/kling-video/o3/pro/reference-to-video";
 export const PORTRAIT_MODEL = "fal-ai/nano-banana-pro";
 
 export const MAX_SCENES = 6;
-export const EUR_PER_USD = 0.92;
 
 export function falInput(q: Quality, prompt: string, seconds: number) {
   if (q === "snel")
@@ -41,7 +40,7 @@ export function falInput(q: Quality, prompt: string, seconds: number) {
 }
 
 export const costUsd = (q: Quality, secs: number[]) => secs.reduce((t, s) => t + s * MODELS[q].pricePerSec, 0);
-export const euro = (usd: number) => `€${(usd * EUR_PER_USD).toFixed(2).replace(".", ",")}`;
+export const euro = (usd: number) => `$${usd.toFixed(2)}`;
 
 // Studio-stappen
 // Kwaliteit eerst: Nano Banana Pro (Gemini 3 Pro Image) in 2K, beste gezichtsconsistentie met referenties.

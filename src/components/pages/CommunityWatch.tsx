@@ -54,7 +54,7 @@ export default function CommunityWatch() {
   }, [id]);
 
   if (v === undefined) return null;
-  if (v === null) return <main className="p-10 text-center text-neutral-400">Deze film bestaat niet (meer).</main>;
+  if (v === null) return <main className="p-10 text-center text-neutral-400">This film doesn't exist (anymore).</main>;
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
@@ -62,7 +62,7 @@ export default function CommunityWatch() {
         <ScenePlayer urls={sceneUrls(v)} music={v.studio?.music_url} look={v.studio?.look} />
       ) : (
         <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
-          {v.status === "bezig" ? "Deze film wordt nog gemaakt…" : "Het maken van deze film is mislukt."}
+          {v.status === "bezig" ? "This film is still being made…" : "Making this film failed."}
         </div>
       )}
       {serie && v.series_id && (
@@ -72,14 +72,14 @@ export default function CommunityWatch() {
           </Link>
           {serie.next && (
             <Link href={`/v/${serie.next.id}`} className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black">
-              Volgende aflevering ▶
+              Next episode ▶
             </Link>
           )}
         </div>
       )}
       <h1 className="mt-2 text-2xl font-bold md:text-3xl">{v.title}</h1>
       <p className="mt-1 text-sm text-neutral-400">
-        {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("nl-NL")} · {v.theme}
+        {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("en-US")} · {v.theme}
       </p>
       <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 p-4">
         <Link href={v.profiles?.handle ? `/m/${v.profiles.handle}` : "#"} className="flex items-center gap-3">
@@ -109,7 +109,7 @@ export default function CommunityWatch() {
       )}
       <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
         {v.description && <p>{v.description}</p>}
-        <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Gemaakt met:</span> {v.model}</p>
+        <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Made with:</span> {v.model}</p>
         <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
       </div>
     </main>
