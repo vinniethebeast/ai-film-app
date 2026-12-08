@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Suspense } from "react";
 import Header from "@/components/Header";
@@ -11,6 +11,14 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Seedreel – AI films by creators, for viewers",
   description: "Watch, rate and support AI films from new creators.",
+  applicationName: "Seedreel",
+  // Als app op het beginscherm van iPhone/iPad: volledig scherm, zwarte statusbalk.
+  appleWebApp: { capable: true, title: "Seedreel", statusBarStyle: "black" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0B0E",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Space_Grotesk } from "next/font/google";
 import AccountButton from "./AccountButton";
+import InstallApp from "./InstallApp";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["700"] });
 
@@ -29,7 +30,10 @@ export default function Header() {
             <Link href="/maak" className="font-semibold text-rose-400 hover:text-rose-300">+ Make a film</Link>
           </nav>
         </div>
-        <AccountButton />
+        <div className="flex items-center gap-2 md:gap-3">
+          <InstallApp />
+          <AccountButton />
+        </div>
       </div>
     </header>
   );
