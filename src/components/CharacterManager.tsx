@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { charactersOf, type Character } from "@/lib/community";
 
 // Vaste personages van een serie: één portret + uiterlijk + stem, gebruikt in elke scène.
-export default function CharacterManager({ seriesId, editable }: { seriesId: string; editable: boolean }) {
+export default function CharacterManager({ seriesId, editable, onChange }: { seriesId: string; editable: boolean; onChange?: (list: Character[]) => void }) {
   const [list, setList] = useState<Character[]>([]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -17,6 +17,9 @@ export default function CharacterManager({ seriesId, editable }: { seriesId: str
   useEffect(() => {
     charactersOf(seriesId).then(setList);
   }, [seriesId]);
+  useEffect(() => {
+    onChange?.(list);
+  }, [list, onChange]);
 
   async function add() {
     setBusy(true);
@@ -46,7 +49,7 @@ export default function CharacterManager({ seriesId, editable }: { seriesId: str
     <div className="rounded-lg border border-neutral-800 p-3">
       <p className="text-sm font-semibold">Vaste personages</p>
       {editable && (
-        <p className="text-xs text-neutral-500">Noem ze bij naam in je scènes, dan komen ze er elke keer met hetzelfde gezicht en dezelfde stem in (gezicht alleen bij Bioscoop).</p>
+        <p className="text-xs text-neutral-500">Beschrijf je personages één keer. In je scènes typ je daarna alleen hun naam: uiterlijk en stem worden automatisch toegevoegd (vast gezicht bij Bioscoop).</p>
       )}
       <div className="mt-3 flex flex-wrap gap-3">
         {list.map((c) => (

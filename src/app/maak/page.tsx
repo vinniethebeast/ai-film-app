@@ -8,6 +8,7 @@ import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
 import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
 import CharacterManager from "@/components/CharacterManager";
+import type { Character } from "@/lib/community";
 import { MODELS, MAX_SCENES, costUsd, euro, type Quality } from "@/lib/models";
 
 type Scene = { prompt: string; seconds: number };
@@ -26,6 +27,7 @@ export default function Maak() {
   const [status, setStatus] = useState<string>("");
   const [mine, setMine] = useState<CommunityVideo[]>([]);
   const [serie, setSerie] = useState<SeriesChoice>({ series_id: null, season: 1 });
+  const [cast, setCast] = useState<Character[]>([]);
 
   useEffect(() => {
     if (user) myVideos(user.id).then(setMine);
@@ -117,9 +119,11 @@ export default function Maak() {
         </div>
       ) : (
         <form onSubmit={submit} className="mt-8 space-y-4">
+          <Step n={1} title="Serie en personages" />
+          <SeriesPicker userId={user.id} value={serie} onChange={(c) => { setSerie(c); if (!c.series_id) setCast([]); }} />
+          {serie.series_id && <CharacterManager key={serie.series_id} seriesId={serie.series_id} editable onChange={setCast} />}
+          <Step n={2} title="Titel, genre en kwaliteit" />
           <input className={input} required maxLength={80} placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <SeriesPicker userId={user.id} value={serie} onChange={setSerie} />
-          {serie.series_id && <CharacterManager key={serie.series_id} seriesId={serie.series_id} editable />}
           <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
             {themes.map((t) => <option key={t}>{t}</option>)}
           </select>
@@ -133,6 +137,12 @@ export default function Maak() {
             ))}
           </div>
 
+          <Step n={3} title="Scènes" />
+          {cast.length > 0 && (
+            <p className="text-xs text-neutral-400">
+              Je personages: {cast.map((c) => <b key={c.id} className="mr-2 text-rose-300">{c.name}</b>)} typ gewoon hun naam in een scène.
+            </p>
+          )}
           <div className="space-y-3">
             {scenes.map((sc, i) => (
               <div key={i} className="rounded-lg border border-neutral-800 p-3">
@@ -209,3 +219,12 @@ ACTION:
 DIALOGUE: Name: "..."
 SOUND: 
 ENDING: (cliffhanger?)`;
+
+function Step({ n, title }: { n: number; title: string }) {
+  return (
+    <h2 className="flex items-center gap-2 pt-4 text-lg font-bold">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-sm">{n}</span>
+      {title}
+    </h2>
+  );
+}
