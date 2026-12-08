@@ -16,19 +16,30 @@ export async function POST(req: Request) {
 
   const db = admin();
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await db.from("videos").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
+  const { count } = await db.from("videos").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "mislukt").gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT)
     return NextResponse.json({ error: `Je kunt ${DAILY_LIMIT} films per 24 uur maken. Probeer het later opnieuw.` }, { status: 429 });
 
-  const job = await fal().queue.submit(MODEL_ID, {
-    input: { prompt, duration: "8s", resolution: "720p", aspect_ratio: "16:9", generate_audio: true },
-  });
-
+  // Eerst opslaan, dan pas betalen bij fal.ai: zo raakt er nooit een betaalde film zoek.
   const { data, error } = await db
     .from("videos")
-    .insert({ user_id: user.id, title, theme, description, prompt, model: MODEL_NAME, fal_request_id: job.request_id })
+    .insert({ user_id: user.id, title, theme, description, prompt, model: MODEL_NAME })
     .select("id")
     .single();
-  if (error) return NextResponse.json({ error: "Opslaan mislukt." }, { status: 500 });
+  if (error) {
+    console.error("videos insert", error);
+    return NextResponse.json({ error: `Opslaan mislukt (${error.message}).` }, { status: 500 });
+  }
+
+  try {
+    const job = await fal().queue.submit(MODEL_ID, {
+      input: { prompt, duration: "8s", resolution: "720p", aspect_ratio: "16:9", generate_audio: true },
+    });
+    await db.from("videos").update({ fal_request_id: job.request_id }).eq("id", data.id);
+  } catch (e) {
+    console.error("fal submit", e);
+    await db.from("videos").update({ status: "mislukt" }).eq("id", data.id);
+    return NextResponse.json({ error: "De AI-generator gaf een fout. Probeer het later opnieuw." }, { status: 502 });
+  }
   return NextResponse.json({ id: data.id });
 }
