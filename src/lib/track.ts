@@ -1,6 +1,7 @@
 "use client";
 
 import { getSupabase } from "./supabase/client";
+import { SITE_URL } from "./site";
 
 // Lichte groei-tracking: bezoeken, bron (?ref=&by=), shares en aanmeldingen.
 const clip = (s: string | null | undefined, n: number) => (s ? s.slice(0, n) : null);
@@ -72,7 +73,7 @@ export async function attachSource(userId: string, createdAt: string) {
 }
 
 export const shareUrl = (path: string, platform: string, by?: string | null) => {
-  const u = new URL(path, location.origin);
+  const u = new URL(path, SITE_URL);
   u.searchParams.set("ref", platform);
   if (by) u.searchParams.set("by", by);
   return u.toString();

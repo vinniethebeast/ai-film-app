@@ -5,12 +5,22 @@ import Header from "@/components/Header";
 import Tracker from "@/components/Tracker";
 import BanNotice from "@/components/BanNotice";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Seedreel – AI films by creators, for viewers",
   description: "Watch, rate and support AI films from new creators.",
+  openGraph: {
+    type: "website",
+    siteName: "Seedreel",
+    url: SITE_URL,
+    title: "Seedreel – AI films by creators, for viewers",
+    description: "Watch, rate and support AI films from new creators.",
+  },
+  twitter: { card: "summary_large_image" },
   applicationName: "Seedreel",
   // Als app op het beginscherm van iPhone/iPad: volledig scherm, zwarte statusbalk.
   appleWebApp: { capable: true, title: "Seedreel", statusBarStyle: "black" },

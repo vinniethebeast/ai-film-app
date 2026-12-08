@@ -3,17 +3,16 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
+import { SITE_URL } from "@/lib/site";
 
 // Persoonlijke profiellink (deepreel/@handle) om in je bio op TikTok/Insta te zetten.
 // Met `stats` zie je ook hoeveel bezoekers en aanmeldingen via jouw links kwamen.
 export default function ProfileLink({ handle, stats = false }: { handle: string; stats?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [n, setN] = useState<{ visits: number; signups: number; shares: number } | null>(null);
-  const [url, setUrl] = useState(`/@${handle}`);
+  const url = `${SITE_URL}/@${handle}?ref=bio&by=${handle}`;
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUrl(`${location.origin}/@${handle}?ref=bio&by=${handle}`);
     if (!stats) return;
     (async () => {
       const sb = getSupabase();
@@ -54,7 +53,7 @@ export function ShareProfileButton({ handle }: { handle: string }) {
   return (
     <button
       onClick={async () => {
-        await navigator.clipboard.writeText(`${location.origin}/@${handle}?ref=link&by=${handle}`);
+        await navigator.clipboard.writeText(`${SITE_URL}/@${handle}?ref=link&by=${handle}`);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
         track("share", { platform: "link", target: `maker:${handle}`, by: handle });

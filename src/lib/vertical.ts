@@ -8,7 +8,7 @@ export type VerticalOpts = {
   clips: Clip[];
   title: string;
   kicker?: string; // bv. "Trailer" of "Episode 2"
-  link: string; // bv. ai-film-app.vercel.app/@victor
+  link: string; // bv. seedreelai.vercel.app/@victor
   fit: "cover" | "contain";
   onProgress?: (p: number) => void;
 };

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { shareUrl, track } from "@/lib/track";
+import { SITE_HOST } from "@/lib/site";
 import { renderVertical, type Clip } from "@/lib/vertical";
 import { caption as makeCaption, type Socials } from "@/components/SocialLinks";
 
@@ -39,7 +40,7 @@ export default function ShareSheet(p: Props) {
   const [progress, setProgress] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [err, setErr] = useState("");
-  const profile = p.handle ? `${typeof location !== "undefined" ? location.host : ""}/@${p.handle}` : "";
+  const profile = p.handle ? `${SITE_HOST}/@${p.handle}` : "";
 
   const text = `${p.title} on Seedreel`;
   const caption = (platform: string) =>
@@ -69,7 +70,7 @@ export default function ShareSheet(p: Props) {
         clips: p.clips,
         title: p.title,
         kicker: p.kicker,
-        link: profile || location.host,
+        link: profile || SITE_HOST,
         fit: p.fit ?? "contain",
         onProgress: setProgress,
       });
