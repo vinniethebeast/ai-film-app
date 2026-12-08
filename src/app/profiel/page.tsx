@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
 import NotConfigured from "@/components/NotConfigured";
+import { cleanHandle, type Socials } from "@/components/SocialLinks";
 
-type Profile = { handle: string | null; name: string | null; bio: string | null; level: string };
+type Profile = { handle: string | null; name: string | null; bio: string | null; level: string; socials?: Socials | null };
 
 export default function Profiel() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function Profiel() {
     }
     if (!user) return;
     getSupabase()!
-      .from("profiles").select("handle,name,bio,level").eq("id", user.id).single()
+      .from("profiles").select("*").eq("id", user.id).single()
       .then(({ data }: { data: Profile | null }) => setP(data ?? { handle: "", name: "", bio: "", level: "Rookie" }));
   }, [user, loading, router]);
 
@@ -32,9 +33,10 @@ export default function Profiel() {
     if (!p || !user) return;
     setSaving(true);
     setMsg(null);
+    const socials = Object.fromEntries(Object.entries(p.socials ?? {}).map(([k, v]) => [k, cleanHandle(v ?? "")]).filter(([, v]) => v));
     const { error } = await getSupabase()!
       .from("profiles")
-      .update({ handle: p.handle?.toLowerCase() || null, name: p.name, bio: p.bio })
+      .update({ handle: p.handle?.toLowerCase() || null, name: p.name, bio: p.bio, ...(p.socials !== undefined ? { socials } : {}) })
       .eq("id", user.id);
     if (!error) {
       router.push("/");
@@ -78,6 +80,16 @@ export default function Profiel() {
             <span className="text-sm text-neutral-400">About you</span>
             <textarea className={input} rows={3} maxLength={300} value={p.bio ?? ""} onChange={(e) => setP({ ...p, bio: e.target.value })} />
           </label>
+          <div>
+            <span className="text-sm text-neutral-400">Studio accounts (where you post your films)</span>
+            <div className="mt-1 grid gap-2">
+              {(["tiktok", "instagram", "youtube"] as const).map((k) => (
+                <input key={k} className={input} maxLength={60} placeholder={`${k === "tiktok" ? "TikTok" : k === "instagram" ? "Instagram" : "YouTube"} @handle`}
+                  value={p.socials?.[k] ?? ""} onChange={(e) => setP({ ...p, socials: { ...(p.socials ?? {}), [k]: e.target.value } })} />
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-neutral-500">Tip: make a separate account just for your films. It shows on your profile and series, and in your share captions.</p>
+          </div>
           <button disabled={saving} className="flex items-center gap-2 rounded bg-rose-600 px-6 py-2 font-bold hover:bg-rose-500 disabled:opacity-60">
             {saving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
             {saving ? "Saving…" : "Save and continue"}

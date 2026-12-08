@@ -97,7 +97,7 @@ export default function CommunityWatch() {
             <InteractionBar video={{ id: v.id, likes, maker: v.profiles?.handle ?? "" }} hideFollow />
           </div>
           <div className="mt-3">
-            <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`}
+            <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials}
               kicker={serie ? `${serie.title} · ${epLabel(v)}` : undefined}
               clips={(v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => ({ url: s.url!, start: 0, dur: s.seconds || 8 }))
                 .concat(!(v.scenes ?? []).some((s) => s.status === "klaar" && s.url) && v.video_url ? [{ url: v.video_url, start: 0, dur: 8 }] : [])} />

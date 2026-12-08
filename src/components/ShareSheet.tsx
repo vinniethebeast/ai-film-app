@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { shareUrl, track } from "@/lib/track";
 import { renderVertical, type Clip } from "@/lib/vertical";
+import { caption as makeCaption, type Socials } from "@/components/SocialLinks";
 
 type Props = {
   path: string; // bv. /v/123 of /serie/abc?trailer=1
@@ -13,6 +14,10 @@ type Props = {
   kicker?: string;
   fit?: "cover" | "contain";
   label?: string;
+  studio?: Socials | null; // studio-accounts van de maker
+  maker?: string | null;
+  theme?: string | null;
+  featured?: boolean;
 };
 
 const links: { id: string; name: string; href: (u: string, t: string) => string }[] = [
@@ -36,7 +41,16 @@ export default function ShareSheet(p: Props) {
   const profile = p.handle ? `${typeof location !== "undefined" ? location.host : ""}/@${p.handle}` : "";
 
   const text = `${p.title} on Deepreel`;
-  const caption = (platform: string) => `${p.title}. Watch it on Deepreel: ${shareUrl(p.path, platform, p.handle)}`;
+  const caption = (platform: string) =>
+    makeCaption({
+      title: p.title,
+      maker: p.maker,
+      studio: (platform === "tiktok" ? p.studio?.tiktok : platform === "instagram" ? p.studio?.instagram : platform === "youtube" ? p.studio?.youtube : null)
+        ?? p.studio?.tiktok ?? p.studio?.instagram ?? p.studio?.youtube ?? null,
+      link: shareUrl(p.path, platform, p.handle),
+      theme: p.theme,
+      featured: p.featured,
+    });
 
   const copy = async (platform = "link") => {
     await navigator.clipboard.writeText(platform === "link" ? shareUrl(p.path, "link", p.handle) : caption(platform));
@@ -130,6 +144,8 @@ export default function ShareSheet(p: Props) {
                   ))}
                 </div>
                 <p className="text-xs text-neutral-500">The caption with your link is copied when you open an app. Paste it in your post.</p>
+                <textarea readOnly rows={5} value={caption("tiktok")} className="w-full rounded bg-neutral-800 p-2 text-xs text-neutral-300" />
+                <button onClick={() => copy("caption")} className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700">{copied ? "Copied ✓" : "Copy caption"}</button>
               </div>
             )}
             {progress !== null && <p className="mt-1 text-xs text-neutral-500">Keep this tab open while the video is made.</p>}

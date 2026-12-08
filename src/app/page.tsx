@@ -2,6 +2,7 @@ import Link from "next/link";
 import VideoRow from "@/components/VideoRow";
 import CommunityRow from "@/components/CommunityRow";
 import FollowingRow from "@/components/FollowingRow";
+import FilmOfTheDay from "@/components/FilmOfTheDay";
 import { videos, themes, getMaker, formatViews, videoSrc, posterSrc } from "@/lib/data";
 
 export default function Home() {
@@ -29,7 +30,7 @@ export default function Home() {
           <h1 className="mt-2 text-4xl font-black md:text-6xl">{featured.title}</h1>
           <p className="mt-3 max-w-lg text-neutral-200">{featured.description}</p>
           <p className="mt-2 text-sm text-neutral-400">
-            door {maker?.name} · {formatViews(featured.views)}
+            by {maker?.name} · {formatViews(featured.views)}
           </p>
           <div className="mt-5 flex gap-3">
             <Link href={`/watch/${featured.id}`} className="rounded bg-white px-6 py-2 font-bold text-black hover:bg-neutral-200">
@@ -42,6 +43,7 @@ export default function Home() {
         </div>
       </section>
 
+      <FilmOfTheDay />
       <FollowingRow />
       <CommunityRow />
       <VideoRow title="Trending" videos={trending} />

@@ -21,11 +21,11 @@ export type CommunityVideo = {
   quality?: string;
   cost_usd?: number;
   studio?: { music_url?: string; music_prompt?: string; look?: "film" | "schoon"; style?: string };
-  profiles: { name: string | null; handle: string | null; level: string } | null;
+  profiles: { name: string | null; handle: string | null; level: string; socials?: { tiktok?: string; instagram?: string; youtube?: string } | null } | null;
 };
 
 // "*" zodat oudere databases zonder nieuwe kolommen ook blijven werken
-const cols = "*,profiles(name,handle,level)";
+const cols = "*,profiles(*)";
 
 export async function latestVideos(limit = 20) {
   const sb = getSupabase();
@@ -50,12 +50,12 @@ export async function myVideos(userId: string) {
 
 export const makerName = (v: CommunityVideo) => v.profiles?.name || v.profiles?.handle || "New maker";
 
-export type PublicProfile = { id: string; handle: string; name: string | null; bio: string | null; level: string };
+export type PublicProfile = { id: string; handle: string; name: string | null; bio: string | null; level: string; socials?: { tiktok?: string; instagram?: string; youtube?: string } | null };
 
 export async function profileByHandle(handle: string) {
   const sb = getSupabase();
   if (!sb) return null;
-  const { data } = await sb.from("profiles").select("id,handle,name,bio,level").eq("handle", handle).maybeSingle();
+  const { data } = await sb.from("profiles").select("*").eq("handle", handle).maybeSingle();
   return data as PublicProfile | null;
 }
 
@@ -81,8 +81,8 @@ export async function seriesOfUser(userId: string) {
 export async function getSeries(id: string) {
   const sb = getSupabase();
   if (!sb) return null;
-  const { data } = await sb.from("series").select("id,user_id,title,description,created_at,profiles(name,handle)").eq("id", id).maybeSingle();
-  return data as unknown as (Series & { profiles: { name: string | null; handle: string | null } | null }) | null;
+  const { data } = await sb.from("series").select("id,user_id,title,description,created_at,profiles(*)").eq("id", id).maybeSingle();
+  return data as unknown as (Series & { profiles: { name: string | null; handle: string | null; socials?: { tiktok?: string; instagram?: string; youtube?: string } | null } | null }) | null;
 }
 
 export async function videosOfSeries(id: string) {

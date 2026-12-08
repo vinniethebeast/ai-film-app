@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import ShareSheet from "@/components/ShareSheet";
+import SocialLinks from "@/components/SocialLinks";
 import TrailerPlayer from "@/components/TrailerPlayer";
 import { trailerClips } from "@/lib/vertical";
 import { getSeries, videosOfSeries, type CommunityVideo } from "@/lib/community";
@@ -57,6 +58,7 @@ export default function SeriesView() {
             )}{" "}
             · {seasons.length} {seasons.length === 1 ? "season" : "seasons"} · {eps.length} episodes
           </p>
+          <div className="mt-2"><SocialLinks socials={serie.profiles?.socials} small /></div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {first && (
               <Link href={`/v/${first.id}`} className="rounded bg-white px-6 py-2 font-bold text-black">▶ Play from episode 1</Link>
@@ -65,7 +67,7 @@ export default function SeriesView() {
               <>
                 <button onClick={() => setTrailer(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">🎬 Trailer</button>
                 <ShareSheet path={`/serie/${serie.id}?trailer=1`} title={serie.title} handle={serie.profiles?.handle} target={`serie:${serie.id}`}
-                  clips={clips} kicker="Trailer" fit="cover" label="Share trailer" />
+                  clips={clips} kicker="Trailer" fit="cover" label="Share trailer" studio={serie.profiles?.socials} maker={serie.profiles?.name} />
               </>
             )}
           </div>
