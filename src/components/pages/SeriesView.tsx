@@ -88,7 +88,7 @@ export default function SeriesView() {
           <h1 className="text-4xl font-black md:text-5xl">{serie.title}</h1>
           {serie.description && <p className="mt-2 max-w-xl text-neutral-200">{serie.description}</p>}
           <p className="mt-2 text-sm text-neutral-400">
-            door{" "}
+            by{" "}
             {serie.profiles?.handle ? (
               <Link href={`/m/${serie.profiles.handle}`} className="underline">{serie.profiles.name || serie.profiles.handle}</Link>
             ) : (
