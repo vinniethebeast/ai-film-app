@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
+import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
 
 export default function Maak() {
   const { user, loading } = useUser();
@@ -18,6 +19,7 @@ export default function Maak() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("");
   const [mine, setMine] = useState<CommunityVideo[]>([]);
+  const [serie, setSerie] = useState<SeriesChoice>({ series_id: null, season: 1 });
 
   useEffect(() => {
     if (user) myVideos(user.id).then(setMine);
@@ -43,7 +45,7 @@ export default function Maak() {
     const r = await fetch("/api/generate", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
-      body: JSON.stringify({ title, theme, prompt, description }),
+      body: JSON.stringify({ title, theme, prompt, description, ...serie }),
     });
     const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
     setBusy(false);
@@ -95,6 +97,7 @@ export default function Maak() {
       ) : (
         <form onSubmit={submit} className="mt-8 space-y-4">
           <input className={input} required maxLength={80} placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <SeriesPicker userId={user.id} value={serie} onChange={setSerie} />
           <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
             {themes.map((t) => <option key={t}>{t}</option>)}
           </select>

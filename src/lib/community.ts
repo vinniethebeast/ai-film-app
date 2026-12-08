@@ -14,10 +14,13 @@ export type CommunityVideo = {
   views: number;
   created_at: string;
   user_id: string;
+  series_id: string | null;
+  season: number | null;
+  episode: number | null;
   profiles: { name: string | null; handle: string | null; level: string } | null;
 };
 
-const cols = "id,title,theme,description,prompt,model,status,video_url,views,created_at,user_id,profiles(name,handle,level)";
+const cols = "id,title,theme,description,prompt,model,status,video_url,views,created_at,user_id,series_id,season,episode,profiles(name,handle,level)";
 
 export async function latestVideos(limit = 20) {
   const sb = getSupabase();
@@ -60,3 +63,43 @@ export async function videosFromHandles(handles: string[], limit = 30) {
   const { data } = await sb.from("videos").select(cols).eq("status", "klaar").in("user_id", ids).order("created_at", { ascending: false }).limit(limit);
   return (data ?? []) as unknown as CommunityVideo[];
 }
+
+export type Series = { id: string; user_id: string; title: string; description: string | null; created_at: string };
+
+export async function seriesOfUser(userId: string) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data } = await sb.from("series").select("id,user_id,title,description,created_at").eq("user_id", userId).order("created_at");
+  return (data ?? []) as Series[];
+}
+
+export async function getSeries(id: string) {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data } = await sb.from("series").select("id,user_id,title,description,created_at,profiles(name,handle)").eq("id", id).maybeSingle();
+  return data as unknown as (Series & { profiles: { name: string | null; handle: string | null } | null }) | null;
+}
+
+export async function videosOfSeries(id: string) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data } = await sb.from("videos").select(cols).eq("series_id", id).eq("status", "klaar").order("season").order("episode");
+  return (data ?? []) as unknown as CommunityVideo[];
+}
+
+export async function createSeries(title: string, description = "") {
+  const sb = getSupabase();
+  if (!sb) return { error: "Niet verbonden" };
+  const { data, error } = await sb.from("series").insert({ title, description }).select("id,user_id,title,description,created_at").single();
+  return error ? { error: error.message } : { data: data as Series };
+}
+
+export async function moveToSeries(videoId: string, seriesId: string | null, season: number | null, episode: number | null) {
+  const sb = getSupabase();
+  if (!sb) return "Niet verbonden";
+  const { error } = await sb.from("videos").update({ series_id: seriesId, season, episode }).eq("id", videoId);
+  return error?.message ?? null;
+}
+
+export const epLabel = (v: Pick<CommunityVideo, "season" | "episode">) =>
+  v.season && v.episode ? `S${v.season} · A${v.episode}` : "";

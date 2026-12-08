@@ -8,7 +8,7 @@ import ReviewPanel from "@/components/ReviewPanel";
 import { statsForVideos } from "@/lib/stats";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
-import { getCommunityVideo, makerName, type CommunityVideo } from "@/lib/community";
+import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, type CommunityVideo } from "@/lib/community";
 import { formatViews } from "@/lib/data";
 
 export default function CommunityWatch() {
@@ -17,6 +17,7 @@ export default function CommunityWatch() {
   const counted = useRef(false);
   const { user } = useUser();
   const [likes, setLikes] = useState(0);
+  const [serie, setSerie] = useState<{ title: string; next?: CommunityVideo } | null>(null);
 
   useEffect(() => {
     statsForVideos([id], user?.id).then((s) => setLikes(s[id].likes));
@@ -35,6 +36,11 @@ export default function CommunityWatch() {
             setV(await getCommunityVideo(id));
           }
         }, 6000);
+      }
+      if (data?.series_id) {
+        const [se, eps] = await Promise.all([getSeries(data.series_id), videosOfSeries(data.series_id)]);
+        const i = eps.findIndex((e) => e.id === data.id);
+        if (se) setSerie({ title: se.title, next: i >= 0 ? eps[i + 1] : undefined });
       }
       if (data?.status === "klaar" && !counted.current) {
         counted.current = true;
@@ -57,7 +63,19 @@ export default function CommunityWatch() {
           {v.status === "bezig" ? "Deze film wordt nog gemaakt…" : "Het maken van deze film is mislukt."}
         </div>
       )}
-      <h1 className="mt-4 text-2xl font-bold md:text-3xl">{v.title}</h1>
+      {serie && v.series_id && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <Link href={`/serie/${v.series_id}`} className="text-sm font-semibold text-rose-400 hover:underline">
+            {serie.title} · {epLabel(v)}
+          </Link>
+          {serie.next && (
+            <Link href={`/v/${serie.next.id}`} className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black">
+              Volgende aflevering ▶
+            </Link>
+          )}
+        </div>
+      )}
+      <h1 className="mt-2 text-2xl font-bold md:text-3xl">{v.title}</h1>
       <p className="mt-1 text-sm text-neutral-400">
         {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("nl-NL")} · {v.theme}
       </p>

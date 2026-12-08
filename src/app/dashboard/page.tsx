@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
-import { myVideos, type CommunityVideo } from "@/lib/community";
+import { myVideos, seriesOfUser, createSeries, type CommunityVideo, type Series } from "@/lib/community";
+import SeriesAssign from "@/components/SeriesAssign";
 import { creatorStats, type VideoStats } from "@/lib/stats";
 import { deepreelScore, levelFor, levels, milestones, type CreatorStats } from "@/lib/levels";
 import { formatScore } from "@/lib/data";
@@ -17,6 +18,9 @@ export default function Dashboard() {
   const [films, setFilms] = useState<CommunityVideo[]>([]);
   const [stats, setStats] = useState<CreatorStats | null>(null);
   const [per, setPer] = useState<Record<string, VideoStats>>({});
+  const [series, setSeries] = useState<Series[]>([]);
+  const [newSerie, setNewSerie] = useState("");
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -29,8 +33,16 @@ export default function Dashboard() {
       const r = await creatorStats(all, h);
       setStats(r.stats);
       setPer(r.per);
+      setSeries(await seriesOfUser(user.id));
     })();
-  }, [user]);
+  }, [user, tick]);
+
+  async function addSerie() {
+    if (!newSerie.trim()) return;
+    await createSeries(newSerie.trim());
+    setNewSerie("");
+    setTick((t) => t + 1);
+  }
 
   if (loading) return null;
   if (!user)
@@ -110,6 +122,22 @@ export default function Dashboard() {
         </p>
       </section>
 
+      <section className="mt-6 rounded-lg bg-neutral-900 p-5">
+        <h2 className="text-lg font-bold">Mijn series</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {series.map((se) => (
+            <Link key={se.id} href={`/serie/${se.id}`} className="rounded-full bg-neutral-800 px-4 py-1.5 text-sm hover:bg-neutral-700">
+              {se.title} ({films.filter((f) => f.series_id === se.id).length})
+            </Link>
+          ))}
+          <div className="flex gap-2">
+            <input value={newSerie} onChange={(e) => setNewSerie(e.target.value)} maxLength={80} placeholder="Nieuwe serie…" className="rounded bg-neutral-800 px-3 py-1.5 text-sm" />
+            <button onClick={addSerie} className="rounded bg-white px-3 text-sm font-bold text-black">+</button>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-neutral-500">Zet hieronder per film in welke serie en welk seizoen hij hoort.</p>
+      </section>
+
       <section className="mt-6">
         <h2 className="text-lg font-bold">Mijn films</h2>
         {films.length === 0 ? (
@@ -118,7 +146,7 @@ export default function Dashboard() {
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-neutral-400">
-                <tr><th className="py-2">Film</th><th>Datum</th><th className="text-right">Weergaven</th><th className="text-right">👍</th><th className="text-right">Sterren</th><th className="text-right">Beoordelingen</th></tr>
+                <tr><th className="py-2">Film</th><th>Datum</th><th className="text-right">Weergaven</th><th className="text-right">👍</th><th className="text-right">Sterren</th><th className="text-right">Beoordelingen</th><th className="pl-4">Serie / seizoen</th></tr>
               </thead>
               <tbody>
                 {films.map((v) => (
@@ -129,6 +157,7 @@ export default function Dashboard() {
                     <td className="text-right">{nl(per[v.id]?.likes ?? 0)}</td>
                     <td className="text-right">{per[v.id]?.stemmen ? `★ ${formatScore(per[v.id].publiek)}` : "–"}</td>
                     <td className="text-right">{nl(per[v.id]?.stemmen ?? 0)}</td>
+                    <td className="pl-4"><SeriesAssign video={v} series={series} all={films} onMoved={() => setTick((t) => t + 1)} /></td>
                   </tr>
                 ))}
               </tbody>

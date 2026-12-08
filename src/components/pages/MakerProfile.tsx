@@ -2,7 +2,8 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { profileByHandle, videosFromHandles, type CommunityVideo, type PublicProfile } from "@/lib/community";
+import Link from "next/link";
+import { profileByHandle, videosFromHandles, seriesOfUser, type CommunityVideo, type PublicProfile, type Series } from "@/lib/community";
 import { FollowButton } from "@/components/InteractionBar";
 import { CommunityCard } from "@/components/CommunityRow";
 import { formatViews, formatScore } from "@/lib/data";
@@ -17,9 +18,13 @@ export default function MakerProfile() {
   const [stats, setStats] = useState<Record<string, VideoStats>>({});
   const [mode, setMode] = useState<SortMode>("nieuw");
   const [followers, setFollowers] = useState(0);
+  const [series, setSeries] = useState<Series[]>([]);
 
   useEffect(() => {
-    profileByHandle(handle).then(setP);
+    profileByHandle(handle).then((pr) => {
+      setP(pr);
+      if (pr) seriesOfUser(pr.id).then(setSeries);
+    });
     followerCount(handle).then(setFollowers);
     videosFromHandles([handle], 200).then(async (l) => {
       setList(l);
@@ -35,7 +40,8 @@ export default function MakerProfile() {
   const n = rated.reduce((t, x) => t + x.stemmen, 0);
   const avg = n ? rated.reduce((t, x) => t + x.publiek * x.stemmen, 0) / n : 0;
   const level = levelFor({ films: list.length, views, followers, avg, ratings: n, likes: Object.values(stats).reduce((t, x) => t + x.likes, 0) }).current.name;
-  const sorted = [...list].sort((a, b) =>
+  const loose = list.filter((v) => !v.series_id);
+  const sorted = [...loose].sort((a, b) =>
     mode === "nieuw" ? b.created_at.localeCompare(a.created_at) : (stats[b.id]?.publiek ?? 0) - (stats[a.id]?.publiek ?? 0),
   );
 
@@ -57,11 +63,33 @@ export default function MakerProfile() {
           </div>
         </div>
       </div>
+      {series.length > 0 && (
+        <>
+          <h2 className="mb-4 mt-10 text-xl font-bold">Series</h2>
+          <div className="flex flex-wrap gap-6">
+            {series.map((se) => {
+              const eps = list.filter((v) => v.series_id === se.id);
+              const seasons = new Set(eps.map((e) => e.season ?? 1)).size;
+              const cover = eps.find((e) => e.video_url);
+              return (
+                <Link key={se.id} href={`/serie/${se.id}`} className="group block w-64 md:w-72">
+                  <div className="relative aspect-video overflow-hidden rounded-md bg-neutral-800 ring-rose-500 group-hover:ring-2">
+                    {cover && <video src={`${cover.video_url}#t=1`} preload="metadata" muted className="h-full w-full object-cover" />}
+                    <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">SERIE</span>
+                  </div>
+                  <h3 className="mt-2 truncate font-semibold">{se.title}</h3>
+                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "seizoen" : "seizoenen"} · {eps.length} afleveringen</p>
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
       <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Films</h2>
+        <h2 className="text-xl font-bold">{series.length ? "Losse films" : "Films"}</h2>
         <SortToggle value={mode} onChange={setMode} />
       </div>
-      {list.length ? (
+      {sorted.length ? (
         <div className="flex flex-wrap gap-6">{sorted.map((v) => <CommunityCard key={v.id} v={v} rating={stats[v.id]?.publiek} />)}</div>
       ) : (
         <p className="text-neutral-400">Nog geen films.</p>
