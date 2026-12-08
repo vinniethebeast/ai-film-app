@@ -1,9 +1,38 @@
 import { NextResponse } from "next/server";
 import { admin, fal, missingKeys, userFromRequest, DAILY_BUDGET_USD } from "@/lib/server/admin";
 import { themes } from "@/lib/data";
-import { MODELS, MAX_SCENES, costUsd, euro, falInput, type Quality } from "@/lib/models";
+import { MODELS, MAX_SCENES, KLING_REFERENCE, costUsd, euro, falInput, type Quality } from "@/lib/models";
 
 type SceneIn = { prompt?: unknown; seconds?: unknown };
+type Character = { name: string; look: string; voice: string | null; image_url: string | null };
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Voegt vaste personages toe aan een scène: zelfde uiterlijk (referentiebeeld) en zelfde stem.
+function withCast(quality: Quality, prompt: string, seconds: number, cast: Character[]) {
+  const used = cast.filter((c) => new RegExp(`\\b${esc(c.name)}\\b`, "i").test(prompt));
+  const base = falInput(quality, prompt, seconds) as Record<string, unknown>;
+  if (!used.length) return { endpoint: MODELS[quality].endpoint, input: base };
+
+  const withImg = quality === "bioscoop" ? used.filter((c) => c.image_url).slice(0, 4) : [];
+  let text = prompt;
+  const lines = used.map((c) => {
+    const n = withImg.indexOf(c);
+    const tag = n >= 0 ? ` (@Element${n + 1})` : "";
+    if (tag) text = text.replace(new RegExp(`\\b${esc(c.name)}\\b`, "gi"), `${c.name}${tag}`);
+    return `${c.name}${tag}: ${c.look}${c.voice ? ` Voice: ${c.voice}.` : ""}`;
+  });
+  const full = `Recurring characters, keep their appearance and voice exactly the same in every shot:\n${lines.join("\n")}\n\nScene:\n${text}`;
+  if (!withImg.length) return { endpoint: MODELS[quality].endpoint, input: { ...base, prompt: full } };
+  return {
+    endpoint: KLING_REFERENCE,
+    input: {
+      ...base,
+      prompt: full,
+      elements: withImg.map((c) => ({ frontal_image_url: c.image_url, reference_image_urls: [c.image_url] })),
+    },
+  };
+}
 
 export async function POST(req: Request) {
   if (missingKeys().length) return NextResponse.json({ error: "Generator is nog niet ingesteld." }, { status: 503 });
@@ -45,6 +74,11 @@ export async function POST(req: Request) {
       .order("episode", { ascending: false }).limit(1).maybeSingle();
     seriesFields = { series_id: serie.id, season, episode: (last?.episode ?? 0) + 1 };
   }
+  let cast: Character[] = [];
+  if ("series_id" in seriesFields) {
+    const { data: ch } = await db.from("characters").select("name,look,voice,image_url").eq("series_id", seriesFields.series_id);
+    cast = (ch ?? []) as Character[];
+  }
 
   // Eerst opslaan, dan pas betalen bij fal.ai.
   const { data, error } = await db.from("videos").insert({
@@ -60,8 +94,9 @@ export async function POST(req: Request) {
   const client = fal();
   const submitted = await Promise.all(scenes.map(async (s) => {
     try {
-      const job = await client.queue.submit(m.endpoint, { input: falInput(quality, s.prompt, s.seconds) as never });
-      return { ...s, status: "bezig", request_id: job.request_id };
+      const { endpoint, input } = withCast(quality, s.prompt, s.seconds, cast);
+      const job = await client.queue.submit(endpoint, { input: input as never });
+      return { ...s, status: "bezig", request_id: job.request_id, endpoint };
     } catch (e) {
       console.error("fal submit", e);
       return { ...s, status: "mislukt" };

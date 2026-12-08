@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import { admin, fal, missingKeys, userFromRequest } from "@/lib/server/admin";
+import { PORTRAIT_MODEL } from "@/lib/models";
+
+export const maxDuration = 60;
+
+// Maakt een personage aan voor een serie en genereert een vast portret als referentie.
+export async function POST(req: Request) {
+  if (missingKeys().length) return NextResponse.json({ error: "Generator is nog niet ingesteld." }, { status: 503 });
+  const user = await userFromRequest(req);
+  if (!user) return NextResponse.json({ error: "Log eerst in." }, { status: 401 });
+
+  const body = await req.json().catch(() => ({}));
+  const name = String(body.name ?? "").trim().slice(0, 40);
+  const look = String(body.look ?? "").trim().slice(0, 600);
+  const voice = String(body.voice ?? "").trim().slice(0, 300);
+  if (!name || look.length < 10) return NextResponse.json({ error: "Geef een naam en een uiterlijk (min. 10 tekens)." }, { status: 400 });
+
+  const db = admin();
+  const { data: serie } = await db.from("series").select("id").eq("id", body.series_id).eq("user_id", user.id).maybeSingle();
+  if (!serie) return NextResponse.json({ error: "Die serie hoort niet bij jou." }, { status: 400 });
+  const { count } = await db.from("characters").select("id", { count: "exact", head: true }).eq("series_id", serie.id);
+  if ((count ?? 0) >= 4) return NextResponse.json({ error: "Maximaal 4 vaste personages per serie." }, { status: 400 });
+
+  let image_url: string | null = null;
+  try {
+    const r = await fal().subscribe(PORTRAIT_MODEL, {
+      input: {
+        prompt: `Cinematic character reference portrait, front facing, head and shoulders, neutral expression, plain dark background, soft studio light, photorealistic film still. ${look}`,
+        image_size: "portrait_4_3",
+        num_images: 1,
+      },
+    });
+    const url = (r.data as { images?: { url: string }[] }).images?.[0]?.url;
+    if (url) {
+      const file = await fetch(url).then((x) => x.arrayBuffer());
+      const path = `characters/${serie.id}/${crypto.randomUUID()}.jpg`;
+      const up = await db.storage.from("videos").upload(path, file, { contentType: "image/jpeg" });
+      image_url = up.error ? url : db.storage.from("videos").getPublicUrl(path).data.publicUrl;
+    }
+  } catch (e) {
+    console.error("portrait", e);
+  }
+
+  const { data, error } = await db.from("characters")
+    .insert({ series_id: serie.id, user_id: user.id, name, look, voice, image_url })
+    .select("*").single();
+  if (error) return NextResponse.json({ error: `Opslaan mislukt (${error.message}).` }, { status: 500 });
+  return NextResponse.json(data);
+}

@@ -7,6 +7,7 @@ import { useUser } from "@/lib/supabase/useUser";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
 import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
+import CharacterManager from "@/components/CharacterManager";
 import { MODELS, MAX_SCENES, costUsd, euro, type Quality } from "@/lib/models";
 
 type Scene = { prompt: string; seconds: number };
@@ -118,6 +119,7 @@ export default function Maak() {
         <form onSubmit={submit} className="mt-8 space-y-4">
           <input className={input} required maxLength={80} placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} />
           <SeriesPicker userId={user.id} value={serie} onChange={setSerie} />
+          {serie.series_id && <CharacterManager key={serie.series_id} seriesId={serie.series_id} editable />}
           <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
             {themes.map((t) => <option key={t}>{t}</option>)}
           </select>
@@ -135,7 +137,12 @@ export default function Maak() {
             {scenes.map((sc, i) => (
               <div key={i} className="rounded-lg border border-neutral-800 p-3">
                 <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="font-semibold">Scène {i + 1}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="font-semibold">Scène {i + 1}</span>
+                    {!sc.prompt && (
+                      <button type="button" onClick={() => setScene(i, { prompt: TEMPLATE })} className="text-xs text-rose-400 underline">sjabloon</button>
+                    )}
+                  </span>
                   <div className="flex items-center gap-2">
                     <select className="rounded bg-neutral-800 px-2 py-1" value={sc.seconds} onChange={(e) => setScene(i, { seconds: Number(e.target.value) })}>
                       {m.durations.map((d) => <option key={d} value={d}>{d} sec</option>)}
@@ -165,7 +172,7 @@ export default function Maak() {
                 + Scène toevoegen
               </button>
             )}
-            <p className="text-xs text-neutral-500">Tip: beschrijf per scène één shot. Te veel in één scène levert rommelige beelden op.</p>
+            <p className="text-xs text-neutral-500">Tip: beschrijf per scène één shot. Te veel in één scène levert rommelige beelden op. Engels werkt het best; dialoog mag in het Engels tussen aanhalingstekens.</p>
           </div>
           <textarea className={input} maxLength={500} rows={2} placeholder="Korte beschrijving voor kijkers (optioneel)" value={description} onChange={(e) => setDescription(e.target.value)} />
           <button disabled={busy} className="w-full rounded bg-rose-600 py-3 font-bold hover:bg-rose-500 disabled:opacity-50">
@@ -195,3 +202,10 @@ export default function Maak() {
 }
 
 const sc0 = (scenes: { seconds: number }[], durations: number[]) => scenes[scenes.length - 1]?.seconds ?? durations[durations.length - 1];
+
+const TEMPLATE = `SHOT: (camera, bijv. close-up, slow push-in)
+LOCATION: 
+ACTION: 
+DIALOGUE: Name: "..."
+SOUND: 
+ENDING: (cliffhanger?)`;

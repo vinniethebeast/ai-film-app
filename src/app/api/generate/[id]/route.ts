@@ -4,7 +4,7 @@ import { MODELS, type Quality } from "@/lib/models";
 
 export const maxDuration = 60;
 
-type Scene = { prompt: string; seconds: number; status: string; request_id?: string; url?: string };
+type Scene = { prompt: string; seconds: number; status: string; request_id?: string; url?: string; endpoint?: string };
 
 // Controleert per scène de status bij fal.ai en zet klare scènes in de opslag (max. 1 per keer).
 export async function GET(_req: Request, ctx: RouteContext<"/api/generate/[id]">) {
@@ -27,9 +27,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/generate/[id]">
     const sc = scenes[i];
     if (sc.status !== "bezig" || !sc.request_id) continue;
     try {
-      const st = await client.queue.status(endpoint, { requestId: sc.request_id });
+      const ep = sc.endpoint ?? endpoint;
+      const st = await client.queue.status(ep, { requestId: sc.request_id });
       if (st.status !== "COMPLETED" || uploaded) continue;
-      const result = await client.queue.result(endpoint, { requestId: sc.request_id });
+      const result = await client.queue.result(ep, { requestId: sc.request_id });
       const falUrl = (result.data as { video?: { url?: string } }).video?.url;
       if (!falUrl) throw new Error("geen video");
       const file = await fetch(falUrl).then((r) => r.arrayBuffer());

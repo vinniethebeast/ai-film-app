@@ -113,3 +113,12 @@ export const sceneUrls = (v: Pick<CommunityVideo, "scenes" | "video_url">) => {
   const urls = (v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => s.url!);
   return urls.length ? urls : v.video_url ? [v.video_url] : [];
 };
+
+export type Character = { id: string; series_id: string; user_id: string; name: string; look: string; voice: string | null; image_url: string | null };
+
+export async function charactersOf(seriesId: string) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data } = await sb.from("characters").select("*").eq("series_id", seriesId).order("created_at");
+  return (data ?? []) as Character[];
+}

@@ -5,12 +5,15 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getSeries, videosOfSeries, type CommunityVideo } from "@/lib/community";
 import { formatViews } from "@/lib/data";
+import CharacterManager from "@/components/CharacterManager";
+import { useUser } from "@/lib/supabase/useUser";
 
 export default function SeriesView() {
   const { id } = useParams<{ id: string }>();
   const [serie, setSerie] = useState<Awaited<ReturnType<typeof getSeries>> | undefined>(undefined);
   const [eps, setEps] = useState<CommunityVideo[]>([]);
   const [season, setSeason] = useState<number | null>(null);
+  const { user } = useUser();
 
   useEffect(() => {
     getSeries(id).then(setSerie);
@@ -52,6 +55,9 @@ export default function SeriesView() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 md:px-8">
+        <div className="mt-6">
+          <CharacterManager seriesId={serie.id} editable={user?.id === serie.user_id} />
+        </div>
         {seasons.length > 1 && (
           <div className="mt-6 flex flex-wrap gap-2">
             {seasons.map((s) => (

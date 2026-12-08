@@ -27,6 +27,10 @@ export const MODELS: Record<Quality, {
   },
 };
 
+// Met vaste personages gebruikt Bioscoop dit model (zelfde gezichten in elke scène)
+export const KLING_REFERENCE = "fal-ai/kling-video/o3/pro/reference-to-video";
+export const PORTRAIT_MODEL = "fal-ai/flux/dev";
+
 export const MAX_SCENES = 6;
 export const EUR_PER_USD = 0.92;
 
