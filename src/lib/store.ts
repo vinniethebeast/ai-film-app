@@ -2,6 +2,7 @@
 
 // Tijdelijke opslag in de browser (localStorage) totdat accounts via Supabase werken.
 import { useSyncExternalStore } from "react";
+import { getSupabase } from "./supabase/client";
 
 export type Rating = { cijfer: number; deel: Record<string, number> };
 
@@ -18,6 +19,8 @@ let state: State = empty;
 let loaded = false;
 const listeners = new Set<() => void>();
 
+let userId: string | null = null;
+
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
@@ -25,6 +28,43 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) state = { ...empty, ...JSON.parse(raw) };
   } catch {}
+  getSupabase()?.auth.onAuthStateChange((_e, session) => {
+    const id = session?.user.id ?? null;
+    if (id === userId) return;
+    userId = id;
+    if (id) setTimeout(() => syncFromAccount(id), 0);
+  });
+}
+
+// Bij inloggen: zet wat je zonder account deed in je account en haal alles op.
+async function syncFromAccount(id: string) {
+  const sb = getSupabase();
+  if (!sb) return;
+  const local = state;
+  await Promise.all([
+    sb.from("votes").upsert(Object.entries(local.votes).map(([video_id, value]) => ({ user_id: id, video_id, value }))),
+    sb.from("ratings").upsert(Object.entries(local.ratings).map(([video_id, r]) => ({ user_id: id, video_id, cijfer: r.cijfer, deel: r.deel }))),
+    sb.from("saves").upsert(local.saved.map((video_id) => ({ user_id: id, video_id }))),
+    sb.from("follows").upsert(local.following.map((maker_handle) => ({ user_id: id, maker_handle }))),
+  ]);
+  const [v, r, sv, f] = await Promise.all([
+    sb.from("votes").select("video_id,value").eq("user_id", id),
+    sb.from("ratings").select("video_id,cijfer,deel").eq("user_id", id),
+    sb.from("saves").select("video_id").eq("user_id", id),
+    sb.from("follows").select("maker_handle").eq("user_id", id),
+  ]);
+  if (v.error || r.error || sv.error || f.error) return;
+  set({
+    votes: Object.fromEntries(v.data.map((x) => [x.video_id, x.value])),
+    ratings: Object.fromEntries(r.data.map((x) => [x.video_id, { cijfer: x.cijfer, deel: x.deel }])),
+    saved: sv.data.map((x) => x.video_id),
+    following: f.data.map((x) => x.maker_handle),
+  });
+}
+
+function remote(fn: (sb: NonNullable<ReturnType<typeof getSupabase>>, id: string) => PromiseLike<unknown>) {
+  const sb = getSupabase();
+  if (sb && userId) fn(sb, userId);
 }
 
 function set(next: State) {
@@ -53,21 +93,36 @@ export function useStore() {
 export const actions = {
   vote(id: string, v: 1 | -1) {
     const votes = { ...state.votes };
-    if (votes[id] === v) delete votes[id];
+    const removing = votes[id] === v;
+    if (removing) delete votes[id];
     else votes[id] = v;
     set({ ...state, votes });
+    remote((sb, u) =>
+      removing
+        ? sb.from("votes").delete().match({ user_id: u, video_id: id })
+        : sb.from("votes").upsert({ user_id: u, video_id: id, value: v }),
+    );
   },
   rate(id: string, r: Rating) {
     set({ ...state, ratings: { ...state.ratings, [id]: r } });
+    remote((sb, u) => sb.from("ratings").upsert({ user_id: u, video_id: id, cijfer: r.cijfer, deel: r.deel }));
   },
   toggleSave(id: string) {
-    const saved = state.saved.includes(id) ? state.saved.filter((x) => x !== id) : [...state.saved, id];
+    const has = state.saved.includes(id);
+    const saved = has ? state.saved.filter((x) => x !== id) : [...state.saved, id];
     set({ ...state, saved });
+    remote((sb, u) =>
+      has ? sb.from("saves").delete().match({ user_id: u, video_id: id }) : sb.from("saves").upsert({ user_id: u, video_id: id }),
+    );
   },
   toggleFollow(handle: string) {
-    const following = state.following.includes(handle)
-      ? state.following.filter((x) => x !== handle)
-      : [...state.following, handle];
+    const has = state.following.includes(handle);
+    const following = has ? state.following.filter((x) => x !== handle) : [...state.following, handle];
     set({ ...state, following });
+    remote((sb, u) =>
+      has
+        ? sb.from("follows").delete().match({ user_id: u, maker_handle: handle })
+        : sb.from("follows").upsert({ user_id: u, maker_handle: handle }),
+    );
   },
 };
