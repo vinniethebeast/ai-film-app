@@ -6,7 +6,7 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Seedreel – AI-films van makers, voor kijkers",
+  title: "Deepreel – AI-films van makers, voor kijkers",
   description: "Bekijk, beoordeel en steun AI-films van nieuwe makers.",
 };
 
