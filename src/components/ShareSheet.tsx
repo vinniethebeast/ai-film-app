@@ -73,7 +73,7 @@ export default function ShareSheet(p: Props) {
         fit: p.fit ?? "contain",
         onProgress: setProgress,
       });
-      const name = `${p.title.replace(/[^\w-]+/g, "-").slice(0, 40) || "deepreel"}.${ext}`;
+      const name = `${p.title.replace(/[^\w-]+/g, "-").slice(0, 40) || "seedreel"}.${ext}`;
       setFile(new File([blob], name, { type: blob.type }));
       track("export", { target: p.target, by: p.handle });
     } catch (e) {

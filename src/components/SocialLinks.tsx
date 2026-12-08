@@ -32,6 +32,6 @@ export function caption(o: { title: string; maker?: string | null; studio?: stri
     o.award ? `🏆 ${o.award} on Seedreel` : "",
     o.featured ? `Featured film by ${o.studio ? "@" + o.studio : o.maker ?? "a Seedreel maker"}` : o.studio ? `By @${o.studio}` : o.maker ? `By ${o.maker}` : "",
     `Watch the full film on Seedreel 👉 ${o.link}`,
-    ["#aifilm", "#aishortfilm", "#aicinema", "#deepreel", tag && `#${tag}`].filter(Boolean).join(" "),
+    ["#aifilm", "#aishortfilm", "#aicinema", "#seedreel", tag && `#${tag}`].filter(Boolean).join(" "),
   ].filter(Boolean).join("\n");
 }

@@ -95,7 +95,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement | null, o:
   // watermerk onder
   ctx.font = "900 34px system-ui, sans-serif";
   ctx.fillStyle = "#fff";
-  ctx.fillText("DEEPREEL", W / 2, H - 150);
+  ctx.fillText("SEEDREEL", W / 2, H - 150);
   ctx.font = "600 26px system-ui, sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   ctx.fillText(o.link, W / 2, H - 110);
@@ -114,7 +114,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, o: VerticalOpts) {
   ctx.fillText("Watch the full series on", W / 2, H / 2 - 40 + h);
   ctx.fillStyle = "#fff";
   ctx.font = "900 56px system-ui, sans-serif";
-  ctx.fillText("DEEPREEL", W / 2, H / 2 + 40 + h);
+  ctx.fillText("SEEDREEL", W / 2, H / 2 + 40 + h);
   ctx.font = "600 30px system-ui, sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   ctx.fillText(o.link, W / 2, H / 2 + 100 + h);
