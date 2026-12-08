@@ -67,8 +67,8 @@ export type FilmStyle = "realistic" | "animated3d" | "anime" | "cartoon" | "noir
 export const STYLES: Record<FilmStyle, { label: string; still: string; motion: string; negative: string; engine: Engine }> = {
   realistic: {
     label: "Photorealistic",
-    still: "Photorealistic film still from a high-budget feature film, shot on ARRI Alexa 35 with anamorphic lenses, 16:9, motivated practical lighting, realistic proportions and anatomy, rich tactile texture (visible skin pores and fine lines, fabric weave, worn and scratched materials, dust in the air), true-to-life colors, subtle film grain, shallow depth of field. Not CGI, not a render, not illustrated, no plastic skin, no text, no watermark.",
-    motion: "Photorealistic live-action footage, natural human motion and expressions.",
+    still: "Photorealistic film still from a high-budget feature film, shot on ARRI Alexa 35 with anamorphic lenses, 16:9, motivated practical lighting, realistic proportions and anatomy, rich tactile texture (visible skin pores and fine lines, fabric weave, worn and scratched materials, dust in the air), true-to-life colors, subtle film grain, shallow depth of field. Deliberate real-world imperfections: slightly asymmetrical faces, small blemishes, freckles or scars, messy flyaway hair, creased and stained clothing, dirt and wear, uneven practical lighting, slight lens flaws (soft edges, flare, chromatic aberration). No smooth, perfect AI look. Not CGI, not a render, not illustrated, no plastic skin, no text, no watermark.",
+    motion: "Photorealistic live-action footage, natural human motion and expressions with irregular, unpredictable timing (small hesitations, uneven pauses), imperfect handheld framing, slight focus breathing and natural lens flare.",
     negative: "cartoon, anime, CGI, 3D render, plastic skin, waxy faces, distorted or morphing faces, extra fingers, warped hands, text, subtitles, captions, watermark, logo, flicker, low quality, blurry",
     engine: "veo",
   },
@@ -95,7 +95,7 @@ export const STYLES: Record<FilmStyle, { label: string; still: string; motion: s
   },
   noir: {
     label: "Film noir (B&W)",
-    still: "Black-and-white film noir still, photorealistic, high-contrast chiaroscuro lighting, hard shadows through blinds, smoke, 1940s wardrobe and setting, tactile textures of skin, wool and wet streets, 35mm grain, 16:9. No color, no text, no watermark.",
+    still: "Black-and-white film noir still, photorealistic, high-contrast chiaroscuro lighting, hard shadows through blinds, smoke, 1940s wardrobe and setting, tactile textures of skin, wool and wet streets, 35mm grain, imperfect faces and worn clothing, 16:9. No color, no text, no watermark.",
     motion: "Black-and-white film noir footage, photorealistic, moody slow camera moves.",
     negative: "color, cartoon, anime, CGI, plastic skin, distorted faces, extra fingers, text, subtitles, watermark, logo, flicker, low quality",
     engine: "veo",

@@ -17,6 +17,7 @@ House rules for great AI video:
 - prompt (animation): what moves in that clip: the one action, the camera move, any dialogue written as NAME says: "line" (max ~12 words of dialogue per scene, natural, no exposition), and "Sound:" with ambient sound effects. No music (music is added later).
 - Never static: in every animation prompt include subtle micro-movements for the characters (breathing, blinking, looking around and shifting gaze, small weight shifts, hand gestures) and a gentle camera move (handheld drift, slow push-in, slow pan).
 - In every image_prompt include tactile texture details (skin, fabric, materials, weather, dust, light).
+- Add deliberate imperfections for realism: asymmetry, blemishes, messy hair, creased or dirty clothing, uneven lighting, irregular timing of movements. Avoid the smooth, perfect AI look.
 - Characters: max 4. Each gets a concrete physical look (age, build, face, hair, distinctive detail, wardrobe) and a voice description. Refer to them by name everywhere.
 - Story: strong hook in scene 1, rising tension, a visual payoff, and end on a cliffhanger or punchline.
 - Write all prompts in English, whatever language the user writes in. Questions and logline go in the user's language.
