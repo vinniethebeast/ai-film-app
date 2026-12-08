@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareProfileButton } from "@/components/ProfileLink";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -53,7 +54,7 @@ export default function MakerProfile() {
           <h1 className="text-3xl font-black">{name}</h1>
           <p className="text-neutral-400">@{p.handle}</p>
           {p.bio && <p className="mt-2 max-w-xl">{p.bio}</p>}
-          <div className="mt-3"><FollowButton handle={p.handle} /></div>
+          <div className="mt-3 flex flex-wrap gap-2"><FollowButton handle={p.handle} /><ShareProfileButton handle={p.handle} /></div>
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-rose-600/20 px-3 py-1 text-rose-300">{level}</span>
             <span className="rounded-full bg-neutral-800 px-3 py-1">{followers.toLocaleString("nl-NL")} volgers</span>

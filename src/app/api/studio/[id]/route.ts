@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
 import { keep, loadDraft, saveDraft, sceneId, type StudioScene } from "@/lib/server/studio";
-import { STUDIO_DURATIONS } from "@/lib/models";
+import { engineOf, fitDuration, styleOf } from "@/lib/models";
 
 export const maxDuration = 60;
 
@@ -49,12 +49,13 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
     // Alleen tekstvelden en volgorde overnemen; gegenereerde beelden/video's komen uit de database.
     const old = new Map(d.scenes.map((s) => [s.id, s]));
     patch.scenes = body.scenes.slice(0, 12).map((s: Partial<StudioScene>) => {
-      const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 5, stills: [], status: "leeg" };
+      const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" };
       return {
         ...prev,
         image_prompt: String(s.image_prompt ?? "").slice(0, 1500),
         prompt: String(s.prompt ?? "").slice(0, 1500),
-        seconds: STUDIO_DURATIONS.includes(Number(s.seconds)) ? Number(s.seconds) : 5,
+        engine: engineOf(s.engine),
+        seconds: fitDuration(engineOf(s.engine), Number(s.seconds) || 6),
         still: s.still && prev.stills?.includes(s.still) ? s.still : prev.still,
       };
     });
@@ -64,6 +65,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
       ...d.studio,
       music_prompt: String(body.studio.music_prompt ?? d.studio.music_prompt ?? "").slice(0, 500),
       look: body.studio.look === "schoon" ? "schoon" : "film",
+      style: styleOf(body.studio.style ?? d.studio.style),
     };
   }
   await saveDraft(id, patch);

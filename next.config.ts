@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    return [{ source: "/@:handle", destination: "/m/:handle" }];
+  },
   turbopack: {
     rules: {
       "*.css": {

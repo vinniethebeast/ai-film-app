@@ -29,9 +29,11 @@ export async function POST(req: Request) {
   if (!voice_only) try {
     const r = await fal().subscribe(PORTRAIT_MODEL, {
       input: {
-        prompt: `Candid documentary photograph, front facing head and shoulders, neutral relaxed expression, natural skin texture with pores and small imperfections, no makeup, no retouching, plain grey background, soft natural window light, shot on 35mm film, realistic, not a model, not glamorous. ${look}`,
-        image_size: "portrait_4_3",
+        prompt: `Photorealistic casting photo of a real person: front facing head and shoulders, neutral relaxed expression, natural skin texture with pores and small imperfections, no makeup, no retouching, plain grey background, soft natural window light, shot on a full-frame camera with an 85mm lens, realistic, not a model, not glamorous, not CGI, no text. ${look}`,
+        aspect_ratio: "3:4",
+        resolution: "2K",
         num_images: 1,
+        output_format: "jpeg",
       },
     });
     const url = (r.data as { images?: { url: string }[] }).images?.[0]?.url;

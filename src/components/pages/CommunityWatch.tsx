@@ -10,6 +10,7 @@ import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, sceneUrls, type CommunityVideo } from "@/lib/community";
 import ScenePlayer from "@/components/ScenePlayer";
+import ShareSheet from "@/components/ShareSheet";
 import { formatViews } from "@/lib/data";
 
 export default function CommunityWatch() {
@@ -94,6 +95,12 @@ export default function CommunityWatch() {
         <>
           <div className="mt-4">
             <InteractionBar video={{ id: v.id, likes, maker: v.profiles?.handle ?? "" }} hideFollow />
+          </div>
+          <div className="mt-3">
+            <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`}
+              kicker={serie ? `${serie.title} · ${epLabel(v)}` : undefined}
+              clips={(v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => ({ url: s.url!, start: 0, dur: s.seconds || 8 }))
+                .concat(!(v.scenes ?? []).some((s) => s.status === "klaar" && s.url) && v.video_url ? [{ url: v.video_url, start: 0, dur: 8 }] : [])} />
           </div>
           <div className="mt-4">
             <ReviewPanel video={{ id: v.id, publiek: 0, kenner: 0, stemmen: 0 }} />

@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import ShareSheet from "@/components/ShareSheet";
+import TrailerPlayer from "@/components/TrailerPlayer";
+import { trailerClips } from "@/lib/vertical";
 import { getSeries, videosOfSeries, type CommunityVideo } from "@/lib/community";
 import { formatViews } from "@/lib/data";
 import CharacterManager from "@/components/CharacterManager";
@@ -14,11 +17,16 @@ export default function SeriesView() {
   const [eps, setEps] = useState<CommunityVideo[]>([]);
   const [season, setSeason] = useState<number | null>(null);
   const { user } = useUser();
+  const [trailer, setTrailer] = useState(false);
 
   useEffect(() => {
     getSeries(id).then(setSerie);
     videosOfSeries(id).then(setEps);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(location.search).get("trailer")) setTrailer(true);
   }, [id]);
+
+  const clips = useMemo(() => trailerClips(eps), [eps]);
 
   if (serie === undefined) return null;
   if (!serie) return <main className="p-10 text-center text-neutral-400">Deze serie bestaat niet.</main>;
@@ -30,6 +38,7 @@ export default function SeriesView() {
 
   return (
     <main className="pb-16">
+      {trailer && clips.length > 0 && <TrailerPlayer clips={clips} title={serie.title} onClose={() => setTrailer(false)} />}
       <section className="relative h-[45vh] min-h-[300px] overflow-hidden bg-neutral-900">
         {first?.video_url && (
           <video src={first.video_url} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover opacity-60" />
@@ -48,9 +57,18 @@ export default function SeriesView() {
             )}{" "}
             · {seasons.length} {seasons.length === 1 ? "seizoen" : "seizoenen"} · {eps.length} afleveringen
           </p>
-          {first && (
-            <Link href={`/v/${first.id}`} className="mt-4 w-fit rounded bg-white px-6 py-2 font-bold text-black">▶ Afspelen vanaf aflevering 1</Link>
-          )}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {first && (
+              <Link href={`/v/${first.id}`} className="rounded bg-white px-6 py-2 font-bold text-black">▶ Afspelen vanaf aflevering 1</Link>
+            )}
+            {clips.length > 0 && (
+              <>
+                <button onClick={() => setTrailer(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">🎬 Trailer</button>
+                <ShareSheet path={`/serie/${serie.id}?trailer=1`} title={serie.title} handle={serie.profiles?.handle} target={`serie:${serie.id}`}
+                  clips={clips} kicker="Trailer" fit="cover" label="Share trailer" />
+              </>
+            )}
+          </div>
         </div>
       </section>
 

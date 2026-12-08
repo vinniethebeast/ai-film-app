@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase/client";
+import { useUser } from "@/lib/supabase/useUser";
+
+// Groei-overzicht voor de beheerder: aanmeldingen, bronnen, bezoekers, shares.
+const ADMIN = "7422ca1f-696f-46e9-a5e7-2cefc8f4e686";
+
+type Ev = { created_at: string; type: string; anon_id: string | null; ref: string | null; by_handle: string | null; platform: string | null };
+type Prof = { created_at: string; ref: string | null; ref_by: string | null };
+
+const day = (d: string) => d.slice(0, 10);
+const tally = (xs: (string | null)[]) => {
+  const m = new Map<string, number>();
+  xs.forEach((x) => m.set(x || "direct", (m.get(x || "direct") ?? 0) + 1));
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+};
+
+export default function Groei() {
+  const { user, loading } = useUser();
+  const [ev, setEv] = useState<Ev[]>([]);
+  const [prof, setProf] = useState<Prof[]>([]);
+  const [views, setViews] = useState(0);
+  const [err, setErr] = useState("");
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    if (user?.id !== ADMIN) return;
+    const sb = getSupabase()!;
+    (async () => {
+      const t = Date.now();
+      setNow(t);
+      const since = new Date(t - 30 * 864e5).toISOString();
+      const [e, p, v] = await Promise.all([
+        sb.from("events").select("created_at,type,anon_id,ref,by_handle,platform").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+        sb.from("profiles").select("created_at,ref,ref_by").order("created_at", { ascending: false }).limit(10000),
+        sb.from("videos").select("views").eq("status", "klaar"),
+      ]);
+      if (e.error) setErr("Run supabase/11_groei.sql first.");
+      setEv((e.data ?? []) as Ev[]);
+      setProf((p.data ?? []) as Prof[]);
+      setViews((v.data ?? []).reduce((s, x) => s + (x.views as number), 0));
+    })();
+  }, [user]);
+
+  if (loading) return null;
+  if (user?.id !== ADMIN || !now) return <main className="p-10 text-center text-neutral-400">Not available.</main>;
+
+  const days = Array.from({ length: 14 }, (_, i) => day(new Date(now - (13 - i) * 864e5).toISOString()));
+  const visits = ev.filter((x) => x.type === "visit");
+  const visitorsPerDay = days.map((d) => new Set(visits.filter((x) => day(x.created_at) === d).map((x) => x.anon_id)).size);
+  const signupsPerDay = days.map((d) => prof.filter((x) => day(x.created_at) === d).length);
+  const max = Math.max(1, ...visitorsPerDay, ...signupsPerDay);
+  const week = now - 7 * 864e5;
+  const visitors7 = new Set(visits.filter((x) => +new Date(x.created_at) > week).map((x) => x.anon_id)).size;
+  const signups7 = prof.filter((x) => +new Date(x.created_at) > week).length;
+  const shares = ev.filter((x) => x.type === "share");
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8">
+      <h1 className="text-3xl font-black">Growth</h1>
+      {err && <p className="mt-3 rounded bg-amber-500/10 p-3 text-sm text-amber-200">{err}</p>}
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Tile label="Accounts" value={prof.length} />
+        <Tile label="New accounts (7d)" value={signups7} />
+        <Tile label="Visitors (7d)" value={visitors7} />
+        <Tile label="Shares (30d)" value={shares.length} />
+        <Tile label="Film views (all)" value={views} />
+      </div>
+
+      <section className="mt-8 rounded-lg bg-neutral-900 p-5">
+        <h2 className="font-bold">Last 14 days <span className="text-sm font-normal text-neutral-400">· <span className="text-sky-400">visitors</span> · <span className="text-rose-400">sign-ups</span></span></h2>
+        <div className="mt-4 flex h-40 items-end gap-1">
+          {days.map((d, i) => (
+            <div key={d} className="flex flex-1 items-end gap-0.5" title={`${d}: ${visitorsPerDay[i]} visitors, ${signupsPerDay[i]} sign-ups`}>
+              <div className="flex-1 rounded-t bg-sky-500" style={{ height: `${(visitorsPerDay[i] / max) * 100}%` }} />
+              <div className="flex-1 rounded-t bg-rose-500" style={{ height: `${(signupsPerDay[i] / max) * 100}%` }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-xs text-neutral-500"><span>{days[0]}</span><span>{days[13]}</span></div>
+      </section>
+
+      <div className="mt-6 grid gap-6 md:grid-cols-3">
+        <List title="Where visitors come from" rows={tally(visits.map((x) => x.ref))} />
+        <List title="Where accounts come from" rows={tally(prof.map((x) => x.ref))} />
+        <List title="Shares per platform" rows={tally(shares.map((x) => x.platform))} />
+        <List title="Makers bringing visitors" rows={tally(visits.filter((x) => x.by_handle).map((x) => "@" + x.by_handle))} />
+        <List title="Makers bringing accounts" rows={tally(prof.filter((x) => x.ref_by).map((x) => "@" + x.ref_by))} />
+      </div>
+    </main>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg bg-neutral-900 p-4">
+      <p className="text-xs text-neutral-400">{label}</p>
+      <p className="text-2xl font-black">{value.toLocaleString("en-US")}</p>
+    </div>
+  );
+}
+
+function List({ title, rows }: { title: string; rows: [string, number][] }) {
+  return (
+    <section className="rounded-lg bg-neutral-900 p-5">
+      <h2 className="font-bold">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-neutral-500">No data yet.</p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-sm">
+          {rows.slice(0, 10).map(([k, n]) => (
+            <li key={k} className="flex justify-between"><span className="truncate">{k}</span><b>{n}</b></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

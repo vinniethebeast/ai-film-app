@@ -1,0 +1,210 @@
+"use client";
+
+// Maakt in de browser een 9:16 video (720x1280) voor TikTok/Reels/Shorts:
+// clips achter elkaar, watermerk met profiellink en een eindkaart. Kost niets (geen AI).
+
+export type Clip = { url: string; start: number; dur: number };
+export type VerticalOpts = {
+  clips: Clip[];
+  title: string;
+  kicker?: string; // bv. "Trailer" of "Episode 2"
+  link: string; // bv. ai-film-app.vercel.app/@victor
+  fit: "cover" | "contain";
+  onProgress?: (p: number) => void;
+};
+
+const W = 720;
+const H = 1280;
+
+function pickMime() {
+  const opts = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+  return opts.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
+}
+
+function load(url: string) {
+  return new Promise<HTMLVideoElement>((resolve, reject) => {
+    const v = document.createElement("video");
+    v.crossOrigin = "anonymous";
+    v.playsInline = true;
+    v.preload = "auto";
+    v.src = url;
+    v.oncanplaythrough = () => resolve(v);
+    v.onerror = () => reject(new Error("Could not load a clip"));
+    v.load();
+  });
+}
+
+const seek = (v: HTMLVideoElement, t: number) =>
+  new Promise<void>((r) => {
+    if (Math.abs(v.currentTime - t) < 0.05) return r();
+    v.onseeked = () => r();
+    v.currentTime = t;
+  });
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
+  const words = text.split(" ");
+  let line = "";
+  const lines: string[] = [];
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (ctx.measureText(t).width > max && line) {
+      lines.push(line);
+      line = w;
+    } else line = t;
+  }
+  if (line) lines.push(line);
+  lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, x, y + i * lh));
+  return Math.min(lines.length, 3) * lh;
+}
+
+function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement | null, o: VerticalOpts, t: number) {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  if (v && v.videoWidth) {
+    const r = v.videoWidth / v.videoHeight;
+    if (o.fit === "cover") {
+      const z = 1 + 0.04 * Math.sin(t / 3); // lichte zoom
+      const h = H * z;
+      const w = h * r;
+      ctx.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
+    } else {
+      // vage achtergrond + hele beeld in het midden
+      ctx.save();
+      ctx.filter = "blur(28px) brightness(0.45)";
+      const bh = H;
+      const bw = bh * r;
+      ctx.drawImage(v, (W - bw) / 2, 0, bw, bh);
+      ctx.restore();
+      const w = W;
+      const h = w / r;
+      ctx.drawImage(v, 0, (H - h) / 2, w, h);
+    }
+  }
+  // tekst boven
+  ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(0,0,0,0.8)";
+  ctx.shadowBlur = 12;
+  if (o.kicker) {
+    ctx.fillStyle = "#fb7185";
+    ctx.font = "bold 28px system-ui, sans-serif";
+    ctx.fillText(o.kicker.toUpperCase(), W / 2, 150);
+  }
+  ctx.fillStyle = "#fff";
+  ctx.font = "900 52px system-ui, sans-serif";
+  wrap(ctx, o.title, W / 2, 210, W - 80, 60);
+  // watermerk onder
+  ctx.font = "900 34px system-ui, sans-serif";
+  ctx.fillStyle = "#fff";
+  ctx.fillText("DEEPREEL", W / 2, H - 150);
+  ctx.font = "600 26px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fillText(o.link, W / 2, H - 110);
+  ctx.shadowBlur = 0;
+}
+
+function drawEnd(ctx: CanvasRenderingContext2D, o: VerticalOpts) {
+  ctx.fillStyle = "#0a0a0a";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff";
+  ctx.font = "900 64px system-ui, sans-serif";
+  const h = wrap(ctx, o.title, W / 2, H / 2 - 120, W - 80, 72);
+  ctx.fillStyle = "#fb7185";
+  ctx.font = "bold 34px system-ui, sans-serif";
+  ctx.fillText("Watch the full series on", W / 2, H / 2 - 40 + h);
+  ctx.fillStyle = "#fff";
+  ctx.font = "900 56px system-ui, sans-serif";
+  ctx.fillText("DEEPREEL", W / 2, H / 2 + 40 + h);
+  ctx.font = "600 30px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fillText(o.link, W / 2, H / 2 + 100 + h);
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function renderVertical(o: VerticalOpts): Promise<{ blob: Blob; ext: string }> {
+  const mime = pickMime();
+  if (!mime) throw new Error("Your browser can't export video. Try Chrome or Safari.");
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+
+  const vids = await Promise.all(o.clips.map((c) => load(c.url)));
+  const ac = new AudioContext();
+  const dest = ac.createMediaStreamDestination();
+  const gains = vids.map((v) => {
+    const g = ac.createGain();
+    g.gain.value = 0;
+    ac.createMediaElementSource(v).connect(g).connect(dest);
+    return g;
+  });
+
+  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise<void>((r) => (rec.onstop = () => r()));
+
+  const total = o.clips.reduce((s, c) => s + c.dur, 0) + 3;
+  let elapsed = 0;
+  drawFrame(ctx, null, o, 0);
+  await seek(vids[0], o.clips[0].start);
+  rec.start(500);
+
+  for (let i = 0; i < vids.length; i++) {
+    const v = vids[i];
+    const c = o.clips[i];
+    await seek(v, c.start);
+    const g = gains[i].gain;
+    g.setValueAtTime(0, ac.currentTime);
+    g.linearRampToValueAtTime(1, ac.currentTime + 0.15);
+    await v.play();
+    const end = c.start + c.dur;
+    while (!v.ended && v.currentTime < end) {
+      drawFrame(ctx, v, o, elapsed + v.currentTime - c.start);
+      o.onProgress?.((elapsed + v.currentTime - c.start) / total);
+      if (end - v.currentTime < 0.2) g.linearRampToValueAtTime(0, ac.currentTime + 0.15);
+      await wait(1000 / 30);
+    }
+    v.pause();
+    g.cancelScheduledValues(ac.currentTime);
+    g.setValueAtTime(0, ac.currentTime);
+    elapsed += c.dur;
+  }
+  const t0 = performance.now();
+  while (performance.now() - t0 < 3000) {
+    drawEnd(ctx, o);
+    o.onProgress?.((elapsed + (performance.now() - t0) / 1000) / total);
+    await wait(1000 / 30);
+  }
+  rec.stop();
+  await done;
+  ac.close();
+  o.onProgress?.(1);
+  return { blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
+}
+
+// Trailer: korte shots uit elke aflevering, eindigend met de cliffhanger van de laatste.
+type Ep = { scenes?: { status: string; url?: string; seconds: number }[] | null; video_url: string | null };
+export function trailerClips(eps: Ep[], max = 8): Clip[] {
+  const shots: Clip[] = [];
+  eps.forEach((e) => {
+    const sc = (e.scenes ?? []).filter((s) => s.status === "klaar" && s.url);
+    const list = sc.length ? sc : e.video_url ? [{ url: e.video_url, seconds: 8, status: "klaar" }] : [];
+    list.forEach((s) => {
+      const d = Math.min(2.5, s.seconds);
+      shots.push({ url: s.url!, start: Math.max(0, s.seconds / 2 - d / 2), dur: d });
+    });
+  });
+  if (!shots.length) return [];
+  const last = shots[shots.length - 1];
+  const body = shots.slice(0, -1);
+  const step = Math.max(1, body.length / (max - 1));
+  const picked: Clip[] = [];
+  for (let i = 0; i < body.length && picked.length < max - 1; i += step) picked.push(body[Math.floor(i)]);
+  const lastScene = eps.flatMap((e) => e.scenes ?? []).filter((s) => s.status === "klaar" && s.url).pop();
+  const ls = lastScene?.seconds ?? 8;
+  picked.push({ url: last.url, start: Math.max(0, ls - 4), dur: Math.min(4, ls) });
+  return picked;
+}

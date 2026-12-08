@@ -5,13 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { studioApi, type Draft, type StudioScene } from "@/lib/studio-client";
-import { ANIMATE_PRICE_PER_SEC, MUSIC_PRICE, STILL_PRICE, STUDIO_DURATIONS } from "@/lib/models";
+import { ENGINES, engineOf, fitDuration, MUSIC_PRICE, STILL_PRICE, STYLES, styleOf, type Engine, type FilmStyle } from "@/lib/models";
 import CharacterManager from "@/components/CharacterManager";
 import ScenePlayer from "@/components/ScenePlayer";
 import type { Character } from "@/lib/community";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
-const newScene = (): StudioScene => ({ id: Math.random().toString(36).slice(2, 10), image_prompt: "", prompt: "", seconds: 5, stills: [], status: "leeg" });
+const newScene = (): StudioScene => ({ id: Math.random().toString(36).slice(2, 10), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" });
 
 export default function StudioEditor() {
   const { id } = useParams<{ id: string }>();
@@ -34,10 +34,10 @@ export default function StudioEditor() {
       return {
         ...r.data!,
         title: prev.title,
-        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look },
+        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style },
         scenes: prev.scenes.map((s) => {
           const srv = byId.get(s.id);
-          return srv ? { ...srv, image_prompt: s.image_prompt, prompt: s.prompt, seconds: s.seconds } : s;
+          return srv ? { ...srv, image_prompt: s.image_prompt, prompt: s.prompt, seconds: s.seconds, engine: s.engine } : s;
         }),
       };
     });
@@ -112,6 +112,19 @@ export default function StudioEditor() {
 
       {error && <p className="mt-4 rounded bg-rose-600/20 p-3 text-sm text-rose-200">{error}</p>}
 
+      <div className="mt-6">
+        <p className="text-sm font-semibold text-neutral-300">Style</p>
+        <div className="mt-2 flex flex-wrap gap-2 text-sm">
+          {(Object.keys(STYLES) as FilmStyle[]).map((k) => (
+            <button key={k}
+              onClick={() => update({ ...d, studio: { ...d.studio, style: k, look: k === "realistic" || k === "noir" ? "film" : "schoon" }, scenes: d.scenes.map((s) => ({ ...s, engine: STYLES[k].engine, seconds: fitDuration(STYLES[k].engine, s.seconds) })) })}
+              className={`rounded-full px-3 py-1 ${styleOf(d.studio.style) === k ? "bg-white font-bold text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>
+              {STYLES[k].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {d.series_id && (
         <div className="mt-6">
           <CharacterManager seriesId={d.series_id} editable onChange={setCast} />
@@ -176,15 +189,18 @@ export default function StudioEditor() {
                   placeholder={`Eén actie. Bijv: She slowly stands up and turns toward the door. ${cast[0]?.name ?? "Mara"} whispers: "Someone's here." Sound: distant footsteps, humming lights.`}
                 />
                 <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <select value={engineOf(sc.engine)} onChange={(e) => { const en = e.target.value as Engine; setScene(sc.id, { engine: en, seconds: fitDuration(en, sc.seconds) }); }} className="rounded bg-neutral-800 px-2 py-1.5 text-sm">
+                    {(Object.keys(ENGINES) as Engine[]).map((k) => <option key={k} value={k}>{ENGINES[k].label}</option>)}
+                  </select>
                   <select value={sc.seconds} onChange={(e) => setScene(sc.id, { seconds: Number(e.target.value) })} className="rounded bg-neutral-800 px-2 py-1.5 text-sm">
-                    {STUDIO_DURATIONS.map((s) => <option key={s} value={s}>{s} sec</option>)}
+                    {ENGINES[engineOf(sc.engine)].durations.map((s) => <option key={s} value={s}>{s} sec</option>)}
                   </select>
                   <button
                     disabled={busy !== null || !sc.still || sc.prompt.trim().length < 5 || sc.status === "bezig"}
-                    onClick={() => run(`anim-${sc.id}`, () => studioApi(`/${id}/animate`, "POST", { scene_id: sc.id, still: sc.still, prompt: sc.prompt, seconds: sc.seconds }))}
+                    onClick={() => run(`anim-${sc.id}`, () => studioApi(`/${id}/animate`, "POST", { scene_id: sc.id, still: sc.still, prompt: sc.prompt, seconds: sc.seconds, engine: engineOf(sc.engine) }))}
                     className="rounded bg-rose-600 px-4 py-1.5 text-sm font-bold disabled:opacity-40"
                   >
-                    {sc.status === "klaar" ? "Opnieuw animeren" : "Animeer"} ({usd(sc.seconds * ANIMATE_PRICE_PER_SEC)})
+                    {sc.status === "klaar" ? "Opnieuw animeren" : "Animeer"} ({usd(sc.seconds * ENGINES[engineOf(sc.engine)].perSec)})
                   </button>
                 </div>
                 {!sc.still && <p className="mt-1 text-xs text-neutral-500">Maak en kies eerst een beeld.</p>}

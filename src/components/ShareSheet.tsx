@@ -1,0 +1,143 @@
+"use client";
+
+import { useState } from "react";
+import { shareUrl, track } from "@/lib/track";
+import { renderVertical, type Clip } from "@/lib/vertical";
+
+type Props = {
+  path: string; // bv. /v/123 of /serie/abc?trailer=1
+  title: string;
+  handle?: string | null; // maker, voor de profiellink
+  target: string; // id voor de statistieken
+  clips: Clip[]; // voor de 9:16 video
+  kicker?: string;
+  fit?: "cover" | "contain";
+  label?: string;
+};
+
+const links: { id: string; name: string; href: (u: string, t: string) => string }[] = [
+  { id: "whatsapp", name: "WhatsApp", href: (u, t) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}` },
+  { id: "facebook", name: "Facebook", href: (u) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}` },
+  { id: "x", name: "X", href: (u, t) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(u)}` },
+];
+
+const uploads: { id: string; name: string; url: string }[] = [
+  { id: "tiktok", name: "TikTok", url: "https://www.tiktok.com/upload" },
+  { id: "instagram", name: "Instagram Reels", url: "https://www.instagram.com/" },
+  { id: "youtube", name: "YouTube Shorts", url: "https://www.youtube.com/upload" },
+];
+
+export default function ShareSheet(p: Props) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState("");
+  const profile = p.handle ? `${typeof location !== "undefined" ? location.host : ""}/@${p.handle}` : "";
+
+  const text = `${p.title} on Deepreel`;
+  const caption = (platform: string) => `${p.title}. Watch it on Deepreel: ${shareUrl(p.path, platform, p.handle)}`;
+
+  const copy = async (platform = "link") => {
+    await navigator.clipboard.writeText(platform === "link" ? shareUrl(p.path, "link", p.handle) : caption(platform));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    track("share", { platform, target: p.target, by: p.handle });
+  };
+
+  const make = async () => {
+    setErr("");
+    setProgress(0);
+    try {
+      const { blob, ext } = await renderVertical({
+        clips: p.clips,
+        title: p.title,
+        kicker: p.kicker,
+        link: profile || location.host,
+        fit: p.fit ?? "contain",
+        onProgress: setProgress,
+      });
+      const name = `${p.title.replace(/[^\w-]+/g, "-").slice(0, 40) || "deepreel"}.${ext}`;
+      setFile(new File([blob], name, { type: blob.type }));
+      track("export", { target: p.target, by: p.handle });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Export failed.");
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  const download = () => {
+    if (!file) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    track("download", { target: p.target, by: p.handle });
+  };
+
+  const nativeShare = async () => {
+    if (!file) return;
+    try {
+      await navigator.share({ files: [file], text: caption("native") });
+      track("share", { platform: "native", target: p.target, by: p.handle });
+    } catch {}
+  };
+  const canShareFile = typeof navigator !== "undefined" && file && navigator.canShare?.({ files: [file] });
+
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">
+        ↗ {p.label ?? "Share"}
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 md:items-center" onClick={() => setOpen(false)}>
+          <div className="w-full max-w-md rounded-xl bg-neutral-900 p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">Share “{p.title}”</h3>
+              <button onClick={() => setOpen(false)} className="text-neutral-400">✕</button>
+            </div>
+
+            <p className="mt-4 text-xs font-semibold uppercase text-neutral-500">Link</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {links.map((l) => (
+                <a key={l.id} href={l.href(shareUrl(p.path, l.id, p.handle), text)} target="_blank" rel="noopener noreferrer"
+                  onClick={() => track("share", { platform: l.id, target: p.target, by: p.handle })}
+                  className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700">{l.name}</a>
+              ))}
+              <button onClick={() => copy()} className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700">
+                {copied ? "Copied ✓" : "Copy link"}
+              </button>
+            </div>
+
+            <p className="mt-5 text-xs font-semibold uppercase text-neutral-500">TikTok · Reels · Shorts (9:16 video)</p>
+            {!file ? (
+              <button onClick={make} disabled={progress !== null || !p.clips.length}
+                className="mt-2 w-full rounded bg-rose-600 py-2 text-sm font-bold disabled:opacity-50">
+                {progress !== null ? `Making video… ${Math.round(progress * 100)}%` : "Make 9:16 video (free)"}
+              </button>
+            ) : (
+              <div className="mt-2 space-y-2">
+                {canShareFile && (
+                  <button onClick={nativeShare} className="w-full rounded bg-rose-600 py-2 text-sm font-bold">Share video to app…</button>
+                )}
+                <button onClick={download} className="w-full rounded bg-white py-2 text-sm font-bold text-black">Download video</button>
+                <div className="flex flex-wrap gap-2">
+                  {uploads.map((u) => (
+                    <a key={u.id} href={u.url} target="_blank" rel="noopener noreferrer"
+                      onClick={() => copy(u.id)}
+                      className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700">Open {u.name}</a>
+                  ))}
+                </div>
+                <p className="text-xs text-neutral-500">The caption with your link is copied when you open an app. Paste it in your post.</p>
+              </div>
+            )}
+            {progress !== null && <p className="mt-1 text-xs text-neutral-500">Keep this tab open while the video is made.</p>}
+            {err && <p className="mt-2 text-sm text-rose-400">{err}</p>}
+            {profile && <p className="mt-4 text-xs text-neutral-500">Your video shows your profile link: {profile}</p>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import { Suspense } from "react";
 import Header from "@/components/Header";
+import Tracker from "@/components/Tracker";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -16,6 +18,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-neutral-950 text-white">
         <Header />
         {children}
+        <Suspense>
+          <Tracker />
+        </Suspense>
       </body>
     </html>
   );

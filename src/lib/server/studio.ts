@@ -9,6 +9,7 @@ export type StudioScene = {
   image_prompt: string; // wat staat er op het beeld
   prompt: string; // wat beweegt er / wie zegt wat
   seconds: number;
+  engine?: "veo" | "kling";
   stills: string[];
   still?: string;
   status: "leeg" | "bezig" | "klaar" | "mislukt";
@@ -17,7 +18,7 @@ export type StudioScene = {
   url?: string;
 };
 
-export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon" };
+export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string };
 
 export type Draft = {
   id: string;

@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   const { data, error } = await db.from("videos").insert({
     user_id: user.id, title, theme, description: String(body.description ?? "").slice(0, 500),
     prompt: "Studio", model: "Studio (Nano Banana + Kling 3 Pro)", quality: "studio", status: "concept",
-    scenes: [{ id: sceneId(), image_prompt: "", prompt: "", seconds: 5, stills: [], status: "leeg" }],
+    scenes: [{ id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" }],
     studio: { look: "film" }, ...seriesFields,
   }).select("id").single();
   if (error) return NextResponse.json({ error: `Opslaan mislukt (${error.message}).` }, { status: 500 });

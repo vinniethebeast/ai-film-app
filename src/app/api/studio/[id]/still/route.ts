@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, keep, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
 import { castIn } from "@/lib/server/cast";
-import { STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE } from "@/lib/models";
+import { STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Stap 1: twee stills voor een scène, met de portretten van je personages als referentie.
 export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/still">) {
@@ -22,19 +22,24 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const cost = n * STILL_PRICE;
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Je dagbudget is op." }, { status: 429 });
 
+  const style = styleOf(d.studio.style);
   const { onScreen } = castIn(imagePrompt, await seriesCast(d.series_id));
   const refs = onScreen.filter((c) => c.image_url).slice(0, 4);
   const who = refs.map((c, k) => `image ${k + 1} is ${c.name}`).join(", ");
   const prompt = [
-    refs.length ? `Use the exact same people from the reference images (${who}), same face, hair and clothing.` : "",
+    refs.length
+      ? style === "realistic" || style === "noir"
+        ? `Use the exact same people from the reference images (${who}), same face, hair and clothing.`
+        : `The characters are the people from the reference images (${who}): keep their recognisable features, hair and clothing, but draw them fully in the art style below.`
+      : "",
     imagePrompt,
-    "Cinematic film still, 16:9, photorealistic, natural skin texture, realistic lighting, shot on 35mm film, shallow depth of field, no text, no watermark.",
+    STYLES[style].still,
   ].filter(Boolean).join(" ");
 
   try {
     const res = refs.length
-      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: refs.map((c) => c.image_url!), num_images: n, aspect_ratio: "16:9", output_format: "jpeg" } as never })
-      : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio: "16:9", output_format: "jpeg" } as never });
+      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: refs.map((c) => c.image_url!), num_images: n, aspect_ratio: "16:9", resolution: "2K", output_format: "jpeg" } as never })
+      : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio: "16:9", resolution: "2K", output_format: "jpeg" } as never });
     const imgs = ((res.data as { images?: { url: string }[] }).images ?? []).map((x) => x.url);
     if (!imgs.length) throw new Error("geen beelden");
     const kept = await Promise.all(imgs.map((u, k) => keep(u, `${d.user_id}/${id}/${d.scenes[i].id}-${Date.now()}-${k}.jpg`, "image/jpeg")));

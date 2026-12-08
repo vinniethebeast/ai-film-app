@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
 import { myVideos, seriesOfUser, createSeries, type CommunityVideo, type Series } from "@/lib/community";
 import SeriesAssign from "@/components/SeriesAssign";
+import ProfileLink from "@/components/ProfileLink";
 import { creatorStats, type VideoStats } from "@/lib/stats";
 import { deepreelScore, levelFor, levels, milestones, type CreatorStats } from "@/lib/levels";
 import { formatScore } from "@/lib/data";
@@ -71,6 +72,12 @@ export default function Dashboard() {
         <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
           Kies eerst een gebruikersnaam in <Link href="/profiel" className="underline">je profiel</Link>, dan kunnen kijkers je volgen.
         </p>
+      )}
+
+      {handle && (
+        <div className="mt-4">
+          <ProfileLink handle={handle} stats />
+        </div>
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
