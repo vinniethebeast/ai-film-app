@@ -35,7 +35,7 @@ export default function TrailerPlayer({ clips, title, onClose }: { clips: Clip[]
         ) : (
           <div className="flex h-full flex-col items-center justify-center p-6 text-center">
             <p className="text-3xl font-black">{title}</p>
-            <p className="mt-3 text-rose-400">Watch the full series on Deepreel</p>
+            <p className="mt-3 text-rose-400">Watch the full series on Seedreel</p>
             <button onClick={() => setI(0)} className="mt-6 rounded bg-white px-5 py-2 font-bold text-black">↻ Replay</button>
           </div>
         )}

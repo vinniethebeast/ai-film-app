@@ -9,7 +9,7 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Deepreel – AI films by creators, for viewers",
+  title: "Seedreel – AI films by creators, for viewers",
   description: "Watch, rate and support AI films from new creators.",
 };
 
