@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { studioApi } from "@/lib/studio-client";
-import { DIRECTOR_PRICE } from "@/lib/models";
+import { ENGINES, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
+import { clock, directorPrice, EPISODE_MIN_SECONDS } from "@/lib/episodes";
+
+export type Kind = "film" | "teaser" | "episode";
+const LENGTHS: Record<Kind, number[]> = { film: [2, 3, 4, 5, 6, 7, 8, 10, 12], teaser: [6, 8, 10, 12], episode: [30, 34, 38, 40] };
+const DEFAULT: Record<Kind, number> = { film: 5, teaser: 8, episode: 40 };
 
 type Q = { q: string; options: string[] };
 export type Plan = {
@@ -18,7 +23,7 @@ const usd = (n: number) => `$${n.toFixed(2)}`;
 
 // Regie-assistent: idee → vragen → plan (personages + scènes) dat de maker kan aanpassen voor er iets betaald wordt.
 export default function DirectorPanel({
-  draftId, style, seriesId, castNames, onApply, onCast, startOpen,
+  draftId, style, seriesId, castNames, onApply, onCast, startOpen, episodic,
 }: {
   draftId: string;
   style?: string;
@@ -27,12 +32,17 @@ export default function DirectorPanel({
   onApply: (p: Plan) => void;
   onCast: () => void;
   startOpen: boolean;
+  episodic?: boolean; // deel van een serie: kies teaser of volle aflevering
 }) {
   const [open, setOpen] = useState(startOpen);
   const [idea, setIdea] = useState("");
   const [qs, setQs] = useState<Q[] | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
-  const [scenes, setScenes] = useState(5);
+  const [kind, setKind] = useState<Kind>(episodic ? "teaser" : "film");
+  const [scenes, setScenes] = useState(DEFAULT[episodic ? "teaser" : "film"]);
+  const engine = STYLES[styleOf(style)].engine;
+  const per = Math.max(...ENGINES[engine].durations.filter((d) => d <= 8));
+  const estimate = (n: number) => n * per * ENGINES[engine].perSec + n * 2 * STILL_PRICE;
   const [plan, setPlan] = useState<Plan | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -42,7 +52,7 @@ export default function DirectorPanel({
 
   async function questions() {
     setBusy("q"); setErr("");
-    const r = await studioApi<{ questions: Q[] }>(`/${draftId}/director`, "POST", { step: "questions", idea, style });
+    const r = await studioApi<{ questions: Q[] }>(`/${draftId}/director`, "POST", { step: "questions", idea, style, kind });
     setBusy(null);
     if (r.error) return setErr(r.error);
     setQs(r.data!.questions);
@@ -52,7 +62,7 @@ export default function DirectorPanel({
   async function write() {
     setBusy("p"); setErr("");
     const r = await studioApi<{ plan: Plan }>(`/${draftId}/director`, "POST", {
-      step: "plan", idea, style, scenes,
+      step: "plan", idea, style, scenes, kind,
       answers: (qs ?? []).map((q, i) => ({ q: q.q, a: answers[i] })),
     });
     setBusy(null);
@@ -91,13 +101,23 @@ export default function DirectorPanel({
         <button onClick={() => setOpen(false)} className="text-sm text-neutral-400">Hide</button>
       </div>
 
-      <p className="mt-3 text-sm text-neutral-300">1. What film do you want to make? Write it like you’d tell a friend.</p>
+      {episodic && (
+        <div className="mt-3 flex flex-wrap gap-2 text-sm">
+          {(["teaser", "episode"] as const).map((k) => (
+            <button key={k} onClick={() => { setKind(k); setScenes(DEFAULT[k]); }}
+              className={`rounded-full px-3 py-1 ${kind === k ? "bg-white font-bold text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>
+              {k === "teaser" ? "Teaser (~1 min) · viewers vote" : `Full episode (${clock(EPISODE_MIN_SECONDS)}+)`}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-sm text-neutral-300">1. What {kind === "film" ? "film" : kind} do you want to make? Write it like you’d tell a friend.</p>
       <textarea className={`${input} mt-2`} rows={3} maxLength={2000} value={idea} onChange={(e) => setIdea(e.target.value)}
         placeholder="E.g. an astronaut wakes up on an abandoned space station and realises someone else is on board" />
       {!qs && (
         <button onClick={questions} disabled={busy !== null || idea.trim().length < 10}
           className="mt-2 rounded bg-rose-600 px-4 py-2 text-sm font-bold disabled:opacity-40">
-          {busy === "q" ? "Thinking…" : `Continue (${usd(DIRECTOR_PRICE / 2)})`}
+          {busy === "q" ? "Thinking…" : `Continue (${usd(directorPrice(5) / 2)})`}
         </button>
       )}
 
@@ -118,14 +138,15 @@ export default function DirectorPanel({
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-sm text-neutral-300">Number of scenes
+            <label className="text-sm text-neutral-300">Length
               <select value={scenes} onChange={(e) => setScenes(Number(e.target.value))} className="ml-2 rounded bg-neutral-800 px-2 py-1">
-                {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+                {LENGTHS[kind].map((n) => <option key={n} value={n}>{n} scenes · ~{clock(n * per)}</option>)}
               </select>
             </label>
             <button onClick={write} disabled={busy !== null} className="rounded bg-rose-600 px-4 py-2 text-sm font-bold disabled:opacity-40">
-              {busy === "p" ? "Writing your film… (±30 sec)" : `${plan ? "Rewrite" : "Write my film"} (${usd(DIRECTOR_PRICE)})`}
+              {busy === "p" ? `Writing… (${scenes > 12 ? "2-4 min" : "±30 sec"})` : `${plan ? "Rewrite" : `Write my ${kind}`} (${usd(directorPrice(scenes))})`}
             </button>
+            <span className="text-xs text-neutral-500">Making it later costs about {usd(estimate(scenes))} (images + {ENGINES[engine].label.split(" ·")[0]}).</span>
           </div>
         </div>
       )}

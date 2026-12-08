@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
 import { castIn, STYLE, voiceLine } from "@/lib/server/cast";
 import { ENGINES, engineOf, fitDuration, STYLES, styleOf } from "@/lib/models";
 
@@ -10,6 +10,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
   const r = await loadDraft(req, id);
   if ("error" in r) return r.error;
   const d = r.draft;
+  const locked = editLock(d);
+  if (locked) return locked;
   const body = await req.json().catch(() => ({}));
   const i = d.scenes.findIndex((s) => s.id === body.scene_id);
   if (i < 0) return NextResponse.json({ error: "Scene not found." }, { status: 404 });
@@ -36,9 +38,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
         ? { image_url: still, prompt: full, duration: `${seconds}s`, resolution: "1080p", generate_audio: true, aspect_ratio: "16:9", negative_prompt: NEGATIVE }
         : { start_image_url: still, prompt: full, duration: String(seconds), generate_audio: true, aspect_ratio: "16:9", negative_prompt: NEGATIVE };
     const job = await fal().queue.submit(E.endpoint, { input: input as never });
-    d.scenes[i] = { ...sc, prompt, seconds, engine, still, status: "bezig", request_id: job.request_id, endpoint: E.endpoint, url: undefined };
-    await saveDraft(id, { scenes: d.scenes, cost_usd: Number((d.cost_usd + cost).toFixed(2)) });
-    return NextResponse.json({ scene: d.scenes[i] });
+    const row = await patchDraft(id, (row) => ({
+      scenes: row.scenes.map((s) => (s.id === sc.id ? { ...s, prompt, seconds, engine, still, status: "bezig" as const, request_id: job.request_id, endpoint: E.endpoint, url: undefined } : s)),
+      ...withCost(row, cost),
+    }));
+    return NextResponse.json({ scene: row?.scenes.find((s) => s.id === sc.id) });
   } catch (e) {
     console.error("animate", e);
     return NextResponse.json({ error: "Animation couldn't start. Try again later." }, { status: 502 });

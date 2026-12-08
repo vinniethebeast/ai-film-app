@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { canCreate } from "@/lib/creators";
 import { admin, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
-import { sceneId } from "@/lib/server/studio";
+import { normScene, sceneId } from "@/lib/server/studio";
 import { themes } from "@/lib/data";
 
 // Nieuw studio-project (concept). Kost niets.
@@ -32,14 +32,28 @@ export async function POST(req: Request) {
     const season = Math.min(99, Math.max(1, Number(body.season) || 1));
     const { data: last } = await db.from("videos").select("episode").eq("series_id", serie.id).eq("season", season)
       .order("episode", { ascending: false }).limit(1).maybeSingle();
-    seriesFields = { series_id: serie.id, season, episode: (last?.episode ?? 0) + 1 };
+    // Een aflevering maken van een teaser: hetzelfde afleveringsnummer.
+    const wanted = Math.floor(Number(body.episode));
+    seriesFields = { series_id: serie.id, season, episode: wanted >= 1 && wanted <= 999 ? wanted : (last?.episode ?? 0) + 1 };
+  }
+
+  // Beginnen vanaf een bestaande film (bv. de teaser): klare scènes, stijl en muziek gaan mee. Kost niets.
+  let start: Record<string, unknown> = {};
+  if (body.from_video_id) {
+    const { data: src } = await db.from("videos").select("*").eq("id", body.from_video_id).eq("user_id", user.id).maybeSingle();
+    if (src) {
+      const scenes = ((src.scenes ?? []) as Record<string, unknown>[]).map(normScene)
+        .filter((s) => s.status === "klaar" && s.url).map((s) => ({ ...s, id: sceneId(), request_id: undefined, endpoint: undefined }));
+      const st = (src.studio ?? {}) as Record<string, unknown>;
+      if (scenes.length) start = { scenes, studio: { look: st.look ?? "film", style: st.style, music_prompt: st.music_prompt }, description: src.description };
+    }
   }
 
   const { data, error } = await db.from("videos").insert({
     user_id: user.id, title, theme, description: String(body.description ?? "").slice(0, 500),
     prompt: "Studio", model: "Studio (Nano Banana Pro + Veo 3.1 / Kling 3 Pro)", quality: "studio", status: "concept",
     scenes: [{ id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" }],
-    studio: { look: "film" }, ...seriesFields,
+    studio: { look: "film" }, ...seriesFields, ...start,
   }).select("id").single();
   if (error) return NextResponse.json({ error: `Saving failed (${error.message}).` }, { status: 500 });
   return NextResponse.json({ id: data.id });

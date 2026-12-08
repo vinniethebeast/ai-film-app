@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
 import { myVideos, seriesOfUser, createSeries, type CommunityVideo, type Series } from "@/lib/community";
 import SeriesAssign from "@/components/SeriesAssign";
+import { canCreate } from "@/lib/creators";
 import ProfileLink from "@/components/ProfileLink";
 import { creatorStats, type VideoStats } from "@/lib/stats";
 import { deepreelScore, levelFor, levels, milestones, type CreatorStats } from "@/lib/levels";
@@ -158,7 +159,10 @@ export default function Dashboard() {
               <tbody>
                 {films.map((v) => (
                   <tr key={v.id} className="border-t border-neutral-800">
-                    <td className="py-2"><Link href={`/v/${v.id}`} className="hover:underline">{v.title}</Link></td>
+                    <td className="py-2">
+                      <Link href={`/v/${v.id}`} className="hover:underline">{v.title}</Link>
+                      {canCreate(v.user_id) && <Link href={`/studio/${v.id}`} className="ml-2 text-xs text-neutral-400 underline hover:text-white">Edit</Link>}
+                    </td>
                     <td>{new Date(v.created_at).toLocaleDateString("en-US")}</td>
                     <td className="text-right">{nl(v.views)}</td>
                     <td className="text-right">{nl(per[v.id]?.likes ?? 0)}</td>

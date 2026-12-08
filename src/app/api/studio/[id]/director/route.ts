@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
-import { DIRECTOR_MODELS, DIRECTOR_PRICE, ENGINES, STYLES, styleOf } from "@/lib/models";
+import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
+import { DIRECTOR_MODELS, ENGINES, STYLES, styleOf } from "@/lib/models";
+import { directorPrice, EPISODE_MIN_SECONDS } from "@/lib/episodes";
 
-export const maxDuration = 120;
+// Een hele aflevering (±40 scènes) schrijven duurt een paar minuten.
+export const maxDuration = 300;
 
 // Regie-assistent: stelt eerst vragen, schrijft daarna personages + scène-voor-scène prompts.
 // Draait via fal.ai (OpenRouter → Claude), dus geen extra sleutel nodig.
@@ -30,12 +32,12 @@ function json(text: string) {
   return JSON.parse(text.slice(a, b + 1));
 }
 
-async function ask(system: string, prompt: string) {
+async function ask(system: string, prompt: string, maxTokens = 6000) {
   let last: unknown;
   for (const model of DIRECTOR_MODELS) {
     try {
       const r = await fal().subscribe("openrouter/router", {
-        input: { model, system_prompt: system, prompt, temperature: 0.8, max_tokens: 6000 } as never,
+        input: { model, system_prompt: system, prompt, temperature: 0.8, max_tokens: maxTokens } as never,
       });
       const out = (r.data as { output?: string; error?: string }).output;
       if (out) return json(out);
@@ -52,10 +54,21 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
   const r = await loadDraft(req, id);
   if ("error" in r) return r.error;
   const d = r.draft;
+  const locked = editLock(d);
+  if (locked) return locked;
   const body = await req.json().catch(() => ({}));
   const idea = String(body.idea ?? "").trim().slice(0, 2000);
   if (idea.length < 10) return NextResponse.json({ error: "Describe your idea in a few sentences." }, { status: 400 });
-  if ((await budgetLeft(d.user_id)) < DIRECTOR_PRICE) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
+  const scenesN = Math.min(40, Math.max(2, Number(body.scenes) || 5));
+  const price = body.step === "questions" ? directorPrice(5) / 2 : directorPrice(scenesN);
+  if ((await budgetLeft(d.user_id)) < price) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
+  const kind = body.kind === "episode" || body.kind === "teaser" ? body.kind : "film";
+  const kindText =
+    kind === "episode"
+      ? ` This is a FULL EPISODE: the scene lengths must add up to at least ${EPISODE_MIN_SECONDS} seconds (${Math.round(EPISODE_MIN_SECONDS / 60)} minutes). Structure it in three acts with several story beats and a small B-story, vary locations and shot sizes (wide establishing shots, medium shots, close-ups, reaction shots), let dialogue scenes play out over several shots, and end on a cliffhanger that makes viewers want the next episode.`
+      : kind === "teaser"
+        ? " This is a TEASER of about one minute for an upcoming episode. Viewers vote on whether the full episode gets made, so sell it: the premise, the main conflict and the most striking images, fast cuts, never reveal the ending, end on a strong hook."
+        : "";
 
   const style = styleOf(body.style ?? d.studio.style);
   const engine = STYLES[style].engine;
@@ -67,19 +80,19 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
   const challengeText = ch
     ? ` This film is an entry for the Seedreel Episode Challenge: episode ${ch.episode} of the series "${ch.series_title}"${ch.series_description ? ` (${ch.series_description})` : ""}. The episode brief everyone must follow: """${ch.brief}""". Stay true to the series, its characters and the brief, but make it surprising.`
     : "";
-  const ctxText = `Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is an episode of a series." : ""}${challengeText}`;
+  const ctxText = `Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is part of a series." : ""}${challengeText}${kindText}`;
 
   try {
     if (body.step === "questions") {
       const out = await ask(
         RULES,
-        `${ctxText}\n\nThe user's idea:\n"""${idea}"""\n\nBefore writing, ask 3 to 5 short questions that would most improve the film (e.g. genre and tone, who the main character is and what they want, the setting, how it should end, length). Skip anything the idea already answers. For each question give 2-4 short example answers the user can tap.\nReturn ONLY JSON: {"questions":[{"q":"...","options":["...","..."]}]}`,
+        `${ctxText}\n\nThe user's idea:\n"""${idea}"""\n\nBefore writing, ask 3 to 5 short questions that would most improve the film (e.g. genre and tone, who the main character is and what they want, the setting, how it should end, length). Skip anything the idea already answers${kind !== "film" ? " and don't ask about length (already chosen)" : ""}. For each question give 2-4 short example answers the user can tap.\nReturn ONLY JSON: {"questions":[{"q":"...","options":["...","..."]}]}`,
       );
       const questions = (out.questions ?? []).slice(0, 5).map((x: { q: unknown; options?: unknown[] }) => ({
         q: String(x.q).slice(0, 200),
         options: (x.options ?? []).slice(0, 4).map((o) => String(o).slice(0, 80)),
       }));
-      await saveDraft(id, { cost_usd: Number((d.cost_usd + DIRECTOR_PRICE / 2).toFixed(2)) });
+      await patchDraft(id, (row) => withCost(row, price));
       return NextResponse.json({ questions });
     }
 
@@ -87,10 +100,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
       .slice(0, 6)
       .map((a: { q?: unknown; a?: unknown }) => `Q: ${String(a.q ?? "").slice(0, 200)}\nA: ${String(a.a ?? "").slice(0, 300)}`)
       .join("\n");
-    const scenesN = Math.min(8, Math.max(2, Number(body.scenes) || 5));
     const out = await ask(
       RULES,
       `${ctxText}\n\nThe user's idea:\n"""${idea}"""\n\nTheir answers:\n${answers || "(none)"}\n\nWrite the film in exactly ${scenesN} scenes. Allowed clip lengths in seconds: ${ENGINES[engine].durations.join(", ")}.\nReturn ONLY JSON:\n{"title":"...","logline":"one sentence in the user's language","characters":[{"name":"...","look":"...","voice":"..."}],"scenes":[{"image_prompt":"...","prompt":"...","seconds":6}],"music_prompt":"instrumental score description for the whole film"}`,
+      Math.min(16000, 1500 + scenesN * 300),
     );
     const durations = ENGINES[engine].durations;
     const plan = {
@@ -101,14 +114,14 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
         look: String(c.look ?? "").slice(0, 600),
         voice: String(c.voice ?? "").slice(0, 300),
       })),
-      scenes: (out.scenes ?? []).slice(0, 8).map((s: Record<string, unknown>) => ({
+      scenes: (out.scenes ?? []).slice(0, scenesN).map((s: Record<string, unknown>) => ({
         image_prompt: String(s.image_prompt ?? "").slice(0, 1500),
         prompt: String(s.prompt ?? "").slice(0, 1500),
         seconds: durations.includes(Number(s.seconds)) ? Number(s.seconds) : durations[Math.floor(durations.length / 2)],
       })),
       music_prompt: String(out.music_prompt ?? "").slice(0, 500),
     };
-    await saveDraft(id, { cost_usd: Number((d.cost_usd + DIRECTOR_PRICE).toFixed(2)) });
+    await patchDraft(id, (row) => withCost(row, price));
     return NextResponse.json({ plan });
   } catch (e) {
     console.error("director", e);

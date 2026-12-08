@@ -6,6 +6,7 @@ import { MODELS, MAX_SCENES, KLING_REFERENCE, costUsd, euro, falInput, type Qual
 
 type SceneIn = { prompt?: unknown; seconds?: unknown };
 import { castIn, nameRe, outsideQuotes, STYLE, voiceLine, type Character } from "@/lib/server/cast";
+import { spentToday } from "@/lib/server/studio";
 
 // Voegt vaste personages toe aan een scène.
 // - Alleen wie echt in beeld is (naam buiten de dialoog, niet "voice only") krijgt een referentiebeeld.
@@ -72,9 +73,7 @@ export async function POST(req: Request) {
   const cost = costUsd(quality, scenes.map((s) => s.seconds));
   const db = admin();
 
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { data: recent } = await db.from("videos").select("cost_usd").eq("user_id", user.id).neq("status", "mislukt").gte("created_at", since);
-  const spent = (recent ?? []).reduce((t, r) => t + Number(r.cost_usd || 0), 0);
+  const spent = await spentToday(user.id);
   if (spent + cost > DAILY_BUDGET_USD)
     return NextResponse.json({
       error: `Daily limit reached: you can spend ${euro(DAILY_BUDGET_USD)} per 24 hours (${euro(Math.max(0, DAILY_BUDGET_USD - spent))} left). Choose fewer or shorter scenes.`,

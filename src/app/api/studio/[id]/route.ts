@@ -1,73 +1,98 @@
 import { NextResponse } from "next/server";
-import { fal } from "@/lib/server/admin";
-import { keep, loadDraft, saveDraft, sceneId, type StudioScene } from "@/lib/server/studio";
+import { fal, DAILY_BUDGET_USD } from "@/lib/server/admin";
+import { budgetLeft, editLock, keep, loadDraft, patchDraft, sceneId, syncPublished, type StudioScene } from "@/lib/server/studio";
 import { engineOf, fitDuration, styleOf } from "@/lib/models";
+import { MAX_STUDIO_SCENES } from "@/lib/episodes";
 
 export const maxDuration = 60;
 
-// Ophalen + lopende animaties bijwerken (max. 1 upload per keer).
+// Ophalen + lopende animaties bijwerken (max. 3 uploads per keer).
 export async function GET(req: Request, ctx: RouteContext<"/api/studio/[id]">) {
   const { id } = await ctx.params;
   const r = await loadDraft(req, id);
   if ("error" in r) return r.error;
-  const d = r.draft;
-  let changed = false;
-  let uploaded = false;
-  for (let i = 0; i < d.scenes.length; i++) {
-    const sc = d.scenes[i];
-    if (sc.status !== "bezig" || !sc.request_id || !sc.endpoint || uploaded) continue;
+  let d = r.draft;
+  let uploads = 0;
+  for (const sc of d.scenes) {
+    if (sc.status !== "bezig" || !sc.request_id || !sc.endpoint || uploads >= 3) continue;
+    let done: Partial<StudioScene> | null = null;
     try {
       const st = await fal().queue.status(sc.endpoint, { requestId: sc.request_id });
       if (st.status !== "COMPLETED") continue;
       const res = await fal().queue.result(sc.endpoint, { requestId: sc.request_id });
       const url = (res.data as { video?: { url?: string } }).video?.url;
       if (!url) throw new Error("geen video");
-      d.scenes[i] = { ...sc, status: "klaar", url: await keep(url, `${d.user_id}/${id}-${sc.id}.mp4`, "video/mp4") };
-      uploaded = true;
-      changed = true;
+      done = { status: "klaar", url: await keep(url, `${d.user_id}/${id}-${sc.id}-${sc.request_id.slice(0, 8)}.mp4`, "video/mp4") };
+      uploads++;
     } catch (e) {
       console.error("studio poll", e);
-      d.scenes[i] = { ...sc, status: "mislukt" };
-      changed = true;
+      done = { status: "mislukt" };
     }
+    // Alleen deze scène bijwerken, en alleen als er intussen niet opnieuw is geanimeerd.
+    const row = await patchDraft(id, (row) => {
+      const scenes = row.scenes.map((s) => (s.id === sc.id && s.request_id === sc.request_id ? { ...s, ...done } : s));
+      return { scenes, ...syncPublished(row.status, scenes) };
+    });
+    if (row) d = { ...d, scenes: row.scenes };
   }
-  if (changed) await saveDraft(id, { scenes: d.scenes });
-  return NextResponse.json(d);
+  const left = await budgetLeft(d.user_id);
+  return NextResponse.json({ ...d, budget: { limit: DAILY_BUDGET_USD, left: Math.max(0, Number(left.toFixed(2))) } });
 }
 
 // Teksten opslaan: titel, scènes (volgorde, prompts, lengte), muziek-prompt, filmlook. Kost niets.
+// Bij een gepubliceerde film zijn wijzigingen (scène weg, erbij, andere volgorde) meteen live.
 export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">) {
   const { id } = await ctx.params;
   const r = await loadDraft(req, id);
   if ("error" in r) return r.error;
-  const d = r.draft;
+  const locked = editLock(r.draft);
+  if (locked) return locked;
   const body = await req.json().catch(() => ({}));
   const patch: Record<string, unknown> = {};
   if (typeof body.title === "string" && body.title.trim()) patch.title = body.title.trim().slice(0, 80);
   if (typeof body.description === "string") patch.description = body.description.slice(0, 500);
-  if (Array.isArray(body.scenes)) {
-    // Alleen tekstvelden en volgorde overnemen; gegenereerde beelden/video's komen uit de database.
-    const old = new Map(d.scenes.map((s) => [s.id, s]));
-    patch.scenes = body.scenes.slice(0, 12).map((s: Partial<StudioScene>) => {
-      const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" };
-      return {
-        ...prev,
-        image_prompt: String(s.image_prompt ?? "").slice(0, 1500),
-        prompt: String(s.prompt ?? "").slice(0, 1500),
-        engine: engineOf(s.engine),
-        seconds: fitDuration(engineOf(s.engine), Number(s.seconds) || 6),
-        still: s.still && prev.stills?.includes(s.still) ? s.still : prev.still,
-      };
+
+  let refused = "";
+  try {
+    await patchDraft(id, (row) => {
+      const out: Record<string, unknown> = { ...patch };
+      if (Array.isArray(body.scenes)) {
+        // Alleen tekstvelden en volgorde overnemen; gegenereerde beelden/video's komen uit de database.
+        const old = new Map(row.scenes.map((s) => [s.id, s]));
+        const scenes: StudioScene[] = body.scenes.slice(0, MAX_STUDIO_SCENES).map((s: Partial<StudioScene>) => {
+          const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" };
+          // Een gemaakte clip houdt zijn eigen lengte en model.
+          const made = prev.status === "klaar" || prev.status === "bezig";
+          return {
+            ...prev,
+            image_prompt: String(s.image_prompt ?? "").slice(0, 1500),
+            prompt: String(s.prompt ?? "").slice(0, 1500),
+            engine: made ? prev.engine : engineOf(s.engine),
+            seconds: made ? prev.seconds : fitDuration(engineOf(s.engine), Number(s.seconds) || 6),
+            still: s.still && prev.stills?.includes(s.still) ? s.still : prev.still,
+          };
+        });
+        if (row.status === "klaar" && !scenes.some((s) => s.status === "klaar" && s.url)) {
+          refused = "A published film needs at least one finished scene.";
+          return {};
+        }
+        out.scenes = scenes;
+        Object.assign(out, syncPublished(row.status, scenes));
+      }
+      if (body.studio && typeof body.studio === "object") {
+        out.studio = {
+          ...row.studio,
+          music_prompt: String(body.studio.music_prompt ?? row.studio.music_prompt ?? "").slice(0, 500),
+          look: body.studio.look === "schoon" ? "schoon" : "film",
+          style: styleOf(body.studio.style ?? row.studio.style),
+        };
+      }
+      return out;
     });
+  } catch (e) {
+    console.error("studio patch", e);
+    return NextResponse.json({ error: "Saving failed. Try again." }, { status: 500 });
   }
-  if (body.studio && typeof body.studio === "object") {
-    patch.studio = {
-      ...d.studio,
-      music_prompt: String(body.studio.music_prompt ?? d.studio.music_prompt ?? "").slice(0, 500),
-      look: body.studio.look === "schoon" ? "schoon" : "film",
-      style: styleOf(body.studio.style ?? d.studio.style),
-    };
-  }
-  await saveDraft(id, patch);
+  if (refused) return NextResponse.json({ error: refused }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

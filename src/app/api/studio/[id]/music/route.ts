@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, keep, loadDraft, saveDraft } from "@/lib/server/studio";
+import { budgetLeft, editLock, keep, loadDraft, patchDraft, withCost } from "@/lib/server/studio";
 import { MUSIC_MODEL, MUSIC_PRICE } from "@/lib/models";
 
 export const maxDuration = 60;
@@ -11,6 +11,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
   const r = await loadDraft(req, id);
   if ("error" in r) return r.error;
   const d = r.draft;
+  const locked = editLock(d);
+  if (locked) return locked;
   const body = await req.json().catch(() => ({}));
   const musicPrompt = String(body.music_prompt ?? d.studio.music_prompt ?? "").trim().slice(0, 500);
   if (musicPrompt.length < 5) return NextResponse.json({ error: "Describe the music." }, { status: 400 });
@@ -24,9 +26,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
     const url = (res.data as { audio?: { url?: string } }).audio?.url;
     if (!url) throw new Error("geen audio");
     const kept = await keep(url, `${d.user_id}/${id}/music-${Date.now()}.wav`, "audio/wav");
-    const studio = { ...d.studio, music_prompt: musicPrompt, music_url: kept };
-    await saveDraft(id, { studio, cost_usd: Number((d.cost_usd + MUSIC_PRICE).toFixed(2)) });
-    return NextResponse.json({ studio });
+    const row = await patchDraft(id, (row) => {
+      const c = withCost(row, MUSIC_PRICE);
+      return { ...c, studio: { ...c.studio, music_prompt: musicPrompt, music_url: kept } };
+    });
+    return NextResponse.json({ studio: row?.studio });
   } catch (e) {
     console.error("music", e);
     return NextResponse.json({ error: "Making music failed." }, { status: 502 });

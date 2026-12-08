@@ -16,6 +16,9 @@ import { formatViews, formatScore } from "@/lib/data";
 import SortToggle, { type SortMode } from "@/components/SortToggle";
 import { statsForVideos, followerCount, type VideoStats } from "@/lib/stats";
 import { levelFor } from "@/lib/levels";
+import { canCreate } from "@/lib/creators";
+import { epLabel } from "@/lib/community";
+import { clock, isFullEpisode, readyScenes, runtime } from "@/lib/episodes";
 
 export default function MakerProfile() {
   const { handle } = useParams<{ handle: string }>();
@@ -98,6 +101,27 @@ export default function MakerProfile() {
           </div>
         </div>
       </div>
+      {user?.id === p.id && canCreate(user.id) && list.length > 0 && (
+        <details open className="mt-8 rounded-lg border border-neutral-800 bg-neutral-900/50 p-4">
+          <summary className="cursor-pointer font-bold">✎ Edit your films ({list.length})</summary>
+          <p className="mt-1 text-sm text-neutral-400">Delete, add or reorder scenes of a published film, teaser or episode. Only you see this.</p>
+          <ul className="mt-3 divide-y divide-neutral-800">
+            {[...list].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((v) => (
+              <li key={v.id} className="flex items-center gap-3 py-2">
+                {v.video_url && <video src={`${v.video_url}#t=1`} preload="metadata" muted className="aspect-video w-24 shrink-0 rounded object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{v.title}</p>
+                  <p className="text-xs text-neutral-500">
+                    {v.series_id ? (isFullEpisode(v) ? `Episode ${epLabel(v)}` : `Teaser for episode ${v.episode ?? "?"}`) : "Film"} · {clock(runtime(v))} · {readyScenes(v.scenes).length || 1} scenes
+                  </p>
+                </div>
+                <Link href={`/v/${v.id}`} className="text-sm text-neutral-400 hover:text-white">View</Link>
+                <Link href={`/studio/${v.id}`} className="rounded bg-white px-3 py-1 text-sm font-bold text-black">✎ Edit</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {series.length > 0 && (
         <>
           <h2 className="mb-4 mt-10 text-xl font-bold">Series</h2>
@@ -113,7 +137,7 @@ export default function MakerProfile() {
                     <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">SERIES</span>
                   </div>
                   <h3 className="mt-2 truncate font-semibold">{se.title}</h3>
-                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "season" : "seasons"} · {eps.length} episodes</p>
+                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "season" : "seasons"} · {eps.filter(isFullEpisode).length} episodes{eps.some((e) => !isFullEpisode(e)) ? ` · ${eps.filter((e) => !isFullEpisode(e)).length} teasers` : ""}</p>
                 </Link>
               );
             })}

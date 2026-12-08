@@ -21,6 +21,10 @@ export type Draft = {
   description: string | null;
   status: string;
   series_id: string | null;
+  season?: number | null;
+  episode?: number | null;
+  video_url?: string | null;
+  budget?: { limit: number; left: number };
   scenes: StudioScene[];
   studio: { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string };
   cost_usd: number;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { latestVideos, makerName, type CommunityVideo } from "@/lib/community";
 import { formatViews, formatScore } from "@/lib/data";
+import { isTeaser } from "@/lib/episodes";
 
 export function CommunityCard({ v, rating }: { v: CommunityVideo; rating?: number }) {
   return (
@@ -25,7 +26,9 @@ export function CommunityCard({ v, rating }: { v: CommunityVideo; rating?: numbe
             {v.status === "bezig" ? "Being made…" : "Failed"}
           </div>
         )}
-        {rating ? (
+        {isTeaser(v) ? (
+          <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">TEASER</span>
+        ) : rating ? (
           <span className="absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 text-xs font-bold text-amber-300">★ {formatScore(rating)}</span>
         ) : (
           <span className="absolute left-1.5 top-1.5 rounded bg-rose-600 px-1.5 text-xs font-bold">NEW</span>

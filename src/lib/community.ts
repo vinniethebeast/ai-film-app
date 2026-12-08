@@ -1,6 +1,7 @@
 "use client";
 
 import { getSupabase } from "./supabase/client";
+import type { PlayItem } from "@/components/EpisodePlayer";
 
 export type CommunityVideo = {
   id: string;
@@ -18,7 +19,7 @@ export type CommunityVideo = {
   season: number | null;
   episode: number | null;
   challenge_id?: string | null;
-  scenes?: { prompt: string; seconds: number; status: string; url?: string }[];
+  scenes?: { id?: string; prompt: string; seconds: number; status: string; url?: string; still?: string }[];
   quality?: string;
   cost_usd?: number;
   studio?: { music_url?: string; music_prompt?: string; look?: "film" | "schoon"; style?: string };
@@ -123,6 +124,20 @@ export const sceneUrls = (v: Pick<CommunityVideo, "scenes" | "video_url">) => {
   const urls = (v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => s.url!);
   return urls.length ? urls : v.video_url ? [v.video_url] : [];
 };
+
+// Voor de speler: een film/aflevering als lijst clips met lengte.
+export function toPlayItem(v: CommunityVideo): PlayItem {
+  const sc = (v.scenes ?? []).filter((s) => s.status === "klaar" && s.url);
+  return {
+    id: v.id,
+    title: v.title,
+    label: epLabel(v) || undefined,
+    scenes: sc.length ? sc.map((s) => ({ url: s.url!, seconds: Number(s.seconds) || 8 })) : v.video_url ? [{ url: v.video_url, seconds: 8 }] : [],
+    music: v.studio?.music_url,
+    look: v.studio?.look,
+    poster: sc[0]?.still,
+  };
+}
 
 export type Character = { id: string; series_id: string; user_id: string; name: string; look: string; voice: string | null; image_url: string | null; voice_only?: boolean };
 

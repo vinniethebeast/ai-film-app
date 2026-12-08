@@ -8,8 +8,10 @@ import { studioApi, type Draft, type StudioScene } from "@/lib/studio-client";
 import { ENGINES, engineOf, fitDuration, MUSIC_PRICE, STILL_PRICE, STYLES, styleOf, type Engine, type FilmStyle } from "@/lib/models";
 import DirectorPanel, { type Plan } from "@/components/DirectorPanel";
 import CharacterManager from "@/components/CharacterManager";
-import ScenePlayer from "@/components/ScenePlayer";
+import EpisodePlayer from "@/components/EpisodePlayer";
+import SceneImporter from "@/components/SceneImporter";
 import type { Character } from "@/lib/community";
+import { clock, EPISODE_MIN_SECONDS, MAX_STUDIO_SCENES } from "@/lib/episodes";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const newScene = (): StudioScene => ({ id: Math.random().toString(36).slice(2, 10), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" });
@@ -24,13 +26,17 @@ export default function StudioEditor() {
   const [cast, setCast] = useState<Character[]>([]);
   const [saved, setSaved] = useState(true);
   const [castKey, setCastKey] = useState(0);
+  const [batch, setBatch] = useState<{ label: string; done: number; total: number } | null>(null);
+  const [ask, setAsk] = useState<string | null>(null); // welke bevestiging open staat
+  const stop = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const load = useCallback(async () => {
+  // replace = alles van de server overnemen (na scènes toevoegen); anders lokale tekst behouden.
+  const load = useCallback(async (replace = false) => {
     const r = await studioApi<Draft>(`/${id}`);
     if (r.error) return setError(r.error);
     setD((prev) => {
-      if (!prev) return r.data!;
+      if (!prev || replace) return r.data!;
       // Behoud lokale tekst-wijzigingen, neem gegenereerde resultaten over
       const byId = new Map(r.data!.scenes.map((s) => [s.id, s]));
       return {
@@ -54,7 +60,7 @@ export default function StudioEditor() {
   const anyBusy = d?.scenes.some((s) => s.status === "bezig");
   useEffect(() => {
     if (!anyBusy) return;
-    const t = setInterval(load, 6000);
+    const t = setInterval(() => load(), 6000);
     return () => clearInterval(t);
   }, [anyBusy, load]);
 
@@ -64,14 +70,19 @@ export default function StudioEditor() {
     setSaved(false);
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
-      await studioApi(`/${id}`, "PATCH", { title: next.title, scenes: next.scenes, studio: next.studio });
+      const r = await studioApi(`/${id}`, "PATCH", { title: next.title, scenes: next.scenes, studio: next.studio });
+      if (r.error) {
+        setError(r.error);
+        load(true);
+      }
       setSaved(true);
     }, 800);
   }
   async function flush() {
     if (!d) return;
     clearTimeout(saveTimer.current);
-    await studioApi(`/${id}`, "PATCH", { title: d.title, scenes: d.scenes, studio: d.studio });
+    const r = await studioApi(`/${id}`, "PATCH", { title: d.title, scenes: d.scenes, studio: d.studio });
+    if (r.error) setError(r.error);
     setSaved(true);
   }
   const setScene = (sid: string, patch: Partial<StudioScene>) =>
@@ -87,7 +98,27 @@ export default function StudioEditor() {
       [txt, ...loose.filter((c) => has(txt, c.name) && c[kind]).map((c) => `${c.name}: ${c[kind]}.`)].join(" ");
     const fresh = p.scenes.map((s) => ({ ...newScene(), engine: STYLES[styleOf(d.studio.style)].engine, image_prompt: inline(s.image_prompt, "look"), prompt: inline(s.prompt, "voice"), seconds: s.seconds }));
     const empty = d.scenes.every((s) => !s.stills.length && s.status === "leeg");
-    update({ ...d, title: p.title || d.title, studio: { ...d.studio, music_prompt: p.music_prompt || d.studio.music_prompt }, scenes: empty ? fresh : [...d.scenes, ...fresh] });
+    update({ ...d, title: p.title || d.title, studio: { ...d.studio, music_prompt: p.music_prompt || d.studio.music_prompt }, scenes: (empty ? fresh : [...d.scenes, ...fresh]).slice(0, MAX_STUDIO_SCENES) });
+  }
+
+  // Meerdere scènes achter elkaar maken (beelden of animaties), met stopknop.
+  async function runBatch(label: string, list: StudioScene[], call: (s: StudioScene) => Promise<{ error?: string }>) {
+    stop.current = false;
+    setAsk(null);
+    setError("");
+    await flush();
+    setBatch({ label, done: 0, total: list.length });
+    for (let i = 0; i < list.length && !stop.current; i++) {
+      const r = await call(list[i]);
+      if (r.error) {
+        setError(r.error);
+        break;
+      }
+      setBatch({ label, done: i + 1, total: list.length });
+      await load();
+    }
+    setBatch(null);
+    await load();
   }
 
   async function run(key: string, fn: () => Promise<{ error?: string }>) {
@@ -106,6 +137,24 @@ export default function StudioEditor() {
   const ready = d.scenes.filter((s) => s.status === "klaar" && s.url);
   const input = "w-full rounded bg-neutral-800 px-3 py-2 text-sm outline-none ring-rose-500 focus:ring-2";
   const published = d.status === "klaar";
+  const locked = busy !== null || batch !== null;
+  const madeSec = ready.reduce((t, s) => t + s.seconds, 0);
+  const plannedSec = d.scenes.reduce((t, s) => t + s.seconds, 0);
+  const episodic = Boolean(d.series_id);
+  const fullEpisode = madeSec >= EPISODE_MIN_SECONDS;
+  // Wat kost het nog om tot een volle aflevering te komen (geplande scènes + extra scènes), per model.
+  const finishCost = (en: Engine) => {
+    const E = ENGINES[en];
+    const per = Math.max(...E.durations.filter((x) => x <= 8));
+    const todo = d.scenes.filter((s) => s.status === "leeg" || s.status === "mislukt");
+    const missing = Math.max(0, EPISODE_MIN_SECONDS - plannedSec);
+    return todo.reduce((t, s) => t + s.seconds * E.perSec + (s.stills.length ? 0 : 2 * STILL_PRICE), 0)
+      + missing * E.perSec + Math.ceil(missing / per) * 2 * STILL_PRICE;
+  };
+  const needImages = d.scenes.filter((s) => s.image_prompt.trim().length >= 10 && !s.stills.length && s.status !== "bezig");
+  const needAnim = d.scenes.filter((s) => s.still && s.prompt.trim().length >= 5 && (s.status === "leeg" || s.status === "mislukt"));
+  const animCost = needAnim.reduce((t, s) => t + s.seconds * ENGINES[engineOf(s.engine)].perSec, 0);
+  const lastReady = published && ready.length === 1 ? ready[0].id : null;
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 md:px-8">
@@ -121,11 +170,43 @@ export default function StudioEditor() {
         <div className="text-right text-sm">
           <p className="text-neutral-400">Spent on this project</p>
           <p className="text-xl font-bold">{usd(d.cost_usd)}</p>
+          {d.budget && <p className="text-xs text-neutral-400">Today {usd(d.budget.left)} of {usd(d.budget.limit)} left</p>}
           <p className="text-xs text-neutral-500">{saved ? "Saved" : "Saving…"}</p>
         </div>
       </div>
 
+      {published && (
+        <p className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+          ✓ Published. You’re editing the live film: deleting, adding or reordering scenes changes it right away. New scenes show up once they’re animated.{" "}
+          <Link href={`/v/${id}`} className="underline">View film</Link>
+        </p>
+      )}
+
       {error && <p className="mt-4 rounded bg-rose-600/20 p-3 text-sm text-rose-200">{error}</p>}
+
+      {episodic && (
+        <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-bold">Episode {d.episode ?? ""} length</p>
+            <p className="tabular-nums text-sm"><b>{clock(madeSec)}</b> made · {clock(plannedSec)} planned · {clock(EPISODE_MIN_SECONDS)} needed</p>
+          </div>
+          <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-neutral-800">
+            <div className="absolute inset-y-0 left-0 bg-neutral-600" style={{ width: `${Math.min(100, (plannedSec / EPISODE_MIN_SECONDS) * 100)}%` }} />
+            <div className={`absolute inset-y-0 left-0 ${fullEpisode ? "bg-emerald-500" : "bg-rose-500"}`} style={{ width: `${Math.min(100, (madeSec / EPISODE_MIN_SECONDS) * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-neutral-300">
+            {fullEpisode
+              ? "✓ Long enough for a full episode."
+              : `Under ${clock(EPISODE_MIN_SECONDS)} this is a teaser for episode ${d.episode ?? ""}: viewers vote on whether it gets made. Add scenes (or scenes from your other films) to make it a full episode.`}
+          </p>
+          {!fullEpisode && (
+            <p className="mt-1 text-xs text-neutral-400">
+              To reach {clock(EPISODE_MIN_SECONDS)}: about {usd(finishCost("veo"))} with Veo 3.1 or {usd(finishCost("kling"))} with Kling 3 Pro, images included.
+              {d.budget ? ` Your daily budget is ${usd(d.budget.limit)}.` : ""}
+            </p>
+          )}
+        </section>
+      )}
 
       {d.challenge && (
         <div className="mt-6 rounded-xl border border-amber-400/40 bg-amber-500/10 p-4">
@@ -153,7 +234,7 @@ export default function StudioEditor() {
       </div>
 
       <div className="mt-6">
-        <DirectorPanel draftId={id} style={d.studio.style} seriesId={d.series_id} castNames={cast.map((c) => c.name)}
+        <DirectorPanel draftId={id} style={d.studio.style} seriesId={d.series_id} castNames={cast.map((c) => c.name)} episodic={episodic || Boolean(d.challenge)}
           onApply={applyPlan} onCast={() => setCastKey((k) => k + 1)}
           startOpen={d.scenes.every((s) => !s.image_prompt.trim() && !s.prompt.trim())} />
       </div>
@@ -177,8 +258,17 @@ export default function StudioEditor() {
               <div className="flex items-center gap-2 text-sm">
                 <button disabled={idx === 0} onClick={() => { const s = [...d.scenes]; [s[idx - 1], s[idx]] = [s[idx], s[idx - 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move up">↑</button>
                 <button disabled={idx === d.scenes.length - 1} onClick={() => { const s = [...d.scenes]; [s[idx + 1], s[idx]] = [s[idx], s[idx + 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move down">↓</button>
-                {d.scenes.length > 1 && (
-                  <button onClick={() => update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) })} className="px-2 text-neutral-400 hover:text-rose-400" title="Delete">✕</button>
+                {d.scenes.length > 1 && sc.id !== lastReady && (
+                  ask === `del-${sc.id}` ? (
+                    <span className="flex items-center gap-2 rounded bg-rose-600/15 px-2 py-0.5 text-xs">
+                      Delete this scene{sc.url ? " and its clip" : ""}?
+                      <button onClick={() => { setAsk(null); update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) }); }} className="font-bold text-rose-300">Delete</button>
+                      <button onClick={() => setAsk(null)} className="text-neutral-400">Cancel</button>
+                    </span>
+                  ) : (
+                    <button onClick={() => (sc.url || sc.stills.length ? setAsk(`del-${sc.id}`) : update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) }))}
+                      className="px-2 text-neutral-400 hover:text-rose-400" title="Delete scene">✕</button>
+                  )
                 )}
               </div>
             </div>
@@ -196,7 +286,7 @@ export default function StudioEditor() {
                   placeholder={`One moment, like a photo. E.g. ${cast[0]?.name ?? "Mara"} kneels in a dark corridor, red alarm light on her face, holding a flashlight, looking at a door.`}
                 />
                 <button
-                  disabled={busy !== null || sc.image_prompt.trim().length < 10}
+                  disabled={locked || sc.image_prompt.trim().length < 10}
                   onClick={() => run(`still-${sc.id}`, () => studioApi(`/${id}/still`, "POST", { scene_id: sc.id, image_prompt: sc.image_prompt }))}
                   className="mt-2 rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-40"
                 >
@@ -234,7 +324,7 @@ export default function StudioEditor() {
                     {ENGINES[engineOf(sc.engine)].durations.map((s) => <option key={s} value={s}>{s} sec</option>)}
                   </select>
                   <button
-                    disabled={busy !== null || !sc.still || sc.prompt.trim().length < 5 || sc.status === "bezig"}
+                    disabled={locked || !sc.still || sc.prompt.trim().length < 5 || sc.status === "bezig"}
                     onClick={() => run(`anim-${sc.id}`, () => studioApi(`/${id}/animate`, "POST", { scene_id: sc.id, still: sc.still, prompt: sc.prompt, seconds: sc.seconds, engine: engineOf(sc.engine) }))}
                     className="rounded bg-rose-600 px-4 py-1.5 text-sm font-bold disabled:opacity-40"
                   >
@@ -256,10 +346,55 @@ export default function StudioEditor() {
           </section>
         ))}
 
-        <button onClick={() => update({ ...d, scenes: [...d.scenes, newScene()] })} className="w-full rounded-xl border border-dashed border-neutral-700 py-3 text-neutral-300 hover:border-rose-500">
-          + Add scene
+        <button onClick={() => update({ ...d, scenes: [...d.scenes, { ...newScene(), engine: STYLES[styleOf(d.studio.style)].engine }] })}
+          disabled={d.scenes.length >= MAX_STUDIO_SCENES}
+          className="w-full rounded-xl border border-dashed border-neutral-700 py-3 text-neutral-300 hover:border-rose-500 disabled:opacity-40">
+          + Add new scene
         </button>
+        {user && (
+          <SceneImporter draftId={id} userId={user.id} disabled={locked} before={flush} onDone={() => load(true)} />
+        )}
       </div>
+
+      {/* Alles in één keer: handig voor lange afleveringen */}
+      {(needImages.length > 1 || needAnim.length > 1 || batch) && (
+        <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+          <h2 className="font-bold">Do all scenes at once</h2>
+          {batch ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-600 border-t-rose-500" />
+              {batch.label} {batch.done}/{batch.total}… keep this page open.
+              <button onClick={() => (stop.current = true)} className="rounded bg-neutral-800 px-3 py-1">Stop after this one</button>
+            </div>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+              {needImages.length > 1 && (ask === "all-img" ? (
+                <span className="flex flex-wrap items-center gap-2 rounded bg-neutral-800 px-3 py-1.5">
+                  Make 2 images for {needImages.length} scenes for {usd(needImages.length * 2 * STILL_PRICE)}?
+                  <button disabled={locked} onClick={() => runBatch("Making images", needImages, (s) => studioApi(`/${id}/still`, "POST", { scene_id: s.id, image_prompt: s.image_prompt }))} className="font-bold text-rose-300">Yes</button>
+                  <button onClick={() => setAsk(null)} className="text-neutral-400">Cancel</button>
+                </span>
+              ) : (
+                <button disabled={locked} onClick={() => setAsk("all-img")} className="rounded bg-white px-4 py-1.5 font-bold text-black disabled:opacity-40">
+                  Make images for {needImages.length} scenes ({usd(needImages.length * 2 * STILL_PRICE)})
+                </button>
+              ))}
+              {needAnim.length > 1 && (ask === "all-anim" ? (
+                <span className="flex flex-wrap items-center gap-2 rounded bg-neutral-800 px-3 py-1.5">
+                  Animate {needAnim.length} scenes with their picked image for {usd(animCost)}?
+                  <button disabled={locked} onClick={() => runBatch("Starting animations", needAnim, (s) => studioApi(`/${id}/animate`, "POST", { scene_id: s.id, still: s.still, prompt: s.prompt, seconds: s.seconds, engine: engineOf(s.engine) }))} className="font-bold text-rose-300">Yes</button>
+                  <button onClick={() => setAsk(null)} className="text-neutral-400">Cancel</button>
+                </span>
+              ) : (
+                <button disabled={locked} onClick={() => setAsk("all-anim")} className="rounded bg-rose-600 px-4 py-1.5 font-bold disabled:opacity-40">
+                  Animate {needAnim.length} scenes ({usd(animCost)})
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mt-2 text-xs text-neutral-500">Each scene still uses the first image unless you picked another one. Stops when your daily budget runs out.</p>
+        </section>
+      )}
 
       {/* Stap 3: muziek */}
       <section className="mt-8 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
@@ -275,7 +410,7 @@ export default function StudioEditor() {
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button
-            disabled={busy !== null || (d.studio.music_prompt ?? "").trim().length < 5}
+            disabled={locked || (d.studio.music_prompt ?? "").trim().length < 5}
             onClick={() => run("music", () => studioApi(`/${id}/music`, "POST", { music_prompt: d.studio.music_prompt }))}
             className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-40"
           >
@@ -298,10 +433,11 @@ export default function StudioEditor() {
             ))}
           </div>
         </div>
-        <p className="mt-1 text-sm text-neutral-400">Scenes play back to back in this order. Reorder them with ↑ ↓ on a scene.</p>
+        <p className="mt-1 text-sm text-neutral-400">Scenes play back to back in this order, without gaps. Reorder them with ↑ ↓ on a scene.</p>
         <div className="mt-3">
           {ready.length ? (
-            <ScenePlayer key={ready.map((s) => s.url).join()} urls={ready.map((s) => s.url!)} music={d.studio.music_url} look={d.studio.look ?? "film"} />
+            <EpisodePlayer key={`${ready.map((s) => s.url).join()}|${d.studio.music_url ?? ""}`} currentId={id}
+              items={[{ id, title: d.title, label: episodic && d.episode ? `E${d.episode}` : undefined, scenes: ready.map((s) => ({ url: s.url!, seconds: s.seconds })), music: d.studio.music_url, look: d.studio.look ?? "film", poster: ready[0].still }]} />
           ) : (
             <p className="rounded bg-black p-6 text-center text-sm text-neutral-500">No animated scenes yet.</p>
           )}
@@ -310,12 +446,12 @@ export default function StudioEditor() {
 
       {/* Stap 5: publiceren */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-neutral-400">{ready.length} of {d.scenes.length} scenes done · {ready.reduce((t, s) => t + s.seconds, 0)} sec</p>
+        <p className="text-sm text-neutral-400">{ready.length} of {d.scenes.length} scenes done · {clock(madeSec)}</p>
         {published ? (
           <Link href={`/v/${id}`} className="rounded bg-white px-6 py-3 font-bold text-black">View published film</Link>
         ) : (
           <button
-            disabled={busy !== null || !ready.length || anyBusy}
+            disabled={locked || !ready.length || anyBusy}
             onClick={() => run("publish", async () => {
               const r = await studioApi(`/${id}/publish`, "POST");
               if (!r.error) router.push(`/v/${id}`);
@@ -323,7 +459,8 @@ export default function StudioEditor() {
             })}
             className="rounded bg-rose-600 px-6 py-3 font-bold disabled:opacity-40"
           >
-            <span className="text-rose-200">5</span> {d.challenge ? "Submit to the challenge" : "Publish"}
+            <span className="text-rose-200">5</span>{" "}
+            {d.challenge ? "Submit to the challenge" : episodic ? (fullEpisode ? `Publish episode ${d.episode ?? ""}` : `Publish as teaser for episode ${d.episode ?? ""}`) : "Publish"}
           </button>
         )}
       </div>

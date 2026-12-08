@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadDraft, saveDraft } from "@/lib/server/studio";
+import { loadDraft, patchDraft } from "@/lib/server/studio";
 import { admin } from "@/lib/server/admin";
 
 // Stap 5: publiceren. Alleen scènes met een klare video gaan mee, in de gekozen volgorde.
@@ -18,11 +18,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/pub
       .eq("challenge_id", d.challenge.id).eq("user_id", d.user_id).eq("status", "klaar").neq("id", d.id);
     if (count) return NextResponse.json({ error: "You already submitted an episode for this challenge." }, { status: 400 });
   }
-  await saveDraft(id, {
-    status: "klaar",
-    video_url: ready[0].url,
-    prompt: ready.map((s) => s.prompt).join("\n\n").slice(0, 1500) || "Studio",
-    scenes: ready,
+  // Nog niet geanimeerde scènes blijven bewaard (verborgen) zodat je ze later kunt afmaken.
+  await patchDraft(id, (row) => {
+    const done = row.scenes.filter((s) => s.status === "klaar" && s.url);
+    return {
+      status: "klaar",
+      video_url: done[0]?.url ?? ready[0].url,
+      prompt: done.map((s) => s.prompt).join("\n\n").slice(0, 1500) || "Studio",
+      scenes: row.scenes.filter((s) => s.status === "klaar" || s.image_prompt.trim() || s.prompt.trim() || s.stills.length),
+    };
   });
   return NextResponse.json({ ok: true });
 }

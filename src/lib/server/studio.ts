@@ -18,7 +18,8 @@ export type StudioScene = {
   url?: string;
 };
 
-export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string };
+// spend: logboek [unix-seconden, usd] voor het dagbudget (ook als een project meerdere dagen loopt).
+export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; spend?: [number, number][] };
 
 export type Draft = {
   id: string;
@@ -28,6 +29,9 @@ export type Draft = {
   description: string | null;
   status: string;
   series_id: string | null;
+  season: number | null;
+  episode: number | null;
+  video_url: string | null;
   scenes: StudioScene[];
   studio: StudioMeta;
   cost_usd: number;
@@ -79,21 +83,94 @@ export async function loadDraft(req: Request, id: string): Promise<{ draft: Draf
     .maybeSingle();
   if (!data) return { error: NextResponse.json({ error: "Not found." }, { status: 404 }) };
   const challenge = data.challenge_id ? await draftChallenge(data.challenge_id) : null;
+  // Films uit de snelle maker (of heel oude films) krijgen studio-scènes met vaste id's, zodat ze te bewerken zijn.
+  let scenes = (Array.isArray(data.scenes) ? data.scenes : []) as Record<string, unknown>[];
+  if (!scenes.length && data.video_url) scenes = [{ prompt: data.prompt ?? "", seconds: 8, status: "klaar", url: data.video_url }];
+  const norm = scenes.map(normScene);
+  if (data.status !== "bezig" && norm.some((s, i) => s.id !== scenes[i].id || !Array.isArray(scenes[i].stills))) {
+    await admin().from("videos").update({ scenes: norm }).eq("id", id);
+  }
   return {
     draft: {
       id: data.id, user_id: data.user_id, title: data.title, theme: data.theme, description: data.description, status: data.status,
-      series_id: data.series_id ?? null, scenes: data.scenes ?? [], studio: data.studio ?? {}, cost_usd: Number(data.cost_usd),
+      series_id: data.series_id ?? null, season: data.season ?? null, episode: data.episode ?? null, video_url: data.video_url ?? null,
+      scenes: norm, studio: data.studio ?? {}, cost_usd: Number(data.cost_usd),
       challenge_id: data.challenge_id ?? null, challenge,
     } as Draft,
   };
 }
 
-// Past het dagbudget toe (films en concepten die in de laatste 24 uur zijn begonnen).
+const STATUSES = ["leeg", "bezig", "klaar", "mislukt"];
+export function normScene(s: Record<string, unknown>): StudioScene {
+  const url = typeof s.url === "string" ? s.url : undefined;
+  return {
+    ...(s as Partial<StudioScene>),
+    id: typeof s.id === "string" && s.id ? s.id : sceneId(),
+    image_prompt: String(s.image_prompt ?? ""),
+    prompt: String(s.prompt ?? ""),
+    seconds: Number(s.seconds) || 8,
+    engine: s.engine === "kling" ? "kling" : "veo",
+    stills: Array.isArray(s.stills) ? (s.stills as string[]) : [],
+    status: (STATUSES.includes(String(s.status)) ? s.status : url ? "klaar" : "leeg") as StudioScene["status"],
+    url,
+  };
+}
+
+// Challenge-inzendingen liggen vast zodra het inzenden sluit (eerlijk stemmen).
+export function editLock(d: Draft) {
+  if (d.status === "bezig") return NextResponse.json({ error: "This film is still being made. Edit it when it’s done." }, { status: 409 });
+  if (d.challenge && d.status === "klaar" && Date.now() >= Date.parse(d.challenge.submit_until))
+    return NextResponse.json({ error: "Challenge entries can’t be changed after submissions close." }, { status: 403 });
+  return null;
+}
+
+type Row = { scenes: StudioScene[]; studio: StudioMeta; cost_usd: number; status: string; video_url: string | null };
+
+// Lezen en direct daarna schrijven, zodat gelijktijdige acties (pollen, autosave, batch) elkaars werk niet wissen.
+export async function patchDraft(id: string, fn: (row: Row) => Record<string, unknown>) {
+  const db = admin();
+  const { data } = await db.from("videos").select("scenes,studio,cost_usd,status,video_url").eq("id", id).maybeSingle();
+  if (!data) return null;
+  const row: Row = {
+    scenes: ((data.scenes ?? []) as Record<string, unknown>[]).map(normScene), studio: (data.studio ?? {}) as StudioMeta,
+    cost_usd: Number(data.cost_usd || 0), status: data.status, video_url: data.video_url ?? null,
+  };
+  const patch = fn(row);
+  const { error } = await db.from("videos").update(patch).eq("id", id);
+  if (error) throw new Error(error.message);
+  return { ...row, ...patch } as Row;
+}
+
+// Kosten op het project zetten én in het logboek voor het dagbudget.
+export function withCost(row: Row, usd: number) {
+  const now = Math.floor(Date.now() / 1000);
+  const spend = [...(row.studio.spend ?? []).filter(([t]) => now - t < 3 * 86400), [now, Number(usd.toFixed(3))] as [number, number]].slice(-500);
+  return { cost_usd: Number((row.cost_usd + usd).toFixed(2)), studio: { ...row.studio, spend } };
+}
+
+// Een gepubliceerde film volgt zijn scènes: eerste klare scène = omslag.
+export function syncPublished(status: string, scenes: StudioScene[]) {
+  if (status !== "klaar") return {};
+  const ready = scenes.filter((s) => s.status === "klaar" && s.url);
+  if (!ready.length) return {};
+  return { video_url: ready[0].url, prompt: ready.map((s) => s.prompt).join("\n\n").slice(0, 1500) || "Studio" };
+}
+
+// Uitgegeven in de laatste 24 uur: studio-projecten via hun logboek (ook als ze dagen lopen),
+// films uit de snelle maker via hun startdatum.
+export async function spentToday(userId: string) {
+  const since = Date.now() - 24 * 3600 * 1000;
+  const { data } = await admin().from("videos").select("cost_usd,created_at,studio,status").eq("user_id", userId);
+  return (data ?? []).reduce((t, v) => {
+    const log = (v.studio as StudioMeta | null)?.spend;
+    if (log?.length) return t + log.filter(([s]) => s * 1000 >= since).reduce((a, [, u]) => a + Number(u || 0), 0);
+    if (v.status === "mislukt") return t;
+    return Date.parse(v.created_at) >= since ? t + Number(v.cost_usd || 0) : t;
+  }, 0);
+}
+
 export async function budgetLeft(userId: string) {
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { data } = await admin().from("videos").select("cost_usd").eq("user_id", userId).gte("created_at", since);
-  const spent = (data ?? []).reduce((t, r) => t + Number(r.cost_usd || 0), 0);
-  return DAILY_BUDGET_USD - spent;
+  return DAILY_BUDGET_USD - (await spentToday(userId));
 }
 
 export async function seriesCast(seriesId: string | null): Promise<Character[]> {

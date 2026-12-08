@@ -4,24 +4,33 @@ import { useParams, useRouter } from "next/navigation";
 import ConfirmButton from "@/components/ConfirmButton";
 import { isAdminId, modAction } from "@/lib/mod-client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import InteractionBar, { FollowButton } from "@/components/InteractionBar";
 import ReviewPanel from "@/components/ReviewPanel";
 import { statsForVideos } from "@/lib/stats";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
-import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, sceneUrls, type CommunityVideo } from "@/lib/community";
-import ScenePlayer from "@/components/ScenePlayer";
+import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, toPlayItem, type CommunityVideo } from "@/lib/community";
+import EpisodePlayer from "@/components/EpisodePlayer";
+import TeaserVote from "@/components/TeaserVote";
 import ShareSheet from "@/components/ShareSheet";
 import AwardBadges from "@/components/AwardBadges";
 import { monthLabel, phaseOf } from "@/lib/challenge";
 import { useNow } from "@/lib/useNow";
 import { formatViews } from "@/lib/data";
+import { clock, isFullEpisode, runtime } from "@/lib/episodes";
+import { trailerClips } from "@/lib/vertical";
+import { canCreate } from "@/lib/creators";
+
+type Serie = { id: string; title: string; user_id: string; eps: CommunityVideo[] };
 
 export default function CommunityWatch() {
-  const { id } = useParams<{ id: string }>();
+  const { id: routeId } = useParams<{ id: string }>();
+  // De speler gaat zelf door naar de volgende aflevering: dan wisselt alleen de inhoud, niet de pagina (fullscreen blijft).
+  const [playing, setPlaying] = useState<string | null>(null);
+  const id = playing ?? routeId;
   const [v, setV] = useState<CommunityVideo | null | undefined>(undefined);
-  const counted = useRef(false);
+  const counted = useRef(new Set<string>());
   const { user } = useUser();
   const [likes, setLikes] = useState(0);
   const [awardLabels, setAwardLabels] = useState<string[]>([]);
@@ -35,7 +44,7 @@ export default function CommunityWatch() {
       .eq("id", challengeId).maybeSingle()
       .then(({ data }) => setCh(data as unknown as typeof ch));
   }, [challengeId]);
-  const [serie, setSerie] = useState<{ title: string; next?: CommunityVideo } | null>(null);
+  const [serie, setSerie] = useState<Serie | null>(null);
 
   useEffect(() => {
     statsForVideos([id], user?.id).then((s) => setLikes(s[id].likes));
@@ -57,104 +66,154 @@ export default function CommunityWatch() {
       }
       if (data?.series_id) {
         const [se, eps] = await Promise.all([getSeries(data.series_id), videosOfSeries(data.series_id)]);
-        const i = eps.findIndex((e) => e.id === data.id);
-        if (se) setSerie({ title: se.title, next: i >= 0 ? eps[i + 1] : undefined });
-      }
-      if (data?.status === "klaar" && !counted.current) {
-        counted.current = true;
-        getSupabase()?.rpc("add_view", { vid: id });
+        if (se) setSerie({ id: se.id, title: se.title, user_id: se.user_id, eps });
+      } else setSerie(null);
+      if (data?.status === "klaar" && !counted.current.has(data.id)) {
+        counted.current.add(data.id);
+        getSupabase()?.rpc("add_view", { vid: data.id });
       }
     };
     load();
     return () => clearInterval(timer);
   }, [id]);
 
+  // Afspeellijst: bij een volle aflevering alle volle afleveringen van de serie (binge), anders alleen deze film.
+  const items = useMemo(() => {
+    if (!v || v.status !== "klaar") return [];
+    const full = serie && serie.id === v.series_id ? serie.eps.filter(isFullEpisode) : [];
+    return (full.some((e) => e.id === v.id) ? full : [v]).map(toPlayItem).filter((i) => i.scenes.length);
+  }, [v, serie]);
+  const playerId = items.some((i) => i.id === id) ? id : items[0]?.id;
+
+  function go(next: string) {
+    setPlaying(next);
+    window.history.replaceState(null, "", `/v/${next}`);
+  }
+
   if (v === undefined) return null;
   if (v === null) return <main className="p-10 text-center text-neutral-400">This film doesn’t exist (anymore).</main>;
 
+  const full = isFullEpisode(v);
+  const teaser = Boolean(v.series_id) && !full;
+  const eps = serie && serie.id === v.series_id ? serie.eps : [];
+  const fullEps = eps.filter(isFullEpisode);
+  const next = full ? fullEps[fullEps.findIndex((e) => e.id === v.id) + 1] : undefined;
+  const made = teaser ? fullEps.find((e) => e.season === v.season && e.episode === v.episode) ?? null : null;
+  const owner = user?.id === v.user_id && canCreate(user?.id);
+  const len = runtime(v);
+  const ready = (v.scenes ?? []).filter((s) => s.status === "klaar" && s.url);
+  // Lange films: een hoogtepunten-montage voor de 9:16 deelvideo (anders duurt het exporteren minuten).
+  const clips = len > 60
+    ? trailerClips([v], 14)
+    : ready.length ? ready.map((s) => ({ url: s.url!, start: 0, dur: s.seconds || 8 })) : v.video_url ? [{ url: v.video_url, start: 0, dur: 8 }] : [];
+
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
-      {v.status === "klaar" && v.video_url ? (
-        <ScenePlayer urls={sceneUrls(v)} music={v.studio?.music_url} look={v.studio?.look} />
+      {v.status === "klaar" && playerId ? (
+        <EpisodePlayer items={items} currentId={playerId} onChange={go} autoPlay
+          end={teaser && !made ? (
+            <div className="max-w-sm">
+              <p className="text-xs font-bold uppercase tracking-widest text-rose-400">Teaser · {serie?.title ?? "Series"}</p>
+              <p className="mt-1 text-lg font-bold">Should episode {v.episode} be made?</p>
+              <div className="mt-3 flex justify-center"><TeaserVote video={v} compact /></div>
+            </div>
+          ) : undefined} />
       ) : (
         <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
           {v.status === "bezig" ? "This film is still being made…" : "Making this film failed."}
         </div>
       )}
-      {serie && v.series_id && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/serie/${v.series_id}`} className="text-sm font-semibold text-rose-400 hover:underline">
-            {serie.title} · {epLabel(v)}
-          </Link>
-          {serie.next && (
-            <Link href={`/v/${serie.next.id}`} className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black">
-              Next episode ▶
+      <div key={v.id}>
+        {serie && v.series_id && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <Link href={`/serie/${v.series_id}`} className="text-sm font-semibold text-rose-400 hover:underline">
+              {serie.title} · {teaser ? `Teaser for episode ${v.episode}` : epLabel(v)}
             </Link>
+            {next && (
+              <button onClick={() => { go(next.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black">
+                Next episode ▶
+              </button>
+            )}
+          </div>
+        )}
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-2xl font-bold md:text-3xl">{v.title}</h1>
+          {owner && (
+            <Link href={`/studio/${v.id}`} className="rounded bg-neutral-800 px-4 py-1.5 text-sm font-semibold hover:bg-neutral-700">✎ Edit film</Link>
           )}
         </div>
-      )}
-      <h1 className="mt-2 text-2xl font-bold md:text-3xl">{v.title}</h1>
-      <div className="mt-2"><AwardBadges by="video_id" id={v.id} onLoad={setAwardLabels} /></div>
-      {ch && now !== null && (
-        <Link href={`/challenge?id=${ch.id}`} className="mt-3 block rounded-lg border border-rose-500/40 bg-rose-600/10 p-3 text-sm hover:border-rose-400">
-          {ch.winner_video_id === v.id
-            ? `🏆 Winning episode of the ${monthLabel(ch.month)} Episode Challenge${ch.series ? ` · ${ch.series.title}` : ""}`
-            : `🎬 Entry in the ${monthLabel(ch.month)} Episode Challenge${ch.series ? `: ${ch.series.title}, episode ${ch.episode}` : ""}`}
-          {phaseOf(ch, now) === "vote" && <span className="ml-1 font-bold text-rose-300">Voting is open: rate this episode below to vote!</span>}
-          {phaseOf(ch, now) === "closed" && ch.winner_video_id !== v.id && <span className="ml-1 text-neutral-400">Alternative episode.</span>}
-        </Link>
-      )}
-      <p className="mt-1 text-sm text-neutral-400">
-        {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("en-US")} · {v.theme}
-      </p>
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 p-4">
-        <Link href={v.profiles?.handle ? `/m/${v.profiles.handle}` : "#"} className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-lg font-bold">{makerName(v)[0]}</div>
-        <div>
-          <p className="font-semibold">{makerName(v)}</p>
-          <p className="text-xs text-neutral-400">{v.profiles?.level ?? "Rookie"}</p>
+        <div className="mt-2"><AwardBadges by="video_id" id={v.id} onLoad={setAwardLabels} /></div>
+        {teaser && (
+          <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-600/10 p-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-rose-400">Teaser · {clock(len)}</p>
+            <p className="mt-1 font-bold">
+              {made ? `Episode ${v.episode} has been made.` : `Should episode ${v.episode} of ${serie?.title ?? "this series"} be made? Vote to greenlight it.`}
+            </p>
+            <div className="mt-3"><TeaserVote video={v} made={made} owner={owner} /></div>
+          </div>
+        )}
+        {ch && ch.id === v.challenge_id && now !== null && (
+          <Link href={`/challenge?id=${ch.id}`} className="mt-3 block rounded-lg border border-rose-500/40 bg-rose-600/10 p-3 text-sm hover:border-rose-400">
+            {ch.winner_video_id === v.id
+              ? `🏆 Winning episode of the ${monthLabel(ch.month)} Episode Challenge${ch.series ? ` · ${ch.series.title}` : ""}`
+              : `🎬 Entry in the ${monthLabel(ch.month)} Episode Challenge${ch.series ? `: ${ch.series.title}, episode ${ch.episode}` : ""}`}
+            {phaseOf(ch, now) === "vote" && <span className="ml-1 font-bold text-rose-300">Voting is open: rate this episode below to vote!</span>}
+            {phaseOf(ch, now) === "closed" && ch.winner_video_id !== v.id && <span className="ml-1 text-neutral-400">Alternative episode.</span>}
+          </Link>
+        )}
+        <p className="mt-1 text-sm text-neutral-400">
+          {formatViews(v.views)} · {clock(len)} · {new Date(v.created_at).toLocaleDateString("en-US")} · {v.theme}
+        </p>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 p-4">
+          <Link href={v.profiles?.handle ? `/m/${v.profiles.handle}` : "#"} className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-lg font-bold">{makerName(v)[0]}</div>
+          <div>
+            <p className="font-semibold">{makerName(v)}</p>
+            <p className="text-xs text-neutral-400">{v.profiles?.level ?? "Rookie"}</p>
+          </div>
+          </Link>
+          {v.profiles?.handle && <FollowButton handle={v.profiles.handle} />}
         </div>
-        </Link>
-        {v.profiles?.handle && <FollowButton handle={v.profiles.handle} />}
-      </div>
-      {isAdminId(user?.id) && v.user_id !== user?.id && (
-        <div className="mt-2 flex flex-wrap items-center gap-4 rounded-lg border border-neutral-800 px-3 py-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">Moderator</span>
-          <ConfirmButton label="Remove film" question="Remove this film for everyone?" confirmLabel="Remove"
-            onConfirm={async () => {
-              const e = await modAction({ action: "hide_video", video_id: v.id });
-              if (!e) router.push("/");
-              return e;
-            }} />
-          <ConfirmButton label="Block maker" question="Block this maker?" confirmLabel="Block"
-            option={{ label: "also hide all their films and reviews", default: true }}
-            onConfirm={async (purge) => {
-              const e = await modAction({ action: "ban", user_id: v.user_id, purge });
-              if (!e && purge) router.push("/");
-              return e;
-            }} />
+        {isAdminId(user?.id) && v.user_id !== user?.id && (
+          <div className="mt-2 flex flex-wrap items-center gap-4 rounded-lg border border-neutral-800 px-3 py-2">
+            <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">Moderator</span>
+            <ConfirmButton label="Remove film" question="Remove this film for everyone?" confirmLabel="Remove"
+              onConfirm={async () => {
+                const e = await modAction({ action: "hide_video", video_id: v.id });
+                if (!e) router.push("/");
+                return e;
+              }} />
+            <ConfirmButton label="Block maker" question="Block this maker?" confirmLabel="Block"
+              option={{ label: "also hide all their films and reviews", default: true }}
+              onConfirm={async (purge) => {
+                const e = await modAction({ action: "ban", user_id: v.user_id, purge });
+                if (!e && purge) router.push("/");
+                return e;
+              }} />
+          </div>
+        )}
+        {v.status === "klaar" && (
+          <>
+            {!teaser && (
+              <div className="mt-4">
+                <InteractionBar video={{ id: v.id, likes, maker: v.profiles?.handle ?? "" }} hideFollow />
+              </div>
+            )}
+            <div className="mt-3">
+              <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} award={awardLabels[0]}
+                kicker={serie ? `${serie.title} · ${teaser ? `Teaser E${v.episode}` : epLabel(v)}` : undefined}
+                clips={clips} />
+            </div>
+            <div className="mt-4">
+              <ReviewPanel video={{ id: v.id, publiek: 0, kenner: 0, stemmen: 0 }} />
+            </div>
+          </>
+        )}
+        <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
+          {v.description && <p>{v.description}</p>}
+          <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Made with:</span> {v.model}</p>
+          <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
         </div>
-      )}
-      {v.status === "klaar" && (
-        <>
-          <div className="mt-4">
-            <InteractionBar video={{ id: v.id, likes, maker: v.profiles?.handle ?? "" }} hideFollow />
-          </div>
-          <div className="mt-3">
-            <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} award={awardLabels[0]}
-              kicker={serie ? `${serie.title} · ${epLabel(v)}` : undefined}
-              clips={(v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => ({ url: s.url!, start: 0, dur: s.seconds || 8 }))
-                .concat(!(v.scenes ?? []).some((s) => s.status === "klaar" && s.url) && v.video_url ? [{ url: v.video_url, start: 0, dur: 8 }] : [])} />
-          </div>
-          <div className="mt-4">
-            <ReviewPanel video={{ id: v.id, publiek: 0, kenner: 0, stemmen: 0 }} />
-          </div>
-        </>
-      )}
-      <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
-        {v.description && <p>{v.description}</p>}
-        <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Made with:</span> {v.model}</p>
-        <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
       </div>
     </main>
   );

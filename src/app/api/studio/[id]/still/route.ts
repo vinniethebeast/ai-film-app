@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, keep, loadDraft, saveDraft, seriesCast } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
 import { castIn } from "@/lib/server/cast";
 import { STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
@@ -12,6 +12,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const r = await loadDraft(req, id);
   if ("error" in r) return r.error;
   const d = r.draft;
+  const locked = editLock(d);
+  if (locked) return locked;
   const body = await req.json().catch(() => ({}));
   const i = d.scenes.findIndex((s) => s.id === body.scene_id);
   if (i < 0) return NextResponse.json({ error: "Scene not found." }, { status: 404 });
@@ -43,10 +45,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
     const imgs = ((res.data as { images?: { url: string }[] }).images ?? []).map((x) => x.url);
     if (!imgs.length) throw new Error("geen beelden");
     const kept = await Promise.all(imgs.map((u, k) => keep(u, `${d.user_id}/${id}/${d.scenes[i].id}-${Date.now()}-${k}.jpg`, "image/jpeg")));
-    const sc = d.scenes[i];
-    d.scenes[i] = { ...sc, image_prompt: imagePrompt, stills: [...kept, ...sc.stills].slice(0, 8), still: sc.still ?? kept[0] };
-    await saveDraft(id, { scenes: d.scenes, cost_usd: Number((d.cost_usd + cost).toFixed(2)) });
-    return NextResponse.json({ scene: d.scenes[i] });
+    const sid = d.scenes[i].id;
+    const row = await patchDraft(id, (row) => ({
+      scenes: row.scenes.map((s) => (s.id === sid ? { ...s, image_prompt: imagePrompt, stills: [...kept, ...s.stills].slice(0, 8), still: s.still ?? kept[0] } : s)),
+      ...withCost(row, cost),
+    }));
+    return NextResponse.json({ scene: row?.scenes.find((s) => s.id === sid) });
   } catch (e) {
     console.error("still", e);
     return NextResponse.json({ error: "Making images failed. Try a different description." }, { status: 502 });
