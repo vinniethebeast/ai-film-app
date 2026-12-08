@@ -1,16 +1,21 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Space_Grotesk } from "next/font/google";
 import AccountButton from "./AccountButton";
 import InstallApp from "./InstallApp";
+import BanNotice from "./BanNotice";
+import HeaderShell from "./nav/HeaderShell";
+import MainNav, { DesktopNav, MobileNav } from "./nav/MainNav";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["700"] });
 
+// Vaste hoogte (mobiel 56 + 44 px knoppenrij, desktop 64 px): de billboard schuift daar precies onder.
 export default function Header() {
   return (
-    <header className="sticky top-0 z-30 bg-gradient-to-b from-black/90 to-black/40 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-8">
-        <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-1" aria-label="Seedreel home">
+    <HeaderShell>
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:h-16 md:px-8">
+        <div className="flex min-w-0 items-center gap-6 lg:gap-9">
+          <Link href="/" className="flex shrink-0 items-center gap-1" aria-label="Seedreel home">
             <svg viewBox="0 0 100 100" className="h-9 w-9" aria-hidden="true">
               <g transform="translate(-2 0)" fill="#C6FF3D">
                 <path d="M33 37 L33 83 L73 60 Z" stroke="#C6FF3D" strokeWidth="6" strokeLinejoin="round" />
@@ -21,20 +26,22 @@ export default function Header() {
             </svg>
             <span className={`${grotesk.className} text-2xl font-bold tracking-tight text-neutral-100`}><span className="text-[#C6FF3D]">seed</span>reel</span>
           </Link>
-          <nav className="hidden gap-5 text-sm text-neutral-300 md:flex">
-            <Link href="/" className="hover:text-white">Discover</Link>
-            <Link href="/ranglijsten" className="hover:text-white">Rankings</Link>
-            <Link href="/mijn-lijst" className="hover:text-white">My list</Link>
-            <Link href="/challenge" className="hover:text-white">Challenge</Link>
-            <Link href="/studio" className="hover:text-white">Studio</Link>
-            <Link href="/maak" className="font-semibold text-rose-400 hover:text-rose-300">+ Make a film</Link>
-          </nav>
+          <Suspense fallback={<DesktopNav path={null} />}>
+            <MainNav />
+          </Suspense>
         </div>
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex shrink-0 items-center gap-2 md:gap-3">
+          <Link href="/studio" className="hidden rounded-md border border-[#C6FF3D]/60 px-3 py-1 text-sm font-semibold text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black lg:block">
+            + Create
+          </Link>
           <InstallApp />
           <AccountButton />
         </div>
       </div>
-    </header>
+      <Suspense fallback={<MobileNav path={null} />}>
+        <MainNav mobile />
+      </Suspense>
+      <BanNotice />
+    </HeaderShell>
   );
 }

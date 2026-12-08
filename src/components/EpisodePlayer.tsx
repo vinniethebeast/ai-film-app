@@ -340,12 +340,17 @@ export default function EpisodePlayer({
     preload();
   });
 
-  // Start: eerste clip klaarzetten.
+  // Start: eerste clip klaarzetten. Eén keer: Next.js verbergt verlaten pagina's en draait effecten opnieuw
+  // als je terugkomt; dan blijft de film gewoon op dezelfde plek staan (MediaGuard heeft hem gepauzeerd).
+  const begun = useRef(false);
   useEffect(() => {
-    put(0, curRef.current);
-    preload();
-    syncMusic(curRef.current.id, 0, false);
-    if (autoPlay) play();
+    if (!begun.current) {
+      begun.current = true;
+      put(0, curRef.current);
+      preload();
+      syncMusic(curRef.current.id, 0, false);
+      if (autoPlay) play();
+    }
     const t = timers.current;
     return () => {
       clearTimeout(t.hide);

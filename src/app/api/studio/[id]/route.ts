@@ -3,6 +3,7 @@ import { fal, DAILY_BUDGET_USD } from "@/lib/server/admin";
 import { budgetLeft, editLock, keep, loadDraft, patchDraft, sceneId, syncPublished, type StudioScene } from "@/lib/server/studio";
 import { engineOf, fitDuration, styleOf } from "@/lib/models";
 import { MAX_STUDIO_SCENES } from "@/lib/episodes";
+import { themes } from "@/lib/data";
 
 export const maxDuration = 60;
 
@@ -51,6 +52,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
   const patch: Record<string, unknown> = {};
   if (typeof body.title === "string" && body.title.trim()) patch.title = body.title.trim().slice(0, 80);
   if (typeof body.description === "string") patch.description = body.description.slice(0, 500);
+  if (themes.includes(body.theme)) patch.theme = body.theme;
 
   let refused = "";
   try {

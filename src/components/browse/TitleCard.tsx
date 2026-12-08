@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { plural, type Title } from "@/lib/catalog";
+import { clock } from "@/lib/episodes";
+import { formatScore, formatViews } from "@/lib/data";
+
+export const ROW_CARD = "w-[44vw] sm:w-56 md:w-60 lg:w-64 xl:w-72";
+
+export function subline(t: Title) {
+  if (t.kind === "series") return `${t.episodes ? plural(t.episodes, "episode") : "Coming soon"} · ${t.maker}`;
+  if (t.kind === "teaser" || t.kind === "episode") return [t.seriesTitle, t.label].filter(Boolean).join(" · ") || t.maker;
+  return `${t.maker} · ${formatViews(t.views)}`;
+}
+
+function Badge({ t }: { t: Title }) {
+  const base = "absolute left-1.5 top-1.5 rounded px-1.5 py-px text-[10px] font-black tracking-wider md:text-[11px]";
+  if (t.kind === "series") return <span className={`${base} bg-[#C6FF3D] text-black`}>SERIES</span>;
+  if (t.kind === "teaser") return <span className={`${base} border border-[#C6FF3D]/70 bg-black/75 text-[#C6FF3D]`}>TEASER · VOTE</span>;
+  if (t.fresh) return <span className={`${base} bg-rose-600 text-white`}>NEW</span>;
+  if (t.rating) return <span className={`${base} bg-black/75 text-amber-300`}>★ {formatScore(t.rating)}</span>;
+  return null;
+}
+
+// Kaart in een rij of raster. Desktop: na even hoveren speelt een stil voorproefje.
+export default function TitleCard({ t, grid = false }: { t: Title; grid?: boolean }) {
+  const [hover, setHover] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const enter = () => {
+    clearTimeout(timer.current);
+    if (!window.matchMedia("(hover: hover)").matches) return; // niet op telefoons
+    timer.current = setTimeout(() => setHover(true), 350);
+  };
+  const leave = () => {
+    clearTimeout(timer.current);
+    setHover(false);
+  };
+  const corner = t.kind === "series" ? (t.episodes ? `${t.episodes} ep` : t.teasers ? "Teaser" : "") : t.runtime ? clock(t.runtime) : "";
+
+  return (
+    <Link
+      href={t.href}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
+      className={`group/card block shrink-0 snap-start outline-none ${grid ? "w-full" : ROW_CARD}`}
+    >
+      <div className="relative aspect-video overflow-hidden rounded-md bg-neutral-800 ring-[#C6FF3D] transition duration-200 group-hover/card:scale-[1.04] group-hover/card:ring-2 group-focus-visible/card:ring-2">
+        {t.poster ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={t.poster} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        ) : t.preview ? (
+          <video src={`${t.preview}#t=1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-neutral-500">No preview</div>
+        )}
+        {hover && t.preview && (
+          <video
+            src={t.preview}
+            autoPlay
+            muted
+            loop
+            playsInline
+            onPlaying={(e) => (e.currentTarget.style.opacity = "1")}
+            style={{ opacity: 0 }}
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300"
+          />
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
+        <Badge t={t} />
+        {corner && <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 text-[11px] font-semibold tabular-nums">{corner}</span>}
+      </div>
+      <div className="mt-1.5 px-0.5">
+        <h3 className="truncate text-sm font-semibold md:text-[15px]">{t.title}</h3>
+        <p className="truncate text-xs text-neutral-400">{subline(t)}</p>
+      </div>
+    </Link>
+  );
+}

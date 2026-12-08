@@ -1,4 +1,5 @@
 // Voorbeelddata voor het prototype. Later komt dit uit de database (Supabase).
+import { GENRES } from "./genres";
 
 export type Maker = {
   handle: string;
@@ -46,7 +47,10 @@ export const videos: Video[] = [
 export const getVideo = (id: string) => videos.find((v) => v.id === id);
 export const getMaker = (handle: string) => makers.find((m) => m.handle === handle);
 export const videosByMaker = (handle: string) => videos.filter((v) => v.maker === handle);
-export const themes = Array.from(new Set(videos.map((v) => v.theme)));
+// Genres die makers kunnen kiezen (Studio, Maak, API-controle).
+export const themes: string[] = [...GENRES];
+// Genres van de voorbeeldfilms (ranglijst-tabs).
+export const demoThemes = Array.from(new Set(videos.map((v) => v.theme)));
 
 export const videoSrc = (v: Video) => `/demo/${v.id}.mp4`;
 export const posterSrc = (v: Video) => `/demo/${v.id}.jpg`;

@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Billboard from "@/components/browse/Billboard";
+import TitleRow, { RowSkeleton } from "@/components/browse/TitleRow";
+import ChallengeBanner from "@/components/ChallengeBanner";
+import { byNewest, titleOfVideo, useCatalog, type Title } from "@/lib/catalog";
+import { currentFilmOfTheDay } from "@/lib/featured";
+import { GREENLIGHT_VOTES } from "@/lib/episodes";
+import { genreSlug } from "@/lib/genres";
+import { useStore } from "@/lib/store";
+
+// Homepage: billboard (Film of the Day), dan rijen: series, films, stemmen, gevolgd, populair, nieuw en per genre.
+export default function HomeBrowse() {
+  const cat = useCatalog();
+  const { following } = useStore();
+  const [fotd, setFotd] = useState<Title | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    currentFilmOfTheDay()
+      .then((f) => alive && setFotd(f ? titleOfVideo(f.v) : null))
+      .catch(() => alive && setFotd(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const hero = !cat || fotd === undefined ? null : (fotd && (cat.byVideo[fotd.id] ?? fotd)) || cat.series[0] || cat.films[0] || null;
+  const eyebrow = fotd ? "🏆 Film of the Day" : hero?.kind === "series" ? "Featured series" : "Featured";
+
+  return (
+    <main className="pb-20">
+      <Billboard t={hero} eyebrow={eyebrow} />
+      <div className="relative z-10 md:-mt-[5vw]">
+        {!cat ? (
+          <RowSkeleton rows={3} />
+        ) : (
+          <>
+            <TitleRow title="Series" items={cat.series} href="/series" />
+            <TitleRow title="Films" items={cat.films} href="/films" />
+            <ChallengeBanner />
+            <TitleRow
+              title="Vote: which episode gets made?"
+              items={cat.teasers}
+              hint={`Watch the teaser. At ${GREENLIGHT_VOTES} votes it gets the green light.`}
+            />
+            <TitleRow title="From creators you follow" items={cat.all.filter((t) => t.makerHandle && following.includes(t.makerHandle))} />
+            <TitleRow title="Popular on Seedreel" items={cat.all.slice(0, 20)} />
+            <TitleRow title="New on Seedreel" items={[...cat.all].sort(byNewest).slice(0, 20)} />
+            {cat.genres.map(({ genre }) => (
+              <TitleRow key={genre} title={genre} items={cat.all.filter((t) => t.genre === genre)} href={`/genre/${genreSlug(genre)}`} />
+            ))}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

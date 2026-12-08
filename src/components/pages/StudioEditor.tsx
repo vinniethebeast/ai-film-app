@@ -12,6 +12,7 @@ import EpisodePlayer from "@/components/EpisodePlayer";
 import SceneImporter from "@/components/SceneImporter";
 import type { Character } from "@/lib/community";
 import { clock, EPISODE_MIN_SECONDS, MAX_STUDIO_SCENES } from "@/lib/episodes";
+import { themes } from "@/lib/data";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const newScene = (): StudioScene => ({ id: Math.random().toString(36).slice(2, 10), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" });
@@ -70,7 +71,7 @@ export default function StudioEditor() {
     setSaved(false);
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
-      const r = await studioApi(`/${id}`, "PATCH", { title: next.title, scenes: next.scenes, studio: next.studio });
+      const r = await studioApi(`/${id}`, "PATCH", { title: next.title, theme: next.theme, scenes: next.scenes, studio: next.studio });
       if (r.error) {
         setError(r.error);
         load(true);
@@ -81,7 +82,7 @@ export default function StudioEditor() {
   async function flush() {
     if (!d) return;
     clearTimeout(saveTimer.current);
-    const r = await studioApi(`/${id}`, "PATCH", { title: d.title, scenes: d.scenes, studio: d.studio });
+    const r = await studioApi(`/${id}`, "PATCH", { title: d.title, theme: d.theme, scenes: d.scenes, studio: d.studio });
     if (r.error) setError(r.error);
     setSaved(true);
   }
@@ -166,6 +167,12 @@ export default function StudioEditor() {
             onChange={(e) => update({ ...d, title: e.target.value })}
             className="mt-1 w-full bg-transparent text-3xl font-black outline-none"
           />
+          <label className="mt-1 inline-flex items-center gap-2 text-sm text-neutral-400">
+            Genre
+            <select value={d.theme} onChange={(e) => update({ ...d, theme: e.target.value })} className="rounded bg-neutral-800 px-2 py-1 text-neutral-100">
+              {(themes.includes(d.theme) ? themes : [d.theme, ...themes]).map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
         </div>
         <div className="text-right text-sm">
           <p className="text-neutral-400">Spent on this project</p>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { videos, makers, themes, getMaker, formatScore, formatViews, posterSrc, videosByMaker } from "@/lib/data";
+import { videos, makers, demoThemes, getMaker, formatScore, formatViews, posterSrc, videosByMaker } from "@/lib/data";
 
 export default function Ranglijsten() {
   const [thema, setThema] = useState<string | undefined>();
@@ -33,8 +33,8 @@ export default function Ranglijsten() {
       <section>
         <h1 className="text-3xl font-black">Top films</h1>
         <div className="mt-4 flex flex-wrap gap-2">
-          {tab("Alles")}
-          {themes.map((t) => tab(t, t))}
+          {tab("All")}
+          {demoThemes.map((t) => tab(t, t))}
         </div>
         <ol className="mt-6 space-y-3">
           {list.map((v, i) => (
