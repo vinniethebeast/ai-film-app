@@ -14,9 +14,9 @@ export default function Header() {
             <svg viewBox="0 0 100 100" className="h-9 w-9" aria-hidden="true">
               <g transform="translate(-2 0)" fill="#C6FF3D">
                 <path d="M33 37 L33 83 L73 60 Z" stroke="#C6FF3D" strokeWidth="6" strokeLinejoin="round" />
+                <path d="M47 31 C46 23 39 19 31 20 C31 27 38 32 47 31 Z" fill="#71912A" />
                 <path d="M47 48 L47 27" stroke="#C6FF3D" strokeWidth="5" strokeLinecap="round" />
                 <path d="M47 28 C47 17 56 11 66 12 C66 22 58 28 47 28 Z" />
-                <path d="M47 31 C46 23 39 19 31 20 C31 27 38 32 47 31 Z" />
               </g>
             </svg>
             <span className={`${grotesk.className} text-2xl font-bold tracking-tight text-neutral-100`}><span className="text-[#C6FF3D]">seed</span>reel</span>
