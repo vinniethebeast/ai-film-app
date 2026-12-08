@@ -11,6 +11,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, sceneUrls, type CommunityVideo } from "@/lib/community";
 import ScenePlayer from "@/components/ScenePlayer";
 import ShareSheet from "@/components/ShareSheet";
+import AwardBadges from "@/components/AwardBadges";
 import { formatViews } from "@/lib/data";
 
 export default function CommunityWatch() {
@@ -19,6 +20,7 @@ export default function CommunityWatch() {
   const counted = useRef(false);
   const { user } = useUser();
   const [likes, setLikes] = useState(0);
+  const [awardLabels, setAwardLabels] = useState<string[]>([]);
   const [serie, setSerie] = useState<{ title: string; next?: CommunityVideo } | null>(null);
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export default function CommunityWatch() {
         </div>
       )}
       <h1 className="mt-2 text-2xl font-bold md:text-3xl">{v.title}</h1>
+      <div className="mt-2"><AwardBadges by="video_id" id={v.id} onLoad={setAwardLabels} /></div>
       <p className="mt-1 text-sm text-neutral-400">
         {formatViews(v.views)} · {new Date(v.created_at).toLocaleDateString("en-US")} · {v.theme}
       </p>
@@ -97,7 +100,7 @@ export default function CommunityWatch() {
             <InteractionBar video={{ id: v.id, likes, maker: v.profiles?.handle ?? "" }} hideFollow />
           </div>
           <div className="mt-3">
-            <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials}
+            <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} award={awardLabels[0]}
               kicker={serie ? `${serie.title} · ${epLabel(v)}` : undefined}
               clips={(v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => ({ url: s.url!, start: 0, dur: s.seconds || 8 }))
                 .concat(!(v.scenes ?? []).some((s) => s.status === "klaar" && s.url) && v.video_url ? [{ url: v.video_url, start: 0, dur: 8 }] : [])} />

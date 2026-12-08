@@ -18,6 +18,7 @@ type Props = {
   maker?: string | null;
   theme?: string | null;
   featured?: boolean;
+  award?: string | null; // bv. "Film of the Day"
 };
 
 const links: { id: string; name: string; href: (u: string, t: string) => string }[] = [
@@ -50,6 +51,7 @@ export default function ShareSheet(p: Props) {
       link: shareUrl(p.path, platform, p.handle),
       theme: p.theme,
       featured: p.featured,
+      award: p.award,
     });
 
   const copy = async (platform = "link") => {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { filmOfTheDay, rankedFilms, type Ranked } from "@/lib/featured";
+import { currentFilmOfTheDay, rankedFilms, type Ranked } from "@/lib/featured";
 import { makerName, type CommunityVideo } from "@/lib/community";
 import { formatScore } from "@/lib/data";
 import ShareSheet from "@/components/ShareSheet";
@@ -26,7 +26,7 @@ function Row({ r, fotd }: { r: Ranked; fotd?: boolean }) {
         </p>
       </div>
       <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`featured:${v.id}`} clips={clipsOf(v)}
-        maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} featured kicker={fotd ? "Film of the Day" : "Featured on Deepreel"} label="Post" />
+        maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} featured award={fotd ? "Film of the Day" : null} kicker={fotd ? "Film of the Day" : "Featured on Deepreel"} label="Post" />
     </li>
   );
 }
@@ -36,7 +36,7 @@ export default function FeaturedList() {
   const [day, setDay] = useState<Ranked | null>(null);
   useEffect(() => {
     rankedFilms().then((r) => setTop(r.slice(0, 10)));
-    filmOfTheDay().then(setDay);
+    currentFilmOfTheDay().then(setDay);
   }, []);
   return (
     <section className="mt-8 rounded-lg bg-neutral-900 p-5">

@@ -1,7 +1,8 @@
 "use client";
 
 import { getSupabase } from "./supabase/client";
-import { latestVideos, type CommunityVideo } from "./community";
+import { getCommunityVideo, latestVideos, type CommunityVideo } from "./community";
+import { latestAward } from "./awards-client";
 import { statsForVideos, type VideoStats } from "./stats";
 
 export type Ranked = { v: CommunityVideo; s: VideoStats; score: number };
@@ -43,4 +44,12 @@ export async function filmOfTheDay(): Promise<Ranked | null> {
     if (today) return today.x;
   }
   return ranked[0];
+}
+
+// Gekozen/toegekende winnaar (laatste "day"-prijs), anders de automatische keuze.
+export async function currentFilmOfTheDay(): Promise<Ranked | null> {
+  const a = await latestAward("day");
+  const v = a?.video_id ? await getCommunityVideo(a.video_id) : null;
+  if (v && v.status === "klaar") return { v, s: (await statsForVideos([v.id]))[v.id], score: 0 };
+  return filmOfTheDay();
 }

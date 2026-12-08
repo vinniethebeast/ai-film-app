@@ -25,10 +25,11 @@ export default function SocialLinks({ socials, small }: { socials?: Socials | nu
 }
 
 // Kant-en-klare caption voor een post op socials.
-export function caption(o: { title: string; maker?: string | null; studio?: string | null; link: string; theme?: string | null; featured?: boolean }) {
+export function caption(o: { title: string; maker?: string | null; studio?: string | null; link: string; theme?: string | null; featured?: boolean; award?: string | null }) {
   const tag = (o.theme ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   return [
     `${o.title} 🎬`,
+    o.award ? `🏆 ${o.award} on Deepreel` : "",
     o.featured ? `Featured film by ${o.studio ? "@" + o.studio : o.maker ?? "a Deepreel maker"}` : o.studio ? `By @${o.studio}` : o.maker ? `By ${o.maker}` : "",
     `Watch the full film on Deepreel 👉 ${o.link}`,
     ["#aifilm", "#aishortfilm", "#aicinema", "#deepreel", tag && `#${tag}`].filter(Boolean).join(" "),

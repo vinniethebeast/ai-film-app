@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { filmOfTheDay, type Ranked } from "@/lib/featured";
+import { currentFilmOfTheDay, type Ranked } from "@/lib/featured";
 import { makerName } from "@/lib/community";
 import { formatScore, formatViews } from "@/lib/data";
 
 export default function FilmOfTheDay() {
   const [f, setF] = useState<Ranked | null>(null);
   useEffect(() => {
-    filmOfTheDay().then(setF);
+    currentFilmOfTheDay().then(setF);
   }, []);
   if (!f) return null;
   const { v, s } = f;

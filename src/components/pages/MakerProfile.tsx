@@ -2,6 +2,7 @@
 
 import { ShareProfileButton } from "@/components/ProfileLink";
 import SocialLinks from "@/components/SocialLinks";
+import AwardBadges from "@/components/AwardBadges";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export default function MakerProfile() {
           <p className="text-neutral-400">@{p.handle}</p>
           {p.bio && <p className="mt-2 max-w-xl">{p.bio}</p>}
           <div className="mt-2"><SocialLinks socials={p.socials} /></div>
+          <div className="mt-2"><AwardBadges by="user_id" id={p.id} /></div>
           <div className="mt-3 flex flex-wrap gap-2"><FollowButton handle={p.handle} /><ShareProfileButton handle={p.handle} /></div>
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-rose-600/20 px-3 py-1 text-rose-300">{level}</span>
