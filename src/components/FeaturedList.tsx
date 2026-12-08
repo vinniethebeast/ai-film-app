@@ -7,7 +7,7 @@ import { makerName, type CommunityVideo } from "@/lib/community";
 import { formatScore } from "@/lib/data";
 import ShareSheet from "@/components/ShareSheet";
 
-// Voor de officiële Deepreel-accounts: Film of the Day + best beoordeelde films, klaar om te posten.
+// Voor de officiële Seedreel-accounts: Film of the Day + best beoordeelde films, klaar om te posten.
 const clipsOf = (v: CommunityVideo) => {
   const sc = (v.scenes ?? []).filter((s) => s.status === "klaar" && s.url).map((s) => ({ url: s.url!, start: 0, dur: s.seconds || 8 }));
   return sc.length ? sc : v.video_url ? [{ url: v.video_url, start: 0, dur: 8 }] : [];
@@ -26,7 +26,7 @@ function Row({ r, fotd }: { r: Ranked; fotd?: boolean }) {
         </p>
       </div>
       <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`featured:${v.id}`} clips={clipsOf(v)}
-        maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} featured award={fotd ? "Film of the Day" : null} kicker={fotd ? "Film of the Day" : "Featured on Deepreel"} label="Post" />
+        maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} featured award={fotd ? "Film of the Day" : null} kicker={fotd ? "Film of the Day" : "Featured on Seedreel"} label="Post" />
     </li>
   );
 }
@@ -40,7 +40,7 @@ export default function FeaturedList() {
   }, []);
   return (
     <section className="mt-8 rounded-lg bg-neutral-900 p-5">
-      <h2 className="font-bold">Featured: post on the official Deepreel accounts</h2>
+      <h2 className="font-bold">Featured: post on the official Seedreel accounts</h2>
       <p className="text-sm text-neutral-400">Each post gets a 9:16 video and a caption that credits the maker and links to their profile.</p>
       <ul className="mt-4 space-y-2">
         {day && <Row r={day} fotd />}

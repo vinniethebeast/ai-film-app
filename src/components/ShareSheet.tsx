@@ -41,7 +41,7 @@ export default function ShareSheet(p: Props) {
   const [err, setErr] = useState("");
   const profile = p.handle ? `${typeof location !== "undefined" ? location.host : ""}/@${p.handle}` : "";
 
-  const text = `${p.title} on Deepreel`;
+  const text = `${p.title} on Seedreel`;
   const caption = (platform: string) =>
     makeCaption({
       title: p.title,

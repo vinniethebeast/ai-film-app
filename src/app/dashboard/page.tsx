@@ -85,7 +85,7 @@ export default function Dashboard() {
         <Tile label="Followers" value={nl(stats.followers)} />
         <Tile label="Thumbs up" value={nl(stats.likes)} />
         <Tile label="Avg. stars" value={stats.ratings ? `★ ${formatScore(stats.avg)}` : "–"} sub={`${nl(stats.ratings)} reviews`} />
-        <Tile label="Deepreel score" value={`${score}/100`} highlight />
+        <Tile label="Seedreel score" value={`${score}/100`} highlight />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -125,7 +125,7 @@ export default function Dashboard() {
       <section className="mt-6 rounded-lg border border-neutral-800 p-5">
         <h2 className="text-lg font-bold">How advertisers see you</h2>
         <p className="mt-1 text-sm text-neutral-400">
-          Brands will soon pick makers for product placement based on reach, followers, ratings and engagement. Your Deepreel score ({score}/100) sums that up.
+          Brands will soon pick makers for product placement based on reach, followers, ratings and engagement. Your Seedreel score ({score}/100) sums that up.
         </p>
       </section>
 

@@ -65,7 +65,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
     : "No fixed characters yet.";
   const ch = d.challenge;
   const challengeText = ch
-    ? ` This film is an entry for the Deepreel Episode Challenge: episode ${ch.episode} of the series "${ch.series_title}"${ch.series_description ? ` (${ch.series_description})` : ""}. The episode brief everyone must follow: """${ch.brief}""". Stay true to the series, its characters and the brief, but make it surprising.`
+    ? ` This film is an entry for the Seedreel Episode Challenge: episode ${ch.episode} of the series "${ch.series_title}"${ch.series_description ? ` (${ch.series_description})` : ""}. The episode brief everyone must follow: """${ch.brief}""". Stay true to the series, its characters and the brief, but make it surprising.`
     : "";
   const ctxText = `Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is an episode of a series." : ""}${challengeText}`;
 

@@ -29,9 +29,9 @@ export function caption(o: { title: string; maker?: string | null; studio?: stri
   const tag = (o.theme ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   return [
     `${o.title} 🎬`,
-    o.award ? `🏆 ${o.award} on Deepreel` : "",
-    o.featured ? `Featured film by ${o.studio ? "@" + o.studio : o.maker ?? "a Deepreel maker"}` : o.studio ? `By @${o.studio}` : o.maker ? `By ${o.maker}` : "",
-    `Watch the full film on Deepreel 👉 ${o.link}`,
+    o.award ? `🏆 ${o.award} on Seedreel` : "",
+    o.featured ? `Featured film by ${o.studio ? "@" + o.studio : o.maker ?? "a Seedreel maker"}` : o.studio ? `By @${o.studio}` : o.maker ? `By ${o.maker}` : "",
+    `Watch the full film on Seedreel 👉 ${o.link}`,
     ["#aifilm", "#aishortfilm", "#aicinema", "#deepreel", tag && `#${tag}`].filter(Boolean).join(" "),
   ].filter(Boolean).join("\n");
 }
