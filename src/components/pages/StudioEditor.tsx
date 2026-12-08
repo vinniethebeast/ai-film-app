@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { studioApi, type Draft, type StudioScene } from "@/lib/studio-client";
 import { ENGINES, engineOf, fitDuration, MUSIC_PRICE, STILL_PRICE, STYLES, styleOf, type Engine, type FilmStyle } from "@/lib/models";
+import DirectorPanel, { type Plan } from "@/components/DirectorPanel";
 import CharacterManager from "@/components/CharacterManager";
 import ScenePlayer from "@/components/ScenePlayer";
 import type { Character } from "@/lib/community";
@@ -22,6 +23,7 @@ export default function StudioEditor() {
   const [busy, setBusy] = useState<string | null>(null); // welke knop bezig is
   const [cast, setCast] = useState<Character[]>([]);
   const [saved, setSaved] = useState(true);
+  const [castKey, setCastKey] = useState(0);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const load = useCallback(async () => {
@@ -75,6 +77,17 @@ export default function StudioEditor() {
   const setScene = (sid: string, patch: Partial<StudioScene>) =>
     d && update({ ...d, scenes: d.scenes.map((s) => (s.id === sid ? { ...s, ...patch } : s)) });
 
+  function applyPlan(p: Plan) {
+    if (!d) return;
+    const has = (txt: string, n: string) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(txt);
+    // Zonder serie (geen vaste cast): uiterlijk/stem direct in de prompts zetten.
+    const inline = (txt: string, kind: "look" | "voice") =>
+      d.series_id ? txt : [txt, ...p.characters.filter((c) => has(txt, c.name) && c[kind]).map((c) => `${c.name}: ${c[kind]}.`)].join(" ");
+    const fresh = p.scenes.map((s) => ({ ...newScene(), engine: STYLES[styleOf(d.studio.style)].engine, image_prompt: inline(s.image_prompt, "look"), prompt: inline(s.prompt, "voice"), seconds: s.seconds }));
+    const empty = d.scenes.every((s) => !s.stills.length && s.status === "leeg");
+    update({ ...d, title: p.title || d.title, studio: { ...d.studio, music_prompt: p.music_prompt || d.studio.music_prompt }, scenes: empty ? fresh : [...d.scenes, ...fresh] });
+  }
+
   async function run(key: string, fn: () => Promise<{ error?: string }>) {
     setBusy(key);
     setError("");
@@ -125,9 +138,15 @@ export default function StudioEditor() {
         </div>
       </div>
 
+      <div className="mt-6">
+        <DirectorPanel draftId={id} style={d.studio.style} seriesId={d.series_id} castNames={cast.map((c) => c.name)}
+          onApply={applyPlan} onCast={() => setCastKey((k) => k + 1)}
+          startOpen={d.scenes.every((s) => !s.image_prompt.trim() && !s.prompt.trim())} />
+      </div>
+
       {d.series_id && (
         <div className="mt-6">
-          <CharacterManager seriesId={d.series_id} editable onChange={setCast} />
+          <CharacterManager key={castKey} seriesId={d.series_id} editable onChange={setCast} />
         </div>
       )}
 

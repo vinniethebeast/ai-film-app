@@ -103,3 +103,7 @@ export const STYLES: Record<FilmStyle, { label: string; still: string; motion: s
   },
 };
 export const styleOf = (s?: string): FilmStyle => (s && s in STYLES ? (s as FilmStyle) : "realistic");
+
+// Regie-assistent (LLM via fal.ai OpenRouter). Eerste model dat werkt wordt gebruikt.
+export const DIRECTOR_MODELS = ["anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-4.6"];
+export const DIRECTOR_PRICE = 0.06; // ruwe schatting per plan (vragen ≈ de helft)
