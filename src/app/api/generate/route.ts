@@ -5,25 +5,50 @@ import { themes } from "@/lib/data";
 import { MODELS, MAX_SCENES, KLING_REFERENCE, costUsd, euro, falInput, type Quality } from "@/lib/models";
 
 type SceneIn = { prompt?: unknown; seconds?: unknown };
-type Character = { name: string; look: string; voice: string | null; image_url: string | null };
+type Character = { name: string; look: string; voice: string | null; image_url: string | null; voice_only?: boolean };
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const nameRe = (n: string, flags = "i") => new RegExp(`\\b${esc(n)}\\b`, flags);
+const QUOTES = /("[^"]*"|“[^”]*”)/;
 
-// Voegt vaste personages toe aan een scène: zelfde uiterlijk (referentiebeeld) en zelfde stem.
+// Past fn alleen toe op tekst buiten aanhalingstekens (dialoog blijft ongemoeid).
+const outsideQuotes = (text: string, fn: (t: string) => string) =>
+  text.split(QUOTES).map((part, i) => (i % 2 ? part : fn(part))).join("");
+
+const STYLE = "Natural cinematic acting and camera movement; characters stay in the scene and never pose for or stare into the camera.";
+
+// Voegt vaste personages toe aan een scène.
+// - Alleen wie echt in beeld is (naam buiten de dialoog, niet "alleen stem") krijgt een referentiebeeld.
+// - Stemmen worden kort als regel toegevoegd voor iedereen die genoemd wordt.
 function withCast(quality: Quality, prompt: string, seconds: number, cast: Character[]) {
-  const used = cast.filter((c) => new RegExp(`\\b${esc(c.name)}\\b`, "i").test(prompt));
+  let outside = "";
+  outsideQuotes(prompt, (t) => ((outside += ` ${t}`), t));
+  const mentioned = cast.filter((c) => nameRe(c.name).test(prompt));
+  const onScreen = mentioned.filter((c) => !c.voice_only && nameRe(c.name).test(outside));
   const base = falInput(quality, prompt, seconds) as Record<string, unknown>;
-  if (!used.length) return { endpoint: MODELS[quality].endpoint, input: base };
+  if (!mentioned.length) return { endpoint: MODELS[quality].endpoint, input: { ...base, prompt: `${prompt}\n\n${STYLE}` } };
 
-  const withImg = quality === "bioscoop" ? used.filter((c) => c.image_url).slice(0, 4) : [];
+  const withImg = quality === "bioscoop" ? onScreen.filter((c) => c.image_url).slice(0, 4) : [];
   let text = prompt;
-  const lines = used.map((c) => {
-    const n = withImg.indexOf(c);
-    const tag = n >= 0 ? ` (@Element${n + 1})` : "";
-    if (tag) text = text.replace(new RegExp(`\\b${esc(c.name)}\\b`, "gi"), `${c.name}${tag}`);
-    return `${c.name}${tag}: ${c.look}${c.voice ? ` Voice: ${c.voice}.` : ""}`;
+  withImg.forEach((c, n) => {
+    let first = true;
+    text = outsideQuotes(text, (t) =>
+      t.replace(nameRe(c.name, "gi"), (m) => {
+        if (!first) return m;
+        first = false;
+        return `${m} (@Element${n + 1})`;
+      }),
+    );
   });
-  const full = `Recurring characters, keep their appearance and voice exactly the same in every shot:\n${lines.join("\n")}\n\nScene:\n${text}`;
+  const looks = onScreen.filter((c) => !withImg.includes(c)).map((c) => `${c.name}: ${c.look}`);
+  const voices = mentioned.filter((c) => c.voice).map((c) => `${c.name}: ${c.voice}`);
+  const full = [
+    text,
+    looks.length ? `Characters: ${looks.join(". ")}.` : "",
+    voices.length ? `Voices: ${voices.join("; ")}.` : "",
+    STYLE,
+  ].filter(Boolean).join("\n\n");
+
   if (!withImg.length) return { endpoint: MODELS[quality].endpoint, input: { ...base, prompt: full } };
   return {
     endpoint: KLING_REFERENCE,
@@ -78,7 +103,7 @@ export async function POST(req: Request) {
   }
   let cast: Character[] = [];
   if ("series_id" in seriesFields) {
-    const { data: ch } = await db.from("characters").select("name,look,voice,image_url").eq("series_id", seriesFields.series_id);
+    const { data: ch } = await db.from("characters").select("*").eq("series_id", seriesFields.series_id);
     cast = (ch ?? []) as Character[];
   }
 

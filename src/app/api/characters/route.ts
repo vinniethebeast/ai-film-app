@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   const name = String(body.name ?? "").trim().slice(0, 40);
   const look = String(body.look ?? "").trim().slice(0, 600);
   const voice = String(body.voice ?? "").trim().slice(0, 300);
+  const voice_only = Boolean(body.voice_only);
   if (!name || look.length < 10) return NextResponse.json({ error: "Geef een naam en een uiterlijk (min. 10 tekens)." }, { status: 400 });
 
   const db = admin();
@@ -25,10 +26,10 @@ export async function POST(req: Request) {
   if ((count ?? 0) >= 4) return NextResponse.json({ error: "Maximaal 4 vaste personages per serie." }, { status: 400 });
 
   let image_url: string | null = null;
-  try {
+  if (!voice_only) try {
     const r = await fal().subscribe(PORTRAIT_MODEL, {
       input: {
-        prompt: `Cinematic character reference portrait, front facing, head and shoulders, neutral expression, plain dark background, soft studio light, photorealistic film still. ${look}`,
+        prompt: `Candid documentary photograph, front facing head and shoulders, neutral relaxed expression, natural skin texture with pores and small imperfections, no makeup, no retouching, plain grey background, soft natural window light, shot on 35mm film, realistic, not a model, not glamorous. ${look}`,
         image_size: "portrait_4_3",
         num_images: 1,
       },
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   }
 
   const { data, error } = await db.from("characters")
-    .insert({ series_id: serie.id, user_id: user.id, name, look, voice, image_url })
+    .insert({ series_id: serie.id, user_id: user.id, name, look, voice, image_url, ...(voice_only ? { voice_only } : {}) })
     .select("*").single();
   if (error) return NextResponse.json({ error: `Opslaan mislukt (${error.message}).` }, { status: 500 });
   return NextResponse.json(data);

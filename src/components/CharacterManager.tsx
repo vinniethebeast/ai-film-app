@@ -11,6 +11,7 @@ export default function CharacterManager({ seriesId, editable, onChange }: { ser
   const [name, setName] = useState("");
   const [look, setLook] = useState("");
   const [voice, setVoice] = useState("");
+  const [voiceOnly, setVoiceOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -28,13 +29,18 @@ export default function CharacterManager({ seriesId, editable, onChange }: { ser
     const r = await fetch("/api/characters", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
-      body: JSON.stringify({ series_id: seriesId, name, look, voice }),
+      body: JSON.stringify({ series_id: seriesId, name, look, voice, voice_only: voiceOnly }),
     });
     const j = await r.json().catch(() => ({ error: "Er ging iets mis." }));
     setBusy(false);
     if (!r.ok) return setErr(j.error);
     setList([...list, j]);
-    setName(""); setLook(""); setVoice(""); setOpen(false);
+    setName(""); setLook(""); setVoice(""); setVoiceOnly(false); setOpen(false);
+  }
+
+  async function toggleVoice(c: Character) {
+    const { error } = await getSupabase()!.from("characters").update({ voice_only: !c.voice_only }).eq("id", c.id);
+    if (!error) setList(list.map((x) => (x.id === c.id ? { ...x, voice_only: !c.voice_only } : x)));
   }
 
   async function remove(id: string) {
@@ -55,11 +61,22 @@ export default function CharacterManager({ seriesId, editable, onChange }: { ser
         {list.map((c) => (
           <div key={c.id} className="w-36 text-xs">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.image_url ? <img src={c.image_url} alt={c.name} className="aspect-[3/4] w-full rounded object-cover" /> : <div className="aspect-[3/4] rounded bg-neutral-800" />}
+            {c.image_url && !c.voice_only ? (
+              <img src={c.image_url} alt={c.name} className="aspect-[3/4] w-full rounded object-cover" />
+            ) : (
+              <div className="flex aspect-[3/4] items-center justify-center rounded bg-neutral-800 text-3xl">🎙</div>
+            )}
             <p className="mt-1 font-bold">{c.name}</p>
             <p className="line-clamp-3 text-neutral-400">{c.look}</p>
             {c.voice && <p className="mt-0.5 line-clamp-2 text-neutral-500">🎙 {c.voice}</p>}
-            {editable && <button type="button" onClick={() => remove(c.id)} className="mt-1 text-neutral-500 underline">verwijderen</button>}
+            {editable && (
+              <div className="mt-1 flex flex-col items-start gap-0.5">
+                <label className="flex items-center gap-1 text-neutral-400">
+                  <input type="checkbox" checked={Boolean(c.voice_only)} onChange={() => toggleVoice(c)} /> alleen stem
+                </label>
+                <button type="button" onClick={() => remove(c.id)} className="text-neutral-500 underline">verwijderen</button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -69,9 +86,13 @@ export default function CharacterManager({ seriesId, editable, onChange }: { ser
             <input className={input} maxLength={40} placeholder="Naam, bijv. Mara" value={name} onChange={(e) => setName(e.target.value)} />
             <textarea className={input} rows={3} maxLength={600} placeholder="Uiterlijk (Engels werkt het best): woman, 35, short black hair, scar on left cheek, worn grey colony uniform" value={look} onChange={(e) => setLook(e.target.value)} />
             <input className={input} maxLength={300} placeholder="Stem: low, calm female voice, slight rasp" value={voice} onChange={(e) => setVoice(e.target.value)} />
+            <label className="flex items-center gap-2 text-sm text-neutral-300">
+              <input type="checkbox" checked={voiceOnly} onChange={(e) => setVoiceOnly(e.target.checked)} />
+              Alleen stem, niet in beeld (bijv. een AI, verteller of stem door de radio)
+            </label>
             <div className="flex items-center gap-3">
               <button type="button" disabled={busy} onClick={add} className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-50">
-                {busy ? "Portret wordt gemaakt…" : "Personage maken (± €0,03)"}
+                {busy ? "Bezig…" : voiceOnly ? "Personage maken (gratis)" : "Personage maken (± $0.03)"}
               </button>
               <button type="button" onClick={() => setOpen(false)} className="text-sm text-neutral-400 underline">Annuleren</button>
             </div>

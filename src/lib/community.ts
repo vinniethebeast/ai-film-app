@@ -114,7 +114,7 @@ export const sceneUrls = (v: Pick<CommunityVideo, "scenes" | "video_url">) => {
   return urls.length ? urls : v.video_url ? [v.video_url] : [];
 };
 
-export type Character = { id: string; series_id: string; user_id: string; name: string; look: string; voice: string | null; image_url: string | null };
+export type Character = { id: string; series_id: string; user_id: string; name: string; look: string; voice: string | null; image_url: string | null; voice_only?: boolean };
 
 export async function charactersOf(seriesId: string) {
   const sb = getSupabase();
