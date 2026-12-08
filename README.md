@@ -1,4 +1,4 @@
-# Seedreel (werknaam)
+# Deepreel
 
 Platform voor AI-films: makers posten, kijkers ontdekken, beoordelen en steunen.
 
