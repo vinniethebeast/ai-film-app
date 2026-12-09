@@ -13,7 +13,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   const sid = String(form?.get("scene_id") ?? "");
-  const seconds = Math.min(10, Math.max(3, Number(form?.get("seconds")) || 5));
+  const seconds = Math.min(15, Math.max(3, Number(form?.get("seconds")) || 5));
   const sc = d.scenes.find((s) => s.id === sid);
   if (!sc) return NextResponse.json({ error: "Scene not found." }, { status: 404 });
   if (!sc.still) return NextResponse.json({ error: "Pick an image first." }, { status: 400 });

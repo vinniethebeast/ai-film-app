@@ -2,15 +2,16 @@
 // zodat elk deel eindigt op een cliffhanger ("deel 2 op Seedreel, link in bio").
 import type { Clip } from "./vertical";
 import { readyScenes } from "./episodes";
+import { dialogueOf } from "./dialogue";
 
 export type Part = { n: number; of: number; start: number; end: number; clips: Clip[] };
-type VideoLike = { scenes?: { status?: string; url?: string; seconds?: number }[] | null; video_url?: string | null };
+type VideoLike = { scenes?: { status?: string; url?: string; seconds?: number; prompt?: string }[] | null; video_url?: string | null };
 
 export const PART_TARGET = 75; // seconden
 const PART_MAX = 95;
 
 export function splitParts(v: VideoLike, target = PART_TARGET): Part[] {
-  const sc = readyScenes(v.scenes).map((s) => ({ url: s.url!, seconds: Number(s.seconds) || 8 }));
+  const sc = readyScenes(v.scenes).map((s) => ({ url: s.url!, seconds: Number(s.seconds) || 8, caption: dialogueOf((s as { prompt?: string }).prompt)?.line }));
   const list = sc.length ? sc : v.video_url ? [{ url: v.video_url, seconds: 8 }] : [];
   if (!list.length) return [];
   const total = list.reduce((t, s) => t + s.seconds, 0);
@@ -31,7 +32,7 @@ export function splitParts(v: VideoLike, target = PART_TARGET): Part[] {
       len = 0;
       start = at;
     }
-    cur.push({ url: s.url, start: 0, dur: s.seconds });
+    cur.push({ url: s.url, start: 0, dur: s.seconds, caption: (s as { caption?: string }).caption });
     len += s.seconds;
     at += s.seconds;
   });

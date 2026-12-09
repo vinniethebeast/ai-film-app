@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fal, DAILY_BUDGET_USD } from "@/lib/server/admin";
-import { budgetLeft, editLock, keep, loadDraft, patchDraft, sceneId, syncPublished, type StudioScene } from "@/lib/server/studio";
-import { engineOf, fitDuration, formatOf, styleOf } from "@/lib/models";
+import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, sceneId, seriesBible, syncPublished, type StudioScene } from "@/lib/server/studio";
+import { engineOf, fitDuration, formatOf, styleOf, VOICES } from "@/lib/models";
 import { MAX_STUDIO_SCENES } from "@/lib/episodes";
 import { themes } from "@/lib/data";
 
@@ -36,8 +36,18 @@ export async function GET(req: Request, ctx: RouteContext<"/api/studio/[id]">) {
     });
     if (row) d = { ...d, scenes: row.scenes };
   }
+  // Seriebijbel: een nieuwe aflevering erft de vaste look en stemmen van de serie.
+  const bible = await seriesBible(castSeriesId(d), d.id);
+  const inheritLook = !d.studio.look_line && bible.look_line;
+  const missingVoices = Object.keys(bible.voices ?? {}).some((k) => !d.studio.voices?.[k]);
+  if ((inheritLook || missingVoices) && d.status !== "bezig") {
+    const row = await patchDraft(id, (row) => ({
+      studio: { ...row.studio, look_line: row.studio.look_line || bible.look_line, voices: { ...(bible.voices ?? {}), ...(row.studio.voices ?? {}) } },
+    }));
+    if (row) d = { ...d, studio: row.studio };
+  }
   const left = await budgetLeft(d.user_id);
-  return NextResponse.json({ ...d, budget: { limit: DAILY_BUDGET_USD, left: Math.max(0, Number(left.toFixed(2))) } });
+  return NextResponse.json({ ...d, bible, budget: { limit: DAILY_BUDGET_USD, left: Math.max(0, Number(left.toFixed(2))) } });
 }
 
 // Teksten opslaan: titel, scènes (volgorde, prompts, lengte), muziek-prompt, filmlook. Kost niets.
@@ -88,6 +98,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
           look: body.studio.look === "schoon" ? "schoon" : "film",
           style: styleOf(body.studio.style ?? row.studio.style),
           format: formatOf(body.studio.format ?? row.studio.format),
+          look_line: String(body.studio.look_line ?? row.studio.look_line ?? "").slice(0, 300) || undefined,
+          voices: cleanVoices(body.studio.voices ?? row.studio.voices),
+          storyboard_ok: typeof body.studio.storyboard_ok === "boolean" ? body.studio.storyboard_ok : row.studio.storyboard_ok,
         };
       }
       return out;
@@ -98,4 +111,14 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
   }
   if (refused) return NextResponse.json({ error: refused }, { status: 400 });
   return NextResponse.json({ ok: true });
+}
+
+function cleanVoices(v: unknown): Record<string, string> | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const ok = new Set(VOICES.map((x) => x.id));
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>).slice(0, 8)) {
+    if (typeof val === "string" && ok.has(val)) out[String(k).slice(0, 40)] = val;
+  }
+  return Object.keys(out).length ? out : undefined;
 }

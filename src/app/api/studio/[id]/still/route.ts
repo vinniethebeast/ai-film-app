@@ -35,6 +35,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
         : `The characters are the people from the reference images (${who}): keep their recognisable features, hair and clothing, but draw them fully in the art style below.`
       : "",
     imagePrompt,
+    d.studio.look_line && !imagePrompt.includes(d.studio.look_line) ? d.studio.look_line : "",
     STYLES[style].still,
   ].filter(Boolean).join(" ");
 

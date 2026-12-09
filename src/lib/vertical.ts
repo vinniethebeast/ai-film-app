@@ -3,7 +3,7 @@
 // Maakt in de browser een 9:16 video (720x1280) voor TikTok/Reels/Shorts:
 // clips achter elkaar, watermerk met profiellink en een eindkaart. Kost niets (geen AI).
 
-export type Clip = { url: string; start: number; dur: number };
+export type Clip = { url: string; start: number; dur: number; caption?: string }; // caption = ondertitel (dialoog), veel kijkers kijken zonder geluid
 export type VerticalOpts = {
   clips: Clip[];
   title: string;
@@ -59,7 +59,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   return Math.min(lines.length, 3) * lh;
 }
 
-function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement | null, o: VerticalOpts, t: number) {
+function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement | null, o: VerticalOpts, t: number, caption?: string) {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);
   if (v && v.videoWidth) {
@@ -102,6 +102,27 @@ function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement | null, o:
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   ctx.fillText(o.link, W / 2, H - 110);
   ctx.shadowBlur = 0;
+  if (caption) {
+    ctx.shadowBlur = 0;
+    ctx.font = "800 40px system-ui, sans-serif";
+    ctx.lineWidth = 8;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.fillStyle = "#fff";
+    const words = caption.split(" ");
+    const lines: string[] = [];
+    let line = "";
+    for (const w of words) {
+      const tt = line ? line + " " + w : w;
+      if (ctx.measureText(tt).width > W - 120 && line) { lines.push(line); line = w; } else line = tt;
+    }
+    if (line) lines.push(line);
+    lines.slice(0, 3).forEach((l, k, arr) => {
+      const y = H - 300 - (arr.length - 1 - k) * 50;
+      ctx.strokeText(l, W / 2, y);
+      ctx.fillText(l, W / 2, y);
+    });
+  }
 }
 
 function drawEnd(ctx: CanvasRenderingContext2D, o: VerticalOpts) {
@@ -215,7 +236,7 @@ export async function renderVertical(o: VerticalOpts): Promise<{ blob: Blob; ext
     await v.play();
     const end = c.start + c.dur;
     while (!v.ended && v.currentTime < end) {
-      drawFrame(ctx, v, o, elapsed + v.currentTime - c.start);
+      drawFrame(ctx, v, o, elapsed + v.currentTime - c.start, c.caption);
       o.onProgress?.((elapsed + v.currentTime - c.start) / total);
       if (end - v.currentTime < 0.2) g.linearRampToValueAtTime(0, ac.currentTime + 0.15);
       await wait(1000 / 30);

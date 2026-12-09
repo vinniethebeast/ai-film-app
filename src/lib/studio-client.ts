@@ -12,6 +12,7 @@ export type StudioScene = {
   still?: string;
   status: "leeg" | "bezig" | "klaar" | "mislukt";
   url?: string;
+  audio_url?: string;
 };
 
 export type Draft = {
@@ -26,7 +27,11 @@ export type Draft = {
   video_url?: string | null;
   budget?: { limit: number; left: number };
   scenes: StudioScene[];
-  studio: { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16" };
+  studio: {
+    music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16";
+    look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
+  };
+  bible?: { look_line?: string; voices?: Record<string, string>; music_url?: string; music_prompt?: string };
   cost_usd: number;
   challenge_id?: string | null;
   challenge?: {

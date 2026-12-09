@@ -17,10 +17,15 @@ export type StudioScene = {
   request_id?: string;
   endpoint?: string;
   url?: string;
+  audio_url?: string; // vaste stem (voice-over of lipsync)
 };
 
 // spend: logboek [unix-seconden, usd] voor het dagbudget (ook als een project meerdere dagen loopt).
-export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16"; spend?: [number, number][] };
+// look_line: vaste stijlregel onder elk beeld. voices: personage → stem-id. storyboard_ok: beelden goedgekeurd, dan pas animeren.
+export type StudioMeta = {
+  music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16"; spend?: [number, number][];
+  look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
+};
 
 export type Draft = {
   id: string;
@@ -178,6 +183,20 @@ export async function seriesCast(seriesId: string | null): Promise<Character[]> 
   if (!seriesId) return [];
   const { data } = await admin().from("characters").select("*").eq("series_id", seriesId);
   return (data ?? []) as Character[];
+}
+
+// Seriebijbel: vaste look, stemmen en serietune uit eerdere afleveringen van dezelfde serie (geen extra tabel nodig).
+export async function seriesBible(seriesId: string | null, excludeId: string) {
+  if (!seriesId) return {} as { look_line?: string; voices?: Record<string, string>; music_url?: string; music_prompt?: string };
+  const { data } = await admin().from("videos").select("id,studio,created_at").eq("series_id", seriesId).neq("id", excludeId).order("created_at", { ascending: true });
+  const out: { look_line?: string; voices?: Record<string, string>; music_url?: string; music_prompt?: string } = {};
+  for (const v of data ?? []) {
+    const st = (v.studio ?? {}) as StudioMeta;
+    if (!out.look_line && st.look_line) out.look_line = st.look_line;
+    if (st.voices) out.voices = { ...st.voices, ...(out.voices ?? {}) };
+    if (!out.music_url && st.music_url) { out.music_url = st.music_url; out.music_prompt = st.music_prompt; }
+  }
+  return out;
 }
 
 export async function saveDraft(id: string, patch: Partial<Pick<Draft, "scenes" | "studio" | "cost_usd" | "title" | "theme" | "description" | "status">> & Record<string, unknown>) {

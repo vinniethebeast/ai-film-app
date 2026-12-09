@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, editLock, keep, loadDraft, patchDraft, withCost } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, seriesBible, withCost } from "@/lib/server/studio";
 import { MUSIC_MODEL, MUSIC_PRICE } from "@/lib/models";
 
 export const maxDuration = 60;
@@ -14,6 +14,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
   const locked = editLock(d);
   if (locked) return locked;
   const body = await req.json().catch(() => ({}));
+  // Serietune: dezelfde muziek als eerdere afleveringen, gratis.
+  if (body.reuse === true) {
+    const bible = await seriesBible(castSeriesId(d), d.id);
+    if (!bible.music_url) return NextResponse.json({ error: "This series has no theme yet." }, { status: 400 });
+    const row = await patchDraft(id, (row) => ({ studio: { ...row.studio, music_url: bible.music_url, music_prompt: bible.music_prompt ?? row.studio.music_prompt } }));
+    return NextResponse.json({ studio: row?.studio });
+  }
   const musicPrompt = String(body.music_prompt ?? d.studio.music_prompt ?? "").trim().slice(0, 500);
   if (musicPrompt.length < 5) return NextResponse.json({ error: "Describe the music." }, { status: 400 });
   if ((await budgetLeft(d.user_id)) < MUSIC_PRICE) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });

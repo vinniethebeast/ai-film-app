@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { studioApi, studioUpload, type Draft, type StudioScene } from "@/lib/studio-client";
 import { renderStillMotion } from "@/lib/stillmotion";
-import { ENGINES, engineOf, fitDuration, MUSIC_PRICE, STILL_PRICE, STYLES, styleOf, type Engine, type FilmStyle } from "@/lib/models";
+import { ENGINES, engineOf, fitDuration, LIPSYNC_PER_SEC, MUSIC_PRICE, STILL_PRICE, STYLES, styleOf, VOICES, voiceOf, type Engine, type FilmStyle } from "@/lib/models";
+import { dialogueOf } from "@/lib/dialogue";
 import DirectorPanel, { type Plan } from "@/components/DirectorPanel";
 import CharacterManager from "@/components/CharacterManager";
 import EpisodePlayer from "@/components/EpisodePlayer";
@@ -44,7 +45,7 @@ export default function StudioEditor() {
       return {
         ...r.data!,
         title: prev.title,
-        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style, format: prev.studio.format },
+        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style, format: prev.studio.format, look_line: prev.studio.look_line ?? r.data!.studio.look_line, voices: { ...(r.data!.studio.voices ?? {}), ...(prev.studio.voices ?? {}) }, storyboard_ok: prev.studio.storyboard_ok ?? r.data!.studio.storyboard_ok },
         scenes: prev.scenes.map((s) => {
           const srv = byId.get(s.id);
           return srv ? { ...srv, image_prompt: s.image_prompt, prompt: s.prompt, seconds: s.seconds, engine: s.engine } : s;
@@ -100,7 +101,7 @@ export default function StudioEditor() {
       [txt, ...loose.filter((c) => has(txt, c.name) && c[kind]).map((c) => `${c.name}: ${c[kind]}.`)].join(" ");
     const fresh = p.scenes.map((s) => ({ ...newScene(), engine: STYLES[styleOf(d.studio.style)].engine, image_prompt: inline(s.image_prompt, "look"), prompt: inline(s.prompt, "voice"), seconds: s.seconds }));
     const empty = d.scenes.every((s) => !s.stills.length && s.status === "leeg");
-    update({ ...d, title: p.title || d.title, studio: { ...d.studio, music_prompt: p.music_prompt || d.studio.music_prompt }, scenes: (empty ? fresh : [...d.scenes, ...fresh]).slice(0, MAX_STUDIO_SCENES) });
+    update({ ...d, title: p.title || d.title, studio: { ...d.studio, music_prompt: p.music_prompt || d.studio.music_prompt, look_line: d.studio.look_line || p.look_line || undefined, voices: { ...Object.fromEntries(p.characters.filter((c) => c.voice_id).map((c) => [c.name, c.voice_id!])), ...(d.studio.voices ?? {}) }, storyboard_ok: false }, scenes: (empty ? fresh : [...d.scenes, ...fresh]).slice(0, MAX_STUDIO_SCENES) });
   }
 
   // Meerdere scènes achter elkaar maken (beelden of animaties), met stopknop.
@@ -155,6 +156,9 @@ export default function StudioEditor() {
   };
   const needImages = d.scenes.filter((s) => s.image_prompt.trim().length >= 10 && !s.stills.length && s.status !== "bezig");
   const needAnim = d.scenes.filter((s) => s.still && s.prompt.trim().length >= 5 && !/^slow zoom/i.test(s.prompt.trim()) && (s.status === "leeg" || s.status === "mislukt"));
+  const withStill = d.scenes.filter((s) => s.still || s.status === "klaar").length;
+  const boardReady = d.scenes.length > 0 && withStill === d.scenes.length;
+  const speakers = Array.from(new Set([...cast.map((c) => c.name), ...Object.keys(d.studio.voices ?? {}), ...d.scenes.map((s) => dialogueOf(s.prompt)?.name).filter(Boolean) as string[]])).slice(0, 8);
   const animCost = needAnim.reduce((t, s) => t + s.seconds * ENGINES[engineOf(s.engine)].perSec, 0);
   const lastReady = published && ready.length === 1 ? ready[0].id : null;
 
@@ -270,9 +274,31 @@ export default function StudioEditor() {
         </div>
       )}
 
+      {/* Seriebijbel: vaste look en vaste stemmen (erft van eerdere afleveringen) */}
+      <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+        <h2 className="font-bold">Look & voices{d.series_id ? " of this series" : ""}</h2>
+        <p className="text-xs text-neutral-500">The look line is added to every image, so all shots feel like one film. Each character keeps one fixed voice.{d.series_id ? " New episodes take these over." : ""}</p>
+        <input className={`${input} mt-2`} maxLength={300} value={d.studio.look_line ?? ""}
+          onChange={(e) => update({ ...d, studio: { ...d.studio, look_line: e.target.value } })}
+          placeholder="E.g. shot on ARRI Alexa, anamorphic 40mm, desaturated teal and sodium-orange grade, hard top light, haze, fine film grain" />
+        {speakers.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-3">
+            {speakers.map((n) => (
+              <label key={n} className="flex items-center gap-2 rounded bg-neutral-800 px-3 py-1.5 text-sm">
+                <b>{n}</b>
+                <select value={voiceOf(d.studio.voices?.[n])} onChange={(e) => update({ ...d, studio: { ...d.studio, voices: { ...(d.studio.voices ?? {}), [n]: e.target.value } } })}
+                  className="rounded bg-neutral-900 px-2 py-1 text-sm">
+                  {VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
+      </section>
+
       <div className="mt-8 space-y-6">
         {d.scenes.map((sc, idx) => (
-          <section key={sc.id} className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+          <section key={sc.id} id={`scene-${sc.id}`} className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">Scene {idx + 1}</h2>
               <div className="flex items-center gap-2 text-sm">
@@ -398,6 +424,41 @@ export default function StudioEditor() {
                     {busy === `zoom-${sc.id}` ? "Making zoom…" : "Slow zoom (free)"}
                   </button>
                 </div>
+                {(() => {
+                  const dl = dialogueOf(sc.prompt);
+                  if (!dl || !sc.still) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded bg-neutral-800/60 p-2 text-sm">
+                      <span className="text-neutral-400">{dl.name}&apos;s fixed voice:</span>
+                      {!dl.offscreen && (
+                        <button disabled={locked || sc.status === "bezig"} className="rounded bg-rose-600 px-3 py-1 font-bold disabled:opacity-40"
+                          title="Speaks the line with the character's fixed voice and makes the face on this image talk. Best for close-ups."
+                          onClick={() => run(`lip-${sc.id}`, () => studioApi(`/${id}/voice`, "POST", { scene_id: sc.id, mode: "lipsync", prompt: sc.prompt }))}>
+                          {busy === `lip-${sc.id}` ? "Recording…" : `Lip sync (±${usd(5 * LIPSYNC_PER_SEC + 0.01)})`}
+                        </button>
+                      )}
+                      <button disabled={locked || sc.status === "bezig"} className="rounded bg-neutral-700 px-3 py-1 font-bold disabled:opacity-40"
+                        title="The line as a voice from off screen, under a free slow zoom. No lip sync needed."
+                        onClick={() => run(`vo-${sc.id}`, async () => {
+                          const v = await studioApi<{ audio_url: string; seconds: number }>(`/${id}/voice`, "POST", { scene_id: sc.id, mode: "voiceover", prompt: sc.prompt });
+                          if (v.error) return v;
+                          try {
+                            const secs = Math.min(15, Math.max(5, Math.ceil(v.data!.seconds + 1)));
+                            const blob = await renderStillMotion(sc.still!, secs, d.studio.format === "9:16", v.data!.audio_url);
+                            const f = new FormData();
+                            f.append("file", blob, "zoom");
+                            f.append("scene_id", sc.id);
+                            f.append("seconds", String(secs));
+                            return await studioUpload(`/${id}/still-motion`, f);
+                          } catch {
+                            return { error: "Making the voice-over failed. Try again." };
+                          }
+                        })}>
+                        {busy === `vo-${sc.id}` ? "Recording…" : "Slow zoom + voice-over ($0.01)"}
+                      </button>
+                    </div>
+                  );
+                })()}
                 {!sc.still && <p className="mt-1 text-xs text-neutral-500">Make and pick an image first.</p>}
                 {sc.still && <p className="mt-1 text-xs text-neutral-500">Tip: use Slow zoom for quiet shots without dialogue (free), Animate only where people move or talk.</p>}
                 <div className="mt-3">
@@ -424,6 +485,33 @@ export default function StudioEditor() {
         )}
       </div>
 
+      {/* Storyboard: eerst alle beelden goedkeuren, dan pas (dure) animatie. Zo werken profs. */}
+      {withStill > 1 && (
+        <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold">Storyboard {d.studio.storyboard_ok && <span className="text-sm text-emerald-400">✓ approved</span>}</h2>
+            {boardReady && (
+              <button onClick={() => update({ ...d, studio: { ...d.studio, storyboard_ok: !d.studio.storyboard_ok } })}
+                className={`rounded px-4 py-1.5 text-sm font-bold ${d.studio.storyboard_ok ? "bg-neutral-800" : "bg-white text-black"}`}>
+                {d.studio.storyboard_ok ? "Reopen storyboard" : "Approve storyboard"}
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-neutral-500">Images cost cents, video costs dollars. Check that faces, look and story flow are right before you animate.</p>
+          <div className={`mt-3 grid gap-2 ${d.studio.format === "9:16" ? "grid-cols-4 md:grid-cols-8" : "grid-cols-3 md:grid-cols-6"}`}>
+            {d.scenes.map((s, i) => (
+              <a key={s.id} href={`#scene-${s.id}`} className="relative block overflow-hidden rounded bg-neutral-800">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {s.still ? <img src={s.still} alt="" className={`w-full object-cover ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`} />
+                  : <div className={`flex w-full items-center justify-center text-xs text-neutral-500 ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`}>no image</div>}
+                <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold">{i + 1} · {s.seconds}s</span>
+                {/^slow zoom/i.test(s.prompt.trim()) && <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px]">zoom</span>}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Alles in één keer: handig voor lange afleveringen */}
       {(needImages.length > 1 || needAnim.length > 1 || batch) && (
         <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
@@ -447,7 +535,12 @@ export default function StudioEditor() {
                   Make images for {needImages.length} scenes ({usd(needImages.length * STILL_PRICE)})
                 </button>
               ))}
-              {needAnim.length > 1 && (ask === "all-anim" ? (
+              {needAnim.length > 1 && !d.studio.storyboard_ok && (
+                <span className="rounded bg-neutral-800 px-3 py-1.5 text-neutral-300">
+                  {boardReady ? "Check the storyboard below and approve it, then animate all." : "First make and pick an image for every scene (storyboard)."}
+                </span>
+              )}
+              {needAnim.length > 1 && d.studio.storyboard_ok && (ask === "all-anim" ? (
                 <span className="flex flex-wrap items-center gap-2 rounded bg-neutral-800 px-3 py-1.5">
                   Animate {needAnim.length} scenes with their picked image for {usd(animCost)}?
                   <button disabled={locked} onClick={() => runBatch("Starting animations", needAnim, (s) => studioApi(`/${id}/animate`, "POST", { scene_id: s.id, still: s.still, prompt: s.prompt, seconds: s.seconds, engine: engineOf(s.engine) }))} className="font-bold text-rose-300">Yes</button>
@@ -484,6 +577,10 @@ export default function StudioEditor() {
           >
             {busy === "music" ? "Making music…" : `${d.studio.music_url ? "New music" : "Make music"} (${usd(MUSIC_PRICE)})`}
           </button>
+          {d.bible?.music_url && d.bible.music_url !== d.studio.music_url && (
+            <button disabled={locked} onClick={() => run("music", () => studioApi(`/${id}/music`, "POST", { reuse: true }))}
+              className="rounded bg-neutral-800 px-4 py-1.5 text-sm font-bold disabled:opacity-40">Use series theme (free)</button>
+          )}
           {d.studio.music_url && <audio src={d.studio.music_url} controls className="h-9" />}
         </div>
       </section>

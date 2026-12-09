@@ -74,6 +74,32 @@ export const formatOf = (f?: string): Format => (f === "9:16" ? "9:16" : "16:9")
 export const MOTION_GUIDE =
   "The first frame is the exact starting image: keep every face, outfit, prop and the lighting identical to it. The described action is the main event (one clear action, real-time speed); everything else stays subtly alive. One continuous shot, no cuts. Characters speak only the quoted lines, with matching lip-sync. Natural ambient sound that fits the location. No on-screen text, subtitles or logos.";
 export const STUDIO_DURATIONS = [3, 4, 5, 6, 8, 10];
+// Vaste stemmen per personage (MiniMax Speech 2.8 HD, $0.10 per 1.000 tekens) en lipsync op een still
+// (H3 Max Lip Sync: beeld + stem → pratend gezicht, $0.08/s 768P, minimaal 5 sec audio). Onderzoek 9 dec 2026:
+// de ingebouwde stem van een videomodel kan per clip anders klinken; makers gebruiken vaste TTS-stemmen.
+export const TTS_MODEL = "fal-ai/minimax/speech-2.8-hd";
+export const TTS_PRICE_PER_CHAR = 0.0001;
+export const LIPSYNC_MODEL = "minimax/h3-max/lip-sync/image-to-video";
+export const LIPSYNC_PER_SEC = 0.08;
+export const VOICES: { id: string; label: string }[] = [
+  { id: "Wise_Woman", label: "Wise woman" },
+  { id: "Calm_Woman", label: "Calm woman" },
+  { id: "Inspirational_girl", label: "Young woman, warm" },
+  { id: "Lively_Girl", label: "Young woman, lively" },
+  { id: "Sweet_Girl_2", label: "Girl, soft" },
+  { id: "Abbess", label: "Older woman, solemn" },
+  { id: "Deep_Voice_Man", label: "Man, deep" },
+  { id: "Determined_Man", label: "Man, determined" },
+  { id: "Patient_Man", label: "Man, patient" },
+  { id: "Elegant_Man", label: "Man, elegant" },
+  { id: "Imposing_Manner", label: "Man, imposing" },
+  { id: "Casual_Guy", label: "Young man, casual" },
+  { id: "Young_Knight", label: "Young man, brave" },
+  { id: "Decent_Boy", label: "Boy" },
+  { id: "Friendly_Person", label: "Neutral, friendly" },
+];
+export const voiceOf = (id?: string) => (VOICES.some((v) => v.id === id) ? id! : "Friendly_Person");
+
 export const MUSIC_MODEL = "fal-ai/stable-audio-25/text-to-audio";
 export const MUSIC_PRICE = 0.2;
 

@@ -14,7 +14,8 @@ type Q = { q: string; options: string[] };
 export type Plan = {
   title: string;
   logline: string;
-  characters: { name: string; look: string; voice: string }[];
+  characters: { name: string; look: string; voice: string; voice_id?: string }[];
+  look_line?: string;
   scenes: { image_prompt: string; prompt: string; seconds: number }[];
   music_prompt: string;
 };
