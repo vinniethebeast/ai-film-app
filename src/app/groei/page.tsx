@@ -8,6 +8,7 @@ import AwardPicker from "@/components/AwardPicker";
 import ChallengeAdmin from "@/components/ChallengeAdmin";
 import ModerationPanel from "@/components/ModerationPanel";
 import PostPlan from "@/components/PostPlan";
+import { useWaitlist } from "@/components/CreatorsPitch";
 import DirectorRulesAdmin from "@/components/DirectorRulesAdmin";
 
 // Groei-overzicht voor de beheerder: aanmeldingen, bronnen, bezoekers, shares.
@@ -30,6 +31,7 @@ export default function Groei() {
   const [views, setViews] = useState(0);
   const [err, setErr] = useState("");
   const [now, setNow] = useState(0);
+  const waitlist = useWaitlist();
 
   useEffect(() => {
     if (user?.id !== ADMIN) return;
@@ -81,12 +83,13 @@ export default function Groei() {
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8">
       <h1 className="text-3xl font-black">Growth</h1>
       {err && <p className="mt-3 rounded bg-amber-500/10 p-3 text-sm text-amber-200">{err}</p>}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-6">
         <Tile label="Accounts" value={prof.length} />
         <Tile label="New accounts (7d)" value={signups7} />
         <Tile label="Visitors (7d)" value={visitors7} />
         <Tile label="Shares (30d)" value={shares.length} />
         <Tile label="Film views (all)" value={views} />
+        <Tile label="Creator waitlist" value={new Set(waitlist.map((w) => w.user_id)).size} />
       </div>
 
       <PostPlan />

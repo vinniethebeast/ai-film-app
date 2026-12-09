@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import TermsGate from "@/components/TermsGate";
 import { canCreate } from "@/lib/creators";
+import CreatorsPitch from "@/components/CreatorsPitch";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { studioApi } from "@/lib/studio-client";
 import { themes } from "@/lib/data";
@@ -38,10 +39,7 @@ export default function StudioHome() {
   if (loading) return null;
   if (!user || !canCreate(user.id))
     return (
-      <main className="mx-auto max-w-lg px-4 pt-16 text-center">
-        <h1 className="text-3xl font-black">Studio</h1>
-        <p className="mt-4 text-neutral-300">The studio opens to everyone soon.</p>
-      </main>
+      <CreatorsPitch />
     );
 
   return (

@@ -32,7 +32,12 @@ export default function Login() {
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) setMsg({ ok: false, text: "Wrong email or password, or your email isn't confirmed yet." });
-      else return router.push("/profiel");
+      else {
+        // Terug naar waar je vandaan kwam (bv. de makerspagina), anders je profiel.
+        const back = localStorage.getItem("sr_after_login");
+        localStorage.removeItem("sr_after_login");
+        return router.push(back && back.startsWith("/") ? back : "/profiel");
+      }
     }
     setBusy(false);
   }

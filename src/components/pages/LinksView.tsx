@@ -92,7 +92,7 @@ export default function LinksView() {
       <div className="mt-6 grid grid-cols-2 gap-2 text-center text-sm font-semibold">
         <Link href="/series" className="rounded-xl bg-[#C6FF3D] py-3 text-black">All series</Link>
         <Link href="/challenge" className="rounded-xl bg-neutral-800 py-3 hover:bg-neutral-700">Episode Challenge</Link>
-        <Link href="/studio" className="col-span-2 rounded-xl border border-[#C6FF3D]/60 py-3 text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black">
+        <Link href="/creators" className="col-span-2 rounded-xl border border-[#C6FF3D]/60 py-3 text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black">
           Make your own AI series
         </Link>
       </div>
