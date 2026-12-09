@@ -312,6 +312,33 @@ export default function StudioEditor() {
                 >
                   {busy === `still-${sc.id}` ? "Making image…" : `${sc.stills.length ? "Another image" : "Make image"} (${usd(STILL_PRICE)})`}
                 </button>
+                <label className="ml-2 mt-2 inline-block cursor-pointer rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700"
+                  title="Free: use an image or clip you made elsewhere, e.g. with free generations in the fal playground (max 4 MB).">
+                  {busy === `up-${sc.id}` ? "Uploading…" : "Upload image or clip"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" className="hidden" disabled={locked}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      run(`up-${sc.id}`, async () => {
+                        let secs = sc.seconds;
+                        if (file.type.startsWith("video/")) {
+                          secs = await new Promise<number>((res) => {
+                            const v = document.createElement("video");
+                            v.preload = "metadata";
+                            v.onloadedmetadata = () => { res(Math.round(v.duration) || sc.seconds); URL.revokeObjectURL(v.src); };
+                            v.onerror = () => res(sc.seconds);
+                            v.src = URL.createObjectURL(file);
+                          });
+                        }
+                        const f = new FormData();
+                        f.append("file", file);
+                        f.append("scene_id", sc.id);
+                        f.append("seconds", String(secs));
+                        return studioUpload(`/${id}/upload`, f);
+                      });
+                    }} />
+                </label>
                 {sc.stills.length > 0 && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {sc.stills.map((u) => (
