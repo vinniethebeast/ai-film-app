@@ -10,11 +10,13 @@ export type VerticalOpts = {
   kicker?: string; // bv. "Trailer" of "Episode 2"
   link: string; // bv. seedreelai.vercel.app/@victor
   fit: "cover" | "contain";
+  badge?: string; // vast format: korte gouden tekst bovenin, alleen de eerste seconden (bv. "#1 AI film of the day on Seedreel")
   end?: { top: string; big: string; small: string }; // eigen eindkaart, bv. "Part 2" / "LINK IN BIO"
   music?: { url: string; offset: number }; // muziek van de film (Studio), vanaf deze seconde
   onProgress?: (p: number) => void;
 };
 
+const INTRO = 3; // seconden met badge en titel in beeld
 const W = 720;
 const H = 1280;
 
@@ -82,25 +84,42 @@ function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement | null, o:
       ctx.drawImage(v, 0, (H - h) / 2, w, h);
     }
   }
-  // tekst boven
+  // Vast format: gouden badge + titel alleen in het begin (INTRO sec, laatste halve seconde vervagen), daarna schoon beeld.
   ctx.textAlign = "center";
   ctx.shadowColor = "rgba(0,0,0,0.8)";
   ctx.shadowBlur = 12;
-  if (o.kicker) {
-    ctx.fillStyle = "#fb7185";
-    ctx.font = "bold 28px system-ui, sans-serif";
-    ctx.fillText(o.kicker.toUpperCase(), W / 2, 150);
+  const intro = Math.max(0, Math.min(1, (INTRO - t) / 0.5));
+  if (intro > 0) {
+    ctx.save();
+    ctx.globalAlpha = intro;
+    if (o.badge) {
+      const g = ctx.createLinearGradient(0, 70, 0, 100);
+      g.addColorStop(0, "#FFE58A");
+      g.addColorStop(0.5, "#F5C542");
+      g.addColorStop(1, "#C9961A");
+      ctx.fillStyle = g;
+      ctx.font = "800 26px system-ui, sans-serif";
+      ctx.letterSpacing = "3px";
+      ctx.fillText(o.badge.toUpperCase(), W / 2, 100);
+      ctx.letterSpacing = "0px";
+    }
+    if (o.kicker) {
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.font = "bold 24px system-ui, sans-serif";
+      ctx.fillText(o.kicker.toUpperCase(), W / 2, 150);
+    }
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 46px system-ui, sans-serif";
+    wrap(ctx, o.title, W / 2, 205, W - 80, 54);
+    ctx.restore();
   }
-  ctx.fillStyle = "#fff";
-  ctx.font = "900 52px system-ui, sans-serif";
-  wrap(ctx, o.title, W / 2, 210, W - 80, 60);
   // watermerk onder
-  ctx.font = "900 34px system-ui, sans-serif";
-  ctx.fillStyle = "#fff";
+  ctx.font = "900 28px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
   ctx.fillText("SEEDREEL", W / 2, H - 150);
-  ctx.font = "600 26px system-ui, sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.fillText(o.link, W / 2, H - 110);
+  ctx.font = "600 22px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.fillText(o.link, W / 2, H - 118);
   ctx.shadowBlur = 0;
   if (caption) {
     ctx.shadowBlur = 0;

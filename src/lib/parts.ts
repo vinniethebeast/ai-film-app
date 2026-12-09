@@ -46,9 +46,16 @@ export function partCaption(o: { title: string; part: Part; series?: string | nu
   const last = o.part.n >= o.part.of;
   const head = o.part.of > 1 ? `${o.series ? o.series + " · " : ""}${o.title} · Part ${o.part.n}/${o.part.of}` : `${o.series ? o.series + " · " : ""}${o.title}`;
   const cta = last
-    ? "Watch the whole series free on Seedreel 👉 link in bio"
-    : `Part ${o.part.n + 1} is on Seedreel 👉 link in bio`;
+    ? "Watch the whole series free on Seedreel"
+    : `Part ${o.part.n + 1} is on Seedreel`;
   const by = o.studio ? `Made by @${o.studio}` : o.maker ? `Made by ${o.maker}` : "";
   const tags = ["#aiseries", "#aifilm", "#microdrama", "#seedreel", tag && `#${tag}`, o.platform === "youtube" ? "#shorts" : ""].filter(Boolean).join(" ");
-  return [`${head} 🎬`, cta, by, "AI-generated.", tags].filter(Boolean).join("\n");
+  return [`${head} 🎬`, cta, by, "🎥 Create your own AI film 👉 link in bio", "AI-generated.", tags].filter(Boolean).join("\n");
+}
+
+// Vaste gouden badge in elke social clip. "#1" alleen voor een echte winnaar.
+export function badgeFor(o: { award?: string | null; rank?: number | null }) {
+  if (o.award) return `#1 ${o.award} on Seedreel`; // bv. "#1 Film of the Day on Seedreel"
+  if (o.rank != null && o.rank < 10) return "Top 10 AI film on Seedreel";
+  return "Made with AI on Seedreel";
 }

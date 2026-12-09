@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
-import { rankedFilms, type Ranked } from "@/lib/featured";
+import { currentFilmOfTheDay, rankedFilms, type Ranked } from "@/lib/featured";
 import { useCatalog } from "@/lib/catalog";
 import { makerName } from "@/lib/community";
 import { clock } from "@/lib/episodes";
-import { partCaption, splitParts, type Part } from "@/lib/parts";
+import { badgeFor, partCaption, splitParts, type Part } from "@/lib/parts";
 import { renderVertical } from "@/lib/vertical";
 import { SITE_HOST } from "@/lib/site";
 import { track } from "@/lib/track";
@@ -21,16 +21,18 @@ const PLATFORMS = [
   { id: "youtube", name: "YouTube Shorts", url: "https://www.youtube.com/upload" },
 ];
 
-type Slot = { r: Ranked; part: Part; continuing: boolean };
+type Slot = { r: Ranked; part: Part; continuing: boolean; badge: string };
 
 export default function PostPlan() {
   const [ranked, setRanked] = useState<Ranked[]>([]);
   const [posted, setPosted] = useState<{ target: string; created_at: string }[]>([]);
   const [more, setMore] = useState(false);
+  const [fotdId, setFotdId] = useState<string | null>(null);
   const cat = useCatalog();
 
   useEffect(() => {
     rankedFilms(100).then(setRanked);
+    currentFilmOfTheDay().then((f) => setFotdId(f?.v.id ?? null)).catch(() => {});
     getSupabase()?.from("events").select("target,created_at").eq("type", "posted").order("created_at", { ascending: false }).limit(1000)
       .then(({ data }) => setPosted((data ?? []) as typeof posted));
   }, []);
@@ -53,10 +55,11 @@ export default function PostPlan() {
       // Vandaag al een deel van gepost: het volgende deel morgen (kijkers gaan op Seedreel verder).
       if (d && new Date(d.last).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return;
       // Doorlopende series eerst (oudste post eerst), dan op score.
-      slots.push({ r, part: next, continuing: Boolean(d), sort: d ? d.last - 1e15 : i });
+      const badge = badgeFor({ award: r.v.id === fotdId ? "Film of the Day" : null, rank: i });
+      slots.push({ r, part: next, continuing: Boolean(d), sort: d ? d.last - 1e15 : i, badge });
     });
     return slots.sort((a, b) => a.sort - b.sort);
-  }, [ranked, posted]);
+  }, [ranked, posted, fotdId]);
 
   const today = new Date().toISOString().slice(0, 10);
   const postedToday = posted.filter((p) => p.created_at.slice(0, 10) === today).length;
@@ -112,6 +115,7 @@ function PostRow({ s, series, genre, onPosted }: { s: Slot; series: string | nul
       const { blob, ext } = await renderVertical({
         clips: s.part.clips,
         title: v.title,
+        badge: s.badge,
         kicker: s.part.of > 1 ? `${series ? series + " · " : ""}Part ${s.part.n}` : series ?? undefined,
         link: `${SITE_HOST}`,
         fit: "contain",
@@ -152,7 +156,7 @@ function PostRow({ s, series, genre, onPosted }: { s: Slot; series: string | nul
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-[#C6FF3D]">
-            {s.continuing ? "Continue series · " : ""}Part {s.part.n}/{s.part.of} · {clock(s.part.end - s.part.start)}
+            <span className="text-[#F5C542]">{s.badge}</span> · {s.continuing ? "Continue series · " : ""}Part {s.part.n}/{s.part.of} · {clock(s.part.end - s.part.start)}
           </p>
           <Link href={`/v/${v.id}`} className="font-semibold hover:underline">{series ? `${series} · ` : ""}{v.title}</Link>
           <p className="text-xs text-neutral-400">{makerName(v)} · {v.views} views</p>

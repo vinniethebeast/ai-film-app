@@ -4,6 +4,7 @@ import { useState } from "react";
 import { shareUrl, track } from "@/lib/track";
 import { SITE_HOST } from "@/lib/site";
 import { renderVertical, type Clip } from "@/lib/vertical";
+import { badgeFor } from "@/lib/parts";
 import { caption as makeCaption, type Socials } from "@/components/SocialLinks";
 
 type Props = {
@@ -71,6 +72,7 @@ export default function ShareSheet(p: Props) {
         clips: p.clips,
         title: p.title,
         kicker: p.kicker,
+        badge: badgeFor({ award: p.award }),
         link: profile || SITE_HOST,
         fit: p.fit ?? "contain",
         onProgress: setProgress,
