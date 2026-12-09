@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clock } from "@/lib/episodes";
+import { saveProgress } from "@/lib/progress";
 
 // Eén item = één film of aflevering, opgebouwd uit scènes (clips) die naadloos achter elkaar spelen.
 export type PlayItem = {
@@ -51,6 +52,7 @@ export default function EpisodePlayer({
   const mutedRef = useRef(false);
   const musicFor = useRef<string | null>(null);
   const unlocked = useRef(false);
+  const lastSave = useRef(0);
   const armed = useRef(false);
   const timers = useRef<{ hide?: ReturnType<typeof setTimeout>; click?: ReturnType<typeof setTimeout>; next?: ReturnType<typeof setInterval> }>({});
 
@@ -479,7 +481,18 @@ export default function EpisodePlayer({
               setPaused(true);
               music.current?.pause();
             }}
-            onTimeUpdate={(e) => k === frontRef.current && setTime(e.currentTarget.currentTime)}
+            onTimeUpdate={(e) => {
+              if (k !== frontRef.current) return;
+              const t = e.currentTarget.currentTime;
+              setTime(t);
+              // Elke ±5 sec de plek bewaren voor "Continue watching".
+              const now = Date.now();
+              if (now - lastSave.current > 5000) {
+                lastSave.current = now;
+                const it = itemOf(curRef.current.id);
+                if (it) saveProgress(it.id, offsetOf(curRef.current) + t, it.scenes.reduce((s, x) => s + x.seconds, 0));
+              }
+            }}
             onWaiting={() => k === frontRef.current && setWaiting(true)}
             onPlaying={() => k === frontRef.current && setWaiting(false)}
             onCanPlay={() => k === frontRef.current && setWaiting(false)}

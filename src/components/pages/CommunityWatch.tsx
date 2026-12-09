@@ -23,6 +23,7 @@ import { clock, countsAsEpisode, runtime } from "@/lib/episodes";
 import { trailerClips } from "@/lib/vertical";
 import { canCreate } from "@/lib/creators";
 import { track } from "@/lib/track";
+import { progressOf, useMounted } from "@/lib/progress";
 
 type Serie = { id: string; title: string; user_id: string; eps: CommunityVideo[] };
 
@@ -30,7 +31,13 @@ export default function CommunityWatch() {
   const { id: routeId } = useParams<{ id: string }>();
   // ?t=90: verder kijken waar een social clip stopte.
   const q = useSearchParams();
-  const startAt = Math.max(0, Number(q.get("t")) || 0);
+  const mounted = useMounted();
+  const [restart, setRestart] = useState(0);
+  // Eerder gestopt? Verder op die plek (vastgezet bij openen, niet meebewegen tijdens kijken).
+  const hasT = Boolean(q.get("t"));
+  const saved = useMemo(() => (mounted && !hasT ? progressOf(routeId)?.t ?? 0 : 0), [mounted, hasT, routeId]);
+  const resume = restart ? 0 : saved;
+  const startAt = Math.max(0, Number(q.get("t")) || 0) || resume;
   const fromClip = startAt > 0 && Boolean(q.get("ref"));
   // De speler gaat zelf door naar de volgende aflevering: dan wisselt alleen de inhoud, niet de pagina (fullscreen blijft).
   const [playing, setPlaying] = useState<string | null>(null);
@@ -121,7 +128,13 @@ export default function CommunityWatch() {
         {fromClip && playerId === routeId && (
           <p className="mb-2 text-sm font-semibold text-[#C6FF3D]">▶ Continuing where the clip stopped</p>
         )}
-        <EpisodePlayer items={items} currentId={playerId} onChange={go} autoPlay start={playerId === routeId ? startAt : 0}
+        {!fromClip && resume > 0 && playerId === routeId && restart === 0 && (
+          <p className="mb-2 text-sm text-neutral-300">
+            Resumed at {clock(resume)} ·{" "}
+            <button onClick={() => setRestart(1)} className="font-semibold text-[#C6FF3D] hover:underline">Start over</button>
+          </p>
+        )}
+        <EpisodePlayer key={`${routeId}:${restart}`} items={items} currentId={playerId} onChange={go} autoPlay start={playerId === routeId ? startAt : 0}
           end={teaser && !made ? (
             <div className="max-w-sm">
               <p className="text-xs font-bold uppercase tracking-widest text-rose-400">Teaser · {serie?.title ?? "Series"}</p>

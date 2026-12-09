@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Billboard from "@/components/browse/Billboard";
 import TitleRow, { RowSkeleton } from "@/components/browse/TitleRow";
 import ChallengeBanner from "@/components/ChallengeBanner";
@@ -9,12 +9,15 @@ import { currentFilmOfTheDay } from "@/lib/featured";
 import { GREENLIGHT_VOTES } from "@/lib/episodes";
 import { genreSlug } from "@/lib/genres";
 import { useStore } from "@/lib/store";
+import { inProgress, useMounted } from "@/lib/progress";
 
 // Homepage: billboard (Film of the Day), dan rijen: series, films, stemmen, gevolgd, populair, nieuw en per genre.
 export default function HomeBrowse() {
   const cat = useCatalog();
   const { following } = useStore();
   const [fotd, setFotd] = useState<Title | null | undefined>(undefined);
+  const mounted = useMounted();
+  const resumeIds = useMemo(() => (mounted ? inProgress().map((p) => p.id) : []), [mounted]);
 
   useEffect(() => {
     let alive = true;
@@ -37,6 +40,7 @@ export default function HomeBrowse() {
           <RowSkeleton rows={3} />
         ) : (
           <>
+            <TitleRow title="Continue watching" items={resumeIds.map((id) => cat.byVideo[id]).filter((t): t is Title => Boolean(t) && !t.demo)} />
             <TitleRow title="Series" items={cat.series} href="/series" />
             <TitleRow title="Films" items={cat.films} href="/films" />
             <ChallengeBanner />
