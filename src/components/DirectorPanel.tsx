@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { studioApi } from "@/lib/studio-client";
-import { ENGINES, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
+import { CHAT_PRICE, ENGINES, PORTRAIT_PRICE, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
+import { useUser } from "@/lib/supabase/useUser";
+import { priceMult } from "@/lib/pricing";
 import { clock, directorPrice, EPISODE_MIN_SECONDS, TEASERS_ON } from "@/lib/episodes";
 
 export type Kind = "film" | "teaser" | "episode";
@@ -11,6 +13,8 @@ const LENGTHS: Record<Kind, number[]> = { film: [2, 3, 4, 5, 6, 7, 8, 10, 12], t
 const DEFAULT: Record<Kind, number> = { film: 5, teaser: 8, episode: 40 };
 
 type Q = { q: string; options: string[] };
+export type SceneEdit = { scene: number; image_prompt?: string; prompt?: string; seconds?: number };
+type Msg = { role: "user" | "assistant"; content: string; changes?: SceneEdit[]; add?: Plan["scenes"]; idea?: string; applied?: boolean };
 export type Plan = {
   title: string;
   logline: string;
@@ -20,22 +24,29 @@ export type Plan = {
   music_prompt: string;
 };
 
-const usd = (n: number) => `$${n.toFixed(2)}`;
+const money = (n: number) => `$${n.toFixed(2)}`;
 
 // Regie-assistent: idee → vragen → plan (personages + scènes) dat de maker kan aanpassen voor er iets betaald wordt.
 export default function DirectorPanel({
-  draftId, style, seriesId, castNames, onApply, onCast, startOpen, episodic,
+  draftId, style, seriesId, castNames, onApply, onEdit, onCast, startOpen, episodic,
 }: {
   draftId: string;
   style?: string;
   seriesId: string | null;
   castNames: string[];
   onApply: (p: Plan) => void;
+  onEdit: (changes: SceneEdit[], add: Plan["scenes"]) => void; // chat-wijzigingen in de scènes van de editor
   onCast: () => void;
   startOpen: boolean;
   episodic?: boolean; // deel van een serie: kies teaser of volle aflevering
 }) {
+  const { user } = useUser();
+  const usd = (n: number) => money(n * priceMult(user?.id));
   const [open, setOpen] = useState(startOpen);
+  const [chat, setChat] = useState<Msg[]>([]);
+  const [say, setSay] = useState("");
+  const chatEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => chatEnd.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [chat]);
   const [idea, setIdea] = useState("");
   const [qs, setQs] = useState<Q[] | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -71,14 +82,46 @@ export default function DirectorPanel({
     setPlan(r.data!.plan);
   }
 
+  // Chat met de regisseur. Met een plan (nog niet gebruikt) past de chat het plan aan; anders de scènes in de editor.
+  async function send(text = say) {
+    const msg = text.trim();
+    if (!msg) return;
+    const next: Msg[] = [...chat, { role: "user", content: msg }];
+    setChat(next); setSay(""); setBusy("chat"); setErr("");
+    const r = await studioApi<{ reply: string; changes: SceneEdit[]; add: Plan["scenes"]; idea?: string }>(`/${draftId}/director`, "POST", {
+      step: "chat", idea, style, kind, plan: plan ?? undefined,
+      messages: next.map((m) => ({ role: m.role, content: m.content })),
+    });
+    setBusy(null);
+    if (r.error) { setChat(chat); setSay(msg); return setErr(r.error); }
+    const { reply, changes, add, idea: newIdea } = r.data!;
+    let applied = false;
+    if (plan && (changes.length || add.length)) {
+      setPlan({
+        ...plan,
+        scenes: [...plan.scenes.map((s, i) => {
+          const c = changes.find((x) => x.scene === i + 1);
+          return c ? { ...s, ...(c.image_prompt ? { image_prompt: c.image_prompt } : {}), ...(c.prompt ? { prompt: c.prompt } : {}), ...(c.seconds ? { seconds: c.seconds } : {}) } : s;
+        }), ...add],
+      });
+      applied = true;
+    }
+    setChat([...next, { role: "assistant", content: reply, changes, add, idea: newIdea, applied }]);
+  }
+
+  function applyChat(i: number) {
+    const m = chat[i];
+    onEdit(m.changes ?? [], m.add ?? []);
+    setChat(chat.map((x, j) => (j === i ? { ...x, applied: true } : x)));
+  }
+
   async function addCharacter(c: Plan["characters"][number]) {
-    if (!seriesId) return;
     setBusy(`c-${c.name}`); setErr("");
     const { data } = await getSupabase()!.auth.getSession();
     const r = await fetch("/api/characters", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
-      body: JSON.stringify({ series_id: seriesId, name: c.name, look: c.look, voice: c.voice }),
+      body: JSON.stringify({ series_id: seriesId ?? undefined, draft_id: draftId, name: c.name, look: c.look, voice: c.voice }),
     });
     const j = await r.json().catch(() => ({ error: "Something went wrong." }));
     setBusy(null);
@@ -90,8 +133,8 @@ export default function DirectorPanel({
   if (!open)
     return (
       <button onClick={() => setOpen(true)} className="w-full rounded-xl border border-rose-500/40 bg-rose-600/10 p-4 text-left hover:bg-rose-600/20">
-        <span className="font-bold">✨ Director assistant</span>
-        <span className="ml-2 text-sm text-neutral-300">Tell your idea in plain words; the assistant asks questions and writes every scene.</span>
+        <span className="font-bold">✨ Director assistant 💬</span>
+        <span className="ml-2 text-sm text-neutral-300">{startOpen ? "Tell your idea in plain words; the assistant asks questions and writes every scene." : "Chat with your director: ask for advice or tell it what to change."}</span>
       </button>
     );
 
@@ -168,11 +211,11 @@ export default function DirectorPanel({
                     <li key={c.name} className="rounded bg-neutral-800 p-3 text-sm">
                       <div className="flex items-center justify-between gap-2">
                         <b>{c.name}</b>
-                        {seriesId && (has ? (
+                        {(has ? (
                           <span className="text-xs text-emerald-400">✓ in your cast</span>
                         ) : (
                           <button onClick={() => addCharacter(c)} disabled={busy !== null} className="rounded bg-white px-3 py-1 text-xs font-bold text-black disabled:opacity-40">
-                            {busy === `c-${c.name}` ? "Making portrait…" : "Add with portrait ($0.15)"}
+                            {busy === `c-${c.name}` ? "Making portrait…" : `Add with portrait (${usd(PORTRAIT_PRICE)})`}
                           </button>
                         ))}
                       </div>
@@ -182,7 +225,7 @@ export default function DirectorPanel({
                   );
                 })}
               </ul>
-              {seriesId && <p className="mt-1 text-xs text-neutral-500">With a portrait the face stays the same in every scene.</p>}
+              <p className="mt-1 text-xs text-neutral-500">With a portrait the face stays the same in every scene.</p>
             </div>
           )}
 
@@ -202,6 +245,51 @@ export default function DirectorPanel({
           <p className="mt-1 text-center text-xs text-neutral-500">This fills in your scenes and music. Nothing is generated or paid yet.</p>
         </div>
       )}
+
+      <div className="mt-6 rounded-lg border border-neutral-800 bg-neutral-950/60 p-3">
+        <p className="text-sm font-semibold">💬 Chat with your director</p>
+        <p className="text-xs text-neutral-500">Ask anything or say what to change, e.g. “make the ending scarier” or “scene 3 is too busy”. It follows the pro rules for great AI films. About {usd(CHAT_PRICE)} per message.</p>
+        {chat.length > 0 && (
+          <div className="mt-3 max-h-96 space-y-2 overflow-y-auto pr-1">
+            {chat.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "ml-8 rounded-lg bg-rose-600/20 p-2 text-sm" : "mr-8 rounded-lg bg-neutral-800 p-2 text-sm"}>
+                <p className="whitespace-pre-line">{m.content}</p>
+                {m.role === "assistant" && ((m.changes?.length ?? 0) > 0 || (m.add?.length ?? 0) > 0) && (
+                  <div className="mt-2 text-xs">
+                    <p className="text-neutral-400">
+                      {[m.changes?.length ? `Changes scene ${m.changes.map((c) => c.scene).join(", ")}` : "", m.add?.length ? `adds ${m.add.length} scene${m.add.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ")}
+                    </p>
+                    {m.applied ? <p className="mt-1 text-emerald-400">✓ Done{plan ? " (plan updated)" : ""}</p> : (
+                      <button onClick={() => applyChat(i)} className="mt-1 rounded bg-white px-3 py-1 font-bold text-black">Apply to my scenes</button>
+                    )}
+                  </div>
+                )}
+                {m.role === "assistant" && m.idea && (
+                  idea === m.idea ? <p className="mt-2 text-xs text-emerald-400">✓ Idea filled in above</p> : (
+                    <button onClick={() => setIdea(m.idea!)} className="mt-2 rounded bg-white px-3 py-1 text-xs font-bold text-black">Use this as my idea</button>
+                  )
+                )}
+              </div>
+            ))}
+            {busy === "chat" && <p className="mr-8 rounded-lg bg-neutral-800 p-2 text-sm text-neutral-400">Thinking…</p>}
+            <div ref={chatEnd} />
+          </div>
+        )}
+        <div className="mt-2 flex gap-2">
+          <input className={input} value={say} maxLength={1500} placeholder={plan || !startOpen ? "E.g. make scene 2 calmer and add a twist at the end" : "E.g. I want a horror story but I don’t know where to start"}
+            onChange={(e) => setSay(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !busy) send(); }} />
+          <button onClick={() => send()} disabled={busy !== null || !say.trim()} className="rounded bg-rose-600 px-4 text-sm font-bold disabled:opacity-40">Send</button>
+        </div>
+        {chat.length === 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(plan || !startOpen
+              ? ["How can this film get better?", "Make the opening more gripping", "Is my ending a good cliffhanger?"]
+              : ["Help me find a good idea", "What works well in AI films?"]).map((t) => (
+              <button key={t} onClick={() => send(t)} disabled={busy !== null} className="rounded-full bg-neutral-800 px-3 py-1 text-xs hover:bg-neutral-700 disabled:opacity-40">{t}</button>
+            ))}
+          </div>
+        )}
+      </div>
       {err && <p className="mt-3 text-sm text-rose-400">{err}</p>}
     </section>
   );

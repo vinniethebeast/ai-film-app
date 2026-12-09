@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { charge } from "@/lib/pricing";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, editLock, keep, loadDraft, patchDraft, withCost } from "@/lib/server/studio";
 import { LIPSYNC_MODEL, LIPSYNC_PER_SEC, TTS_MODEL, TTS_PRICE_PER_CHAR, voiceOf } from "@/lib/models";
@@ -34,7 +35,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/voi
   const text = mode === "lipsync" && est > 0 ? `${dl.line} <#${est.toFixed(2)}#>` : dl.line;
   const ttsCost = Math.max(0.01, text.length * TTS_PRICE_PER_CHAR);
   const estSecs = mode === "lipsync" ? Math.max(5, Math.ceil(dl.line.split(/\s+/).length * 0.4 + est)) : 0;
-  const cost = ttsCost + estSecs * LIPSYNC_PER_SEC;
+  const cost = charge(d.user_id, ttsCost + estSecs * LIPSYNC_PER_SEC);
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   try {
@@ -54,7 +55,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/voi
     if (mode === "voiceover") {
       const row = await patchDraft(id, (row) => ({
         scenes: row.scenes.map((s) => (s.id === sc.id ? { ...s, audio_url: audio } : s)),
-        ...withCost(row, ttsCost),
+        ...withCost(row, charge(d.user_id, ttsCost)),
       }));
       return NextResponse.json({ scene: row?.scenes.find((s) => s.id === sc.id), audio_url: audio, seconds: secs });
     }
@@ -64,7 +65,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/voi
       scenes: row.scenes.map((s) => (s.id === sc.id
         ? { ...s, audio_url: audio, seconds: secs, status: "bezig" as const, request_id: job.request_id, endpoint: LIPSYNC_MODEL, url: undefined }
         : s)),
-      ...withCost(row, ttsCost + secs * LIPSYNC_PER_SEC),
+      ...withCost(row, charge(d.user_id, ttsCost + secs * LIPSYNC_PER_SEC)),
     }));
     return NextResponse.json({ scene: row?.scenes.find((s) => s.id === sc.id) });
   } catch (e) {

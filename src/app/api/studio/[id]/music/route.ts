@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { charge } from "@/lib/pricing";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, seriesBible, withCost } from "@/lib/server/studio";
 import { MUSIC_MODEL, MUSIC_PRICE } from "@/lib/models";
@@ -23,7 +24,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
   }
   const musicPrompt = String(body.music_prompt ?? d.studio.music_prompt ?? "").trim().slice(0, 500);
   if (musicPrompt.length < 5) return NextResponse.json({ error: "Describe the music." }, { status: 400 });
-  if ((await budgetLeft(d.user_id)) < MUSIC_PRICE) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
+  const price = charge(d.user_id, MUSIC_PRICE);
+  if ((await budgetLeft(d.user_id)) < price) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   const total = Math.max(10, Math.min(190, d.scenes.reduce((t, s) => t + (s.seconds || 5), 0) + 2));
   try {
@@ -34,7 +36,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/mus
     if (!url) throw new Error("geen audio");
     const kept = await keep(url, `${d.user_id}/${id}/music-${Date.now()}.wav`, "audio/wav");
     const row = await patchDraft(id, (row) => {
-      const c = withCost(row, MUSIC_PRICE);
+      const c = withCost(row, price);
       return { ...c, studio: { ...c.studio, music_prompt: musicPrompt, music_url: kept } };
     });
     return NextResponse.json({ studio: row?.studio });

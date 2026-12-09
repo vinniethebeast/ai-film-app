@@ -15,6 +15,9 @@ export type StudioScene = {
   audio_url?: string;
 };
 
+// Eigen personage van een losse film (zonder serie).
+export type FilmCharacter = { id: string; name: string; look: string; voice: string | null; image_url: string | null; voice_only?: boolean; from_photo?: boolean };
+
 export type Draft = {
   id: string;
   title: string;
@@ -30,6 +33,7 @@ export type Draft = {
   studio: {
     music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16";
     look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
+    cast?: FilmCharacter[];
   };
   bible?: { look_line?: string; voices?: Record<string, string>; music_url?: string; music_prompt?: string };
   cost_usd: number;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { charge } from "@/lib/pricing";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
+import { budgetLeft, editLock, keep, loadDraft, patchDraft, draftCast, withCost } from "@/lib/server/studio";
 import { castIn } from "@/lib/server/cast";
 import { formatOf, STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
@@ -21,11 +22,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   if (imagePrompt.length < 10) return NextResponse.json({ error: "Describe the image (min. 10 characters)." }, { status: 400 });
 
   const n = body.n === 2 ? 2 : 1; // standaard 1 beeld: goedkoper, opnieuw kan altijd
-  const cost = n * STILL_PRICE;
+  const cost = charge(d.user_id, n * STILL_PRICE);
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
   const style = styleOf(d.studio.style);
-  const { onScreen } = castIn(imagePrompt, await seriesCast(castSeriesId(d)));
+  const { onScreen } = castIn(imagePrompt, await draftCast(d));
   const refs = onScreen.filter((c) => c.image_url).slice(0, 4);
   const who = refs.map((c, k) => `image ${k + 1} is ${c.name}`).join(", ");
   const prompt = [

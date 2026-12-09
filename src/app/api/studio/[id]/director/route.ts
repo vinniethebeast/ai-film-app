@@ -1,40 +1,17 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesBible, seriesCast, withCost } from "@/lib/server/studio";
-import { DIRECTOR_MODELS, ENGINES, formatOf, STYLES, styleOf, VOICES } from "@/lib/models";
+import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesBible, draftCast, withCost } from "@/lib/server/studio";
+import { CHAT_PRICE, DIRECTOR_MODELS, ENGINES, formatOf, STYLES, styleOf, VOICES } from "@/lib/models";
 import { directorPrice, EPISODE_MIN_SECONDS, TEASERS_ON } from "@/lib/episodes";
+import { charge } from "@/lib/pricing";
+import { directorRules } from "@/lib/server/director-rules";
 
 // Een hele aflevering (±40 scènes) schrijven duurt een paar minuten.
 export const maxDuration = 300;
 
 // Regie-assistent: stelt eerst vragen, schrijft daarna personages + scène-voor-scène prompts.
-// Draait via fal.ai (OpenRouter → Claude), dus geen extra sleutel nodig.
-
-const RULES = `You are an award-winning film director and screenwriter helping a beginner make a short AI-generated film or episode.
-The film is made scene by scene: for each scene the app first generates a still image (one frozen moment) and then animates that still into a short video clip with sound.
-
-House rules for great AI video:
-- Every scene = ONE clear action or beat. Never cram several actions into one clip.
-- image_prompt: describes the frozen opening moment like a photo: who is where, pose, expression, wardrobe, setting, lighting, camera angle and lens (e.g. "low angle close-up, 35mm"). Self-contained. Mention characters by their exact name.
-- prompt (animation): what moves in that clip: the one action, the camera move, any dialogue written as NAME says: "line" (max ~12 words of dialogue per scene, natural, no exposition), and "Sound:" with ambient sound effects. No music (music is added later).
-- Never static: in every animation prompt include subtle micro-movements for the characters (breathing, blinking, looking around and shifting gaze, small weight shifts, hand gestures) and a gentle camera move (handheld drift, slow push-in, slow pan).
-- In every image_prompt include tactile texture details (skin, fabric, materials, weather, dust, light).
-- Add deliberate imperfections for realism: asymmetry, blemishes, messy hair, creased or dirty clothing, uneven lighting, irregular timing of movements. Avoid the smooth, perfect AI look.
-- Characters: max 4. Each gets a concrete physical look (age, build, face, hair, distinctive detail, wardrobe) and a voice description. Refer to them by name everywhere.
-- Story (microdrama rules used by top vertical-drama studios): cold open in scene 1 = a face mid-reaction, a shocking line or a reveal already in motion. NEVER open on an establishing shot, a title, or someone walking into frame. Then: escalate, ONE reversal per ~60 seconds (played as a visual beat, e.g. a face changing as it reads or sees something, not as long talk), and end ONE beat before the resolution. Cliffhanger types: reveal (we see something the character doesn't), threat, revelation (end on the character's face reacting), decision (cut right before the choice). Never resolve it in the same film. Cut every scene that doesn't hook, escalate or hang.
-- Emotion over spectacle: festival-winning AI films use tight shots that establish one character's point of view. Give the audience one person to care about and stay close to their face.
-- Shot rhythm: vary shot sizes like a real edit (close-up, medium, insert/detail, over-the-shoulder, reaction). For a conversation use shot / reverse-shot: one speaker per scene, then the listener's reaction. Pacing: calm and deliberate. Images must not change too fast: hold most shots 6-10 s and let moments breathe. Tension comes from stillness, faces, sound and silence, not from fast cuts. Fewer, longer, better shots beat many short ones.
-- Look lock: decide one fixed style line ("look_line": camera or film stock, lens character, colour grade, lighting mood, max 30 words). The app appends it to every image automatically, so don't repeat it in image_prompt. In every image_prompt where a character appears, repeat their key look (face, hair, wardrobe, distinctive detail) word for word from the character sheet.
-- Dialogue: lip-sync is the weakest part of AI video, so put on-screen dialogue only in close-ups or medium close-ups facing the camera, ONE short line per scene (max ~12 words, subtext over exposition). Write it as NAME says: "line". The strongest scenes often have no words at all.
-- Voice-over trick: a voice from off screen (narrator, a voice on a phone or speaker, an AI, a memory) needs no lip-sync and is cheap and eerie. Write it as NAME (V.O.): "line" and put it on a "Slow zoom." shot (the app records the fixed voice under the zoom).
-- Sound design: in every animation prompt's "Sound:" give a layered bed (room tone or weather) plus one specific punctuation sound tied to the action (a lock clicking, a breath, a hum rising, glass cracking). Silence before a reveal is allowed and powerful.
-- Write all prompts in English, whatever language the user writes in. Questions and logline go in the user's language.
-- The animation model already sees the image: in prompt, describe MOTION, not looks. Don't repeat wardrobe or setting; say what changes, how fast, and one camera move (only one per shot).
-- Shoot for what AI video does well: faces and emotion, close-ups and medium shots, slow deliberate actions, weather, light and atmosphere. Avoid what breaks: crowds, fast fights, complex hand work (typing, tying, playing instruments), readable text or signs, characters walking towards and past the camera, more than 2 people talking in one shot.
-- Continuity: keep each character's wardrobe, hair and props identical between scenes unless the story changes them; repeat the location description word for word when a scene stays in the same place.
-- Budget like a pro: about 1 in 3 scenes is a quiet shot with no dialogue and no big action (establishing shot, landscape, detail of an object, a character still and lost in thought). Start the prompt of those scenes with "Slow zoom." — they are made for free as a slow camera zoom on the image. Use full animation where people move or talk.
-- Hook: the first 2 seconds of scene 1 must already be intriguing (movement, a face in trouble, a strange image), because social viewers swipe away fast. Never use a silent "Slow zoom." shot as scene 1 (with a voice-over line it can work: a face mid-reaction plus a shocking line).
-- No real celebrities, no copyrighted characters or brands, nothing sexual or gory.`;
+// Draait via fal.ai (OpenRouter → Claude), dus geen extra sleutel nodig. Huisregels: src/lib/server/director-rules.ts (aanpasbaar in /groei).
+// Daarnaast een chat: de maker praat met de regisseur over idee, scènes en prompts; die kan scènes direct aanpassen.
 
 const BEATS = "Beat map for a short (60-90 s, the length that works on TikTok/Reels/Shorts): 0-3 s cold open, by ~10 s the viewer knows who wants what, ~40-50 s the reversal, last shot the cliffhanger.";
 
@@ -45,16 +22,18 @@ function json(text: string) {
   return JSON.parse(text.slice(a, b + 1));
 }
 
-async function ask(system: string, prompt: string, maxTokens = 6000) {
+// Geeft het JSON-antwoord terug plus de echte kosten (fal/OpenRouter meldt usage.cost).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function ask(system: string, prompt: string, maxTokens = 6000): Promise<{ out: any; cost?: number }> {
   let last: unknown;
   for (const model of DIRECTOR_MODELS) {
     try {
       const r = await fal().subscribe("openrouter/router", {
         input: { model, system_prompt: system, prompt, temperature: 0.8, max_tokens: maxTokens } as never,
       });
-      const out = (r.data as { output?: string; error?: string }).output;
-      if (out) return json(out);
-      last = (r.data as { error?: string }).error;
+      const data = r.data as { output?: string; error?: string; usage?: { cost?: number } };
+      if (data.output) return { out: json(data.output), cost: Number(data.usage?.cost) || undefined };
+      last = data.error;
     } catch (e) {
       last = e;
     }
@@ -62,6 +41,9 @@ async function ask(system: string, prompt: string, maxTokens = 6000) {
   throw last ?? new Error("director failed");
 }
 
+const CHAT = `CHAT MODE. You are now chatting with the maker while they make their film. Be their friendly, expert director: short answers (max ~80 words), plain words, no jargon, in the user's language. Use the house rules above to steer them towards a better film: point out what will look bad in AI video and suggest a fix, give one concrete idea at a time, and ask at most one question back.
+When the user asks for a change to the film (or agrees to your suggestion), make it yourself: return the edited scenes in "changes" (scene numbers start at 1; give the FULL new image_prompt and/or prompt, following every house rule) and new scenes in "add". Only change what was asked. If there are no scenes yet, help shape the idea and, once it is clear, put a short improved idea description (in the user's language, max 600 characters) in "idea".
+Return ONLY JSON: {"reply":"...","changes":[{"scene":1,"image_prompt":"...","prompt":"...","seconds":6}],"add":[{"image_prompt":"...","prompt":"...","seconds":6}],"idea":"..."} (leave out fields you don't use).`;
 export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/director">) {
   const { id } = await ctx.params;
   const r = await loadDraft(req, id);
@@ -71,9 +53,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
   if (locked) return locked;
   const body = await req.json().catch(() => ({}));
   const idea = String(body.idea ?? "").trim().slice(0, 2000);
-  if (idea.length < 10) return NextResponse.json({ error: "Describe your idea in a few sentences." }, { status: 400 });
+  if (body.step !== "chat" && idea.length < 10) return NextResponse.json({ error: "Describe your idea in a few sentences." }, { status: 400 });
   const scenesN = Math.min(40, Math.max(2, Number(body.scenes) || 5));
-  const price = body.step === "questions" ? directorPrice(5) / 2 : directorPrice(scenesN);
+  const est = body.step === "chat" ? CHAT_PRICE : body.step === "questions" ? directorPrice(5) / 2 : directorPrice(scenesN);
+  const price = charge(d.user_id, est);
+  // Echte kosten als fal ze meldt (plus marge), anders de schatting.
+  const bill = (cost?: number) => (cost ? charge(d.user_id, cost) : price);
   if ((await budgetLeft(d.user_id)) < price) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
   const kind = body.kind === "episode" || body.kind === "teaser" ? body.kind : "film";
   const kindText =
@@ -87,7 +72,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
 
   const style = styleOf(body.style ?? d.studio.style);
   const engine = STYLES[style].engine;
-  const cast = await seriesCast(castSeriesId(d));
+  const cast = await draftCast(d);
   const castText = cast.length
     ? `Existing fixed characters in this series (reuse them, same names): ${cast.map((c) => `${c.name}: ${c.look}${c.voice ? `; voice: ${c.voice}` : ""}`).join(" | ")}`
     : "No fixed characters yet.";
@@ -102,17 +87,61 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
   const vertical = formatOf(d.studio.format) === "9:16";
   const ctxText = `${vertical ? "Format: VERTICAL 9:16 for phones: compose for a tall frame (subjects centred, close-ups and medium shots, headroom, no wide panoramas). " : ""}Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is part of a series." : ""}${challengeText}${kindText}${bibleText}`;
 
+  const rules = await directorRules();
   try {
+    if (body.step === "chat") {
+      const msgs = (Array.isArray(body.messages) ? body.messages : [])
+        .slice(-12)
+        .map((m: { role?: unknown; content?: unknown }) => `${m.role === "assistant" ? "DIRECTOR" : "USER"}: ${String(m.content ?? "").slice(0, 1500)}`)
+        .join("\n\n");
+      if (!msgs) return NextResponse.json({ error: "Type a message." }, { status: 400 });
+      const planScenes = Array.isArray(body.plan?.scenes) ? (body.plan.scenes as { image_prompt?: unknown; prompt?: unknown; seconds?: unknown }[]) : null;
+      const list = (planScenes ?? d.scenes).slice(0, 80)
+        .map((s, i) => `${i + 1}. [${Number(s.seconds) || 6}s] IMAGE: ${String(s.image_prompt ?? "").slice(0, 600) || "(empty)"} | ACTION: ${String(s.prompt ?? "").slice(0, 600) || "(empty)"}`)
+        .join("\n");
+      const hasScenes = (planScenes ?? d.scenes).some((s) => String(s.image_prompt ?? "").trim() || String(s.prompt ?? "").trim());
+      const { out, cost } = await ask(
+        `${rules}\n\n${CHAT}`,
+        `${ctxText}\n\nAllowed clip lengths in seconds: ${ENGINES[engine].durations.join(", ")}.\n${idea ? `The idea: """${idea}"""\n` : ""}Title: ${String(body.plan?.title ?? d.title ?? "").slice(0, 80)}\nCurrent scenes${planScenes ? " (a draft plan, nothing made yet)" : ""}:\n${hasScenes ? list : "(none yet)"}\n\nConversation:\n${msgs}\n\nAnswer the last USER message.`,
+        5000,
+      );
+      const durations = ENGINES[engine].durations;
+      const secs = (x: unknown) => (durations.includes(Number(x)) ? Number(x) : undefined);
+      const n = (planScenes ?? d.scenes).length;
+      const changes = (Array.isArray(out.changes) ? out.changes : [])
+        .map((c: Record<string, unknown>) => ({
+          scene: Math.round(Number(c.scene)),
+          ...(c.image_prompt ? { image_prompt: String(c.image_prompt).slice(0, 1500) } : {}),
+          ...(c.prompt ? { prompt: String(c.prompt).slice(0, 1500) } : {}),
+          ...(secs(c.seconds) ? { seconds: secs(c.seconds) } : {}),
+        }))
+        .filter((c: { scene: number }) => c.scene >= 1 && c.scene <= n)
+        .slice(0, 40);
+      const add = (Array.isArray(out.add) ? out.add : []).slice(0, 20).map((c: Record<string, unknown>) => ({
+        image_prompt: String(c.image_prompt ?? "").slice(0, 1500),
+        prompt: String(c.prompt ?? "").slice(0, 1500),
+        seconds: secs(c.seconds) ?? durations[Math.floor(durations.length / 2)],
+      }));
+      const charged = bill(cost);
+      await patchDraft(id, (row) => withCost(row, charged));
+      return NextResponse.json({
+        reply: String(out.reply ?? "").slice(0, 2000),
+        changes, add,
+        idea: out.idea ? String(out.idea).slice(0, 2000) : undefined,
+        cost: charged,
+      });
+    }
+
     if (body.step === "questions") {
-      const out = await ask(
-        RULES,
+      const { out, cost } = await ask(
+        rules,
         `${ctxText}\n\nThe user's idea:\n"""${idea}"""\n\nBefore writing, ask 3 to 5 short questions that would most improve the film (e.g. genre and tone, who the main character is and what they want, the setting, how it should end, length). Skip anything the idea already answers${kind !== "film" ? " and don't ask about length (already chosen)" : ""}. For each question give 2-4 short example answers the user can tap.\nReturn ONLY JSON: {"questions":[{"q":"...","options":["...","..."]}]}`,
       );
       const questions = (out.questions ?? []).slice(0, 5).map((x: { q: unknown; options?: unknown[] }) => ({
         q: String(x.q).slice(0, 200),
         options: (x.options ?? []).slice(0, 4).map((o) => String(o).slice(0, 80)),
       }));
-      await patchDraft(id, (row) => withCost(row, price));
+      await patchDraft(id, (row) => withCost(row, bill(cost)));
       return NextResponse.json({ questions });
     }
 
@@ -120,8 +149,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
       .slice(0, 6)
       .map((a: { q?: unknown; a?: unknown }) => `Q: ${String(a.q ?? "").slice(0, 200)}\nA: ${String(a.a ?? "").slice(0, 300)}`)
       .join("\n");
-    const out = await ask(
-      RULES,
+    const { out, cost } = await ask(
+      rules,
       `${ctxText}\n\nThe user's idea:\n"""${idea}"""\n\nTheir answers:\n${answers || "(none)"}\n\nWrite the film in exactly ${scenesN} scenes. Allowed clip lengths in seconds: ${ENGINES[engine].durations.join(", ")}.\nReturn ONLY JSON:\n{"title":"...","logline":"one sentence in the user's language","look_line":"...","characters":[{"name":"...","look":"...","voice":"...","voice_id":"one of: ${VOICES.map((v) => `${v.id} (${v.label})`).join(", ")}"}],"scenes":[{"image_prompt":"...","prompt":"...","seconds":6}],"music_prompt":"instrumental score: genre, tempo, instruments and how it builds (quiet pulse under the open, rising tension, a hard cut to silence or a sting on the cliffhanger)"}`,
       Math.min(16000, 1500 + scenesN * 300),
     );
@@ -143,7 +172,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
       })),
       music_prompt: String(out.music_prompt ?? "").slice(0, 500),
     };
-    await patchDraft(id, (row) => withCost(row, price));
+    await patchDraft(id, (row) => withCost(row, bill(cost)));
     return NextResponse.json({ plan });
   } catch (e) {
     console.error("director", e);

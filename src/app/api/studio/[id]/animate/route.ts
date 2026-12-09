@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { charge } from "@/lib/pricing";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
+import { budgetLeft, editLock, loadDraft, patchDraft, draftCast, withCost } from "@/lib/server/studio";
 import { castIn, STYLE, voiceLine } from "@/lib/server/cast";
 import { animateInput, ENGINES, engineOf, fitDuration, MOTION_GUIDE, STYLES, styleOf } from "@/lib/models";
 
@@ -25,10 +26,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
   const seconds = fitDuration(engine, Number(body.seconds) || sc.seconds || 6);
   if (sc.status === "bezig") return NextResponse.json({ error: "This scene is already being made." }, { status: 409 });
 
-  const cost = seconds * E.perSec;
+  const cost = charge(d.user_id, seconds * E.perSec);
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
-  const { mentioned } = castIn(prompt, await seriesCast(castSeriesId(d)));
+  const { mentioned } = castIn(prompt, await draftCast(d));
   const look = STYLES[styleOf(d.studio.style)];
   // Deze modellen hebben geen negatieve prompt; de belangrijkste "niet doen" staat in MOTION_GUIDE.
   const full = [prompt, voiceLine(mentioned), look.motion, STYLE, MOTION_GUIDE].filter(Boolean).join("\n\n");

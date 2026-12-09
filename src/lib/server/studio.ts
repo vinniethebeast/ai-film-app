@@ -25,6 +25,7 @@ export type StudioScene = {
 export type StudioMeta = {
   music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16"; spend?: [number, number][];
   look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
+  cast?: (Character & { id?: string; consent_at?: string; from_photo?: boolean })[]; // eigen personages van een losse film (geen serie)
 };
 
 export type Draft = {
@@ -183,6 +184,11 @@ export async function seriesCast(seriesId: string | null): Promise<Character[]> 
   if (!seriesId) return [];
   const { data } = await admin().from("characters").select("*").eq("series_id", seriesId);
   return (data ?? []) as Character[];
+}
+
+// Alle vaste personages van een project: de cast van de serie plus eigen personages van deze film.
+export async function draftCast(d: Draft): Promise<Character[]> {
+  return [...(await seriesCast(castSeriesId(d))), ...(d.studio.cast ?? [])];
 }
 
 // Seriebijbel: vaste look, stemmen en serietune uit eerdere afleveringen van dezelfde serie (geen extra tabel nodig).

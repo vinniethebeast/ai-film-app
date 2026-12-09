@@ -147,3 +147,7 @@ export const styleOf = (s?: string): FilmStyle => (s && s in STYLES ? (s as Film
 // Regie-assistent (LLM via fal.ai OpenRouter). Eerste model dat werkt wordt gebruikt.
 export const DIRECTOR_MODELS = ["anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-4.6"];
 export const DIRECTOR_PRICE = 0.06; // ruwe schatting per plan (vragen ≈ de helft)
+export const CHAT_PRICE = 0.02; // schatting per chatbericht met de regisseur (echt meestal 1-3 cent)
+// Eigen personage uit een foto: foto-check (klein Claude-model met beeld) + Nano Banana 3 edit naar een nette castingfoto.
+export const PHOTO_CHECK_MODELS = ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5"];
+export const PORTRAIT_PRICE = 0.07;
