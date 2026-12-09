@@ -54,6 +54,7 @@ export default function Terms() {
           <li>2nd time: an official warning.</li>
           <li>3rd time: your account is blocked.</li>
           <li>Blocked at once, without warnings: anything sexual involving minors, sexual or nude content made with a real person’s face, and sexual violence. We may report this to the police.</li>
+          <li>Characters made from an uploaded photo can never appear in sexual, nude, undressing, lingerie or erotic scenes, even with the person’s permission. Every shot with such a character is checked, before and after it is made. We keep evidence (prompt, images, time) of blocked attempts.</li>
         </ul>
         <p>Warnings count for 12 months. If you think a warning or block is wrong, email us: a person looks at it again and can undo it.</p>
       </S>

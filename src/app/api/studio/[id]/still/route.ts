@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { charge } from "@/lib/pricing";
-import { guard } from "@/lib/server/moderate";
+import { guard, imagesSexual, issueStrike, saveEvidence } from "@/lib/server/moderate";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, editLock, keep, loadDraft, patchDraft, draftCast, realFaces, withCost } from "@/lib/server/studio";
+import { budgetLeft, editLock, keep, loadDraft, patchDraft, draftCast, isPhotoFace, realFaces, withCost } from "@/lib/server/studio";
 import { castIn } from "@/lib/server/cast";
 import { formatOf, STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
@@ -51,6 +51,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
       : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio, resolution: "2K", output_format: "jpeg" } as never });
     const imgs = ((res.data as { images?: { url: string }[] }).images ?? []).map((x) => x.url);
     if (!imgs.length) throw new Error("geen beelden");
+    // Echt gezicht (geüploade foto) in beeld: het beeld zelf ook controleren. Seksueel = harde grens, direct blokkeren.
+    const photoRefs = refs.filter((c) => isPhotoFace(c.image_url));
+    const verdict = photoRefs.length ? await imagesSexual(imgs) : false;
+    if (verdict === null) return NextResponse.json({ error: "We couldn’t check this image. Try again." }, { status: 502 });
+    if (verdict) {
+      await saveEvidence(d.user_id, { source: "image-output", prompt, film: id, faces: photoRefs.map((c) => ({ name: c.name, photo: c.image_url })) }, imgs);
+      await issueStrike(d.user_id, `sexual image with a real face: ${imagePrompt.slice(0, 140)}`, "image-output", true);
+      return NextResponse.json({ error: "Account blocked: a real person’s face can never be used in a sexual or nude image (terms, section 4). Think this is a mistake? Email us." }, { status: 403 });
+    }
     const kept = await Promise.all(imgs.map((u, k) => keep(u, `${d.user_id}/${id}/${d.scenes[i].id}-${Date.now()}-${k}.jpg`, "image/jpeg")));
     const sid = d.scenes[i].id;
     const row = await patchDraft(id, (row) => ({

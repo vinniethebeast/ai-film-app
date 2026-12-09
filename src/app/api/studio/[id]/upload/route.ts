@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { imagesSexual, issueStrike } from "@/lib/server/moderate";
 import { admin } from "@/lib/server/admin";
 import { editLock, loadDraft, patchDraft } from "@/lib/server/studio";
 
@@ -28,6 +29,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/upl
   const up = await db.storage.from("videos").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: true });
   if (up.error) return NextResponse.json({ error: "Saving failed. Try again." }, { status: 502 });
   const url = db.storage.from("videos").getPublicUrl(path).data.publicUrl;
+  // Eigen beelden ook controleren op naakt/seksueel beeld (telt als strike).
+  const verdict = isImg ? await imagesSexual([url]) : false;
+  if (verdict === null) {
+    await db.storage.from("videos").remove([path]);
+    return NextResponse.json({ error: "We couldn’t check this image. Try again." }, { status: 502 });
+  }
+  if (verdict) {
+    await db.storage.from("videos").remove([path]);
+    const level = await issueStrike(d.user_id, "uploaded a sexual or nude image", "upload");
+    return NextResponse.json({ error: level === "warning" ? "Warning (1 of 3): nude or sexual images aren’t allowed." : level === "official" ? "Official warning (2 of 3): nude or sexual images aren’t allowed. Next time your account is blocked." : "Account blocked: this breaks our terms." }, { status: 403 });
+  }
   const seconds = Math.min(30, Math.max(1, Math.round(Number(form?.get("seconds")) || sc.seconds || 5)));
   const row = await patchDraft(id, (row) => ({
     scenes: row.scenes.map((s) =>

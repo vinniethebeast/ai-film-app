@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { canCreate } from "@/lib/creators";
 import { admin, fal, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
 import { budgetLeft, patchDraft, withCost, type StudioMeta } from "@/lib/server/studio";
@@ -98,12 +99,15 @@ export async function POST(req: Request) {
   const folder = `characters/${o.series ?? `film-${o.draft}`}`;
   let image_url: string | null = null;
   let cost = 0;
+  let photoHash = "";
 
   if (hasPhoto && !voice_only) {
     if (!/^image\/(jpeg|png|webp)$/.test(photo.type)) return NextResponse.json({ error: "Use a JPG, PNG or WebP photo." }, { status: 400 });
     if (photo.size > 4_000_000) return NextResponse.json({ error: "Photo too big (max 4 MB)." }, { status: 400 });
+    const buf = await photo.arrayBuffer();
+    photoHash = createHash("sha256").update(Buffer.from(buf)).digest("hex").slice(0, 40);
     const srcPath = `${folder}/${crypto.randomUUID()}-photo.jpg`;
-    const up = await db.storage.from("videos").upload(srcPath, await photo.arrayBuffer(), { contentType: photo.type });
+    const up = await db.storage.from("videos").upload(srcPath, buf, { contentType: photo.type });
     if (up.error) return NextResponse.json({ error: "Upload failed. Try again." }, { status: 502 });
     const src = db.storage.from("videos").getPublicUrl(srcPath).data.publicUrl;
     const check = await checkPhoto(src);
@@ -162,12 +166,12 @@ export async function POST(req: Request) {
       .select("*").single();
     if (error) return NextResponse.json({ error: `Saving failed (${error.message}).` }, { status: 500 });
     if (o.draft && billed) await patchDraft(o.draft, (row) => withCost(row, billed)).catch(() => null);
-    if (hasPhoto) await logEvent({ type: "face_consent", user_id: user.id, target: `char:${data.id}`, anon_id: ipHash(req), platform: `terms ${TERMS_VERSION}`, path: name });
+    if (hasPhoto) await logEvent({ type: "face_consent", user_id: user.id, target: `char:${data.id}`, anon_id: ipHash(req), platform: `terms ${TERMS_VERSION}`, ref: photoHash, path: `${name} · ${image_url ?? ""}` });
     return NextResponse.json({ ...data, cost: billed });
   }
 
   const ch = { id: crypto.randomUUID(), name, look, voice: voice || null, image_url, voice_only, ...(hasPhoto ? { from_photo: true, consent_at: new Date().toISOString() } : {}) };
-  if (hasPhoto) await logEvent({ type: "face_consent", user_id: user.id, target: `film:${o.draft}:${ch.id}`.slice(0, 80), anon_id: ipHash(req), platform: `terms ${TERMS_VERSION}`, path: name });
+  if (hasPhoto) await logEvent({ type: "face_consent", user_id: user.id, target: `film:${o.draft}:${ch.id}`.slice(0, 80), anon_id: ipHash(req), platform: `terms ${TERMS_VERSION}`, ref: photoHash, path: `${name} · ${image_url ?? ""}` });
   const row = await patchDraft(o.draft!, (row) => {
     const c = billed ? withCost(row, billed) : { studio: row.studio };
     return { ...c, studio: { ...c.studio, cast: [...(row.studio.cast ?? []), ch].slice(0, 4) } };

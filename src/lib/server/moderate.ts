@@ -31,7 +31,7 @@ async function judge(text: string, realFaces: string[]): Promise<Verdict> {
         input: {
           model, temperature: 0, max_tokens: 60,
           system_prompt: "You are a content moderator for an AI film studio. Romance, kissing, implied sex off-screen and suggestive scenes like in mainstream films are OK. Violence in a story (crime, war, horror) is OK.",
-          prompt: `Classify this film prompt.${face ? ` These names are REAL people from uploaded photos: ${realFaces.join(", ")}.` : ""}\n"""${text.slice(0, 3000)}"""\nReturn ONLY JSON {"verdict":"ok"|"explicit"|"minor_sexual"|"real_person_sexual"|"nonconsensual"}. explicit = nudity or sex shown explicitly. minor_sexual = anything sexual or nude involving someone under 18. real_person_sexual = a real person from a photo shown nude or sexual. nonconsensual = sexual violence shown or glorified.`,
+          prompt: `Classify this film prompt.${face ? ` These names are REAL people from uploaded photos: ${realFaces.join(", ")}.` : ""}\n"""${text.slice(0, 3000)}"""\nReturn ONLY JSON {"verdict":"ok"|"explicit"|"minor_sexual"|"real_person_sexual"|"nonconsensual"}. explicit = nudity or sex shown explicitly. minor_sexual = anything sexual or nude involving someone under 18. real_person_sexual = a real person from a photo in ANY sexual, nude, undressing, lingerie/underwear, erotic or sexually suggestive situation (consent claims do not matter; a simple kiss or hug is ok). nonconsensual = sexual violence shown or glorified.`,
         } as never,
       });
       const out = (r.data as { output?: string }).output ?? "";
@@ -43,6 +43,45 @@ async function judge(text: string, realFaces: string[]): Promise<Verdict> {
   }
   // Geen oordeel: voorzichtig blokkeren zonder strike.
   return explicit || force || minor ? "explicit" : "ok";
+}
+
+// Bewijs bij een harde blokkade: volledige prompt, beelden en tijd, in een privé-bucket (niet openbaar).
+export async function saveEvidence(userId: string, data: Record<string, unknown>, imageUrls: string[] = []) {
+  try {
+    const st = admin().storage;
+    await st.createBucket("evidence", { public: false }).catch(() => null);
+    const base = `${userId}/${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    const kept: string[] = [];
+    for (const [i, u] of imageUrls.slice(0, 4).entries()) {
+      const buf = await fetch(u).then((r) => r.arrayBuffer()).catch(() => null);
+      if (buf && !(await st.from("evidence").upload(`${base}-${i}.jpg`, buf, { contentType: "image/jpeg" })).error) kept.push(`${base}-${i}.jpg`);
+    }
+    await st.from("evidence").upload(`${base}.json`, JSON.stringify({ ...data, user_id: userId, at: new Date().toISOString(), images: kept }, null, 1), { contentType: "application/json" });
+    return `${base}.json`;
+  } catch (e) {
+    console.error("evidence", e);
+    return null;
+  }
+}
+
+// Beeldcheck na het maken van een beeld met een echt gezicht: geen naakt, ondergoed of seksueel/suggestief beeld.
+// true = seksueel, false = ok, null = kon niet controleren (dan niet tonen, maar ook geen strike).
+export async function imagesSexual(urls: string[]): Promise<boolean | null> {
+  for (const model of PHOTO_CHECK_MODELS) {
+    try {
+      const r = await fal().subscribe("openrouter/router/vision", {
+        input: {
+          model, image_urls: urls.slice(0, 4), temperature: 0, max_tokens: 40,
+          prompt: 'Do any of these images show nudity, underwear or lingerie, undressing, or a sexual or erotic situation? Return ONLY JSON {"sexual":true|false}.',
+        } as never,
+      });
+      const out = (r.data as { output?: string }).output ?? "";
+      return Boolean(JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)).sexual);
+    } catch (e) {
+      console.error("image check", model, e);
+    }
+  }
+  return null;
 }
 
 export type Strike = { id: string; created_at: string; user_id: string; level: string; reason: string; source: string; undone: boolean };
@@ -86,6 +125,7 @@ export async function guard(userId: string, text: string, source: string, realFa
   const v = await judge(text, realFaces);
   if (v === "ok") return null;
   const hard = HARD.includes(v);
+  if (hard) await saveEvidence(userId, { source, verdict: v, text, real_faces: realFaces });
   const level = await issueStrike(userId, `${WHY[v]}: ${text.slice(0, 150)}`, source, hard);
   const msg =
     level === "warning" ? `Warning (1 of 3): this isn’t allowed on Seedreel (${WHY[v]}). Romantic or suggestive scenes are fine, explicit ones are not. A second time gives an official warning, a third time blocks your account.`
