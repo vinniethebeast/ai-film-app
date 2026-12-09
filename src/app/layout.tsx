@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         {children}
         <footer className="mt-16 border-t border-neutral-900 px-4 py-6 text-center text-xs text-neutral-500">
-          <Link href="/terms" className="hover:text-neutral-300">Terms</Link> · <Link href="/privacy" className="hover:text-neutral-300">Privacy</Link> · <a href="mailto:seedreelstudio@gmail.com" className="hover:text-neutral-300">Report or contact</a> · All films are made with AI
+          <Link href="/creators" className="hover:text-neutral-300">For creators</Link> · <Link href="/brands" className="hover:text-neutral-300">For brands</Link> · <Link href="/terms" className="hover:text-neutral-300">Terms</Link> · <Link href="/privacy" className="hover:text-neutral-300">Privacy</Link> · <a href="mailto:seedreelstudio@gmail.com" className="hover:text-neutral-300">Report or contact</a> · All films are made with AI
         </footer>
         <Suspense>
           <Tracker />
