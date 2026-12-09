@@ -33,7 +33,7 @@ House rules for great AI video:
 - Shoot for what AI video does well: faces and emotion, close-ups and medium shots, slow deliberate actions, weather, light and atmosphere. Avoid what breaks: crowds, fast fights, complex hand work (typing, tying, playing instruments), readable text or signs, characters walking towards and past the camera, more than 2 people talking in one shot.
 - Continuity: keep each character's wardrobe, hair and props identical between scenes unless the story changes them; repeat the location description word for word when a scene stays in the same place.
 - Budget like a pro: about 1 in 3 scenes is a quiet shot with no dialogue and no big action (establishing shot, landscape, detail of an object, a character still and lost in thought). Start the prompt of those scenes with "Slow zoom." — they are made for free as a slow camera zoom on the image. Use full animation where people move or talk.
-- Hook: the first 2 seconds of scene 1 must already be intriguing (movement, a face in trouble, a strange image), because social viewers swipe away fast. Never use a "Slow zoom." shot as scene 1 or as the last scene.
+- Hook: the first 2 seconds of scene 1 must already be intriguing (movement, a face in trouble, a strange image), because social viewers swipe away fast. Never use a silent "Slow zoom." shot as scene 1 (with a voice-over line it can work: a face mid-reaction plus a shocking line).
 - No real celebrities, no copyrighted characters or brands, nothing sexual or gory.`;
 
 const BEATS = "Beat map for a short (60-90 s, the length that works on TikTok/Reels/Shorts): 0-3 s cold open, by ~10 s the viewer knows who wants what, ~40-50 s the reversal, last shot the cliffhanger.";
