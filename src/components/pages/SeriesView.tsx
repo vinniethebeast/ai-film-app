@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import ShareSheet from "@/components/ShareSheet";
+import NotifyButton from "@/components/NotifyButton";
 import SocialLinks from "@/components/SocialLinks";
 import AwardBadges from "@/components/AwardBadges";
 import Billboard from "@/components/browse/Billboard";
@@ -87,8 +88,11 @@ export default function SeriesView() {
             </>
           }
           secondary={
+            <>
+            <NotifyButton seriesId={serie.id} />
             <ShareSheet icon path={`/serie/${serie.id}`} title={serie.title} handle={serie.profiles?.handle} target={`serie:${serie.id}`}
               clips={clips} kicker="New series" fit="cover" label="Share series" studio={serie.profiles?.socials} maker={serie.profiles?.name} award={awardLabels[0]} />
+            </>
           }
         />
       ) : (

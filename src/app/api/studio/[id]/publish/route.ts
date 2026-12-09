@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
 import { loadDraft, patchDraft } from "@/lib/server/studio";
 import { admin } from "@/lib/server/admin";
+import { notifyNewVideo } from "@/lib/server/push";
+import { NextResponse, after } from "next/server";
 
 // Stap 5: publiceren. Alleen scènes met een klare video gaan mee, in de gekozen volgorde.
 export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/publish">) {
@@ -28,5 +29,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/pub
       scenes: row.scenes.filter((s) => s.status === "klaar" || s.image_prompt.trim() || s.prompt.trim() || s.stills.length),
     };
   });
+  // Eerste keer gepubliceerd: meldingen naar volgers van de serie en de maker (na het antwoord).
+  if (d.status !== "klaar" && !d.challenge) {
+    after(() => notifyNewVideo({ id: d.id, title: d.title, user_id: d.user_id, series_id: d.series_id, episode: d.episode }).catch(() => 0));
+  }
   return NextResponse.json({ ok: true });
 }

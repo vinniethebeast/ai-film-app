@@ -14,6 +14,7 @@ import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, toPla
 import EpisodePlayer from "@/components/EpisodePlayer";
 import TeaserVote from "@/components/TeaserVote";
 import ShareSheet from "@/components/ShareSheet";
+import NotifyButton from "@/components/NotifyButton";
 import ReportButton from "@/components/ReportButton";
 import AwardBadges from "@/components/AwardBadges";
 import { monthLabel, phaseOf } from "@/lib/challenge";
@@ -154,11 +155,14 @@ export default function CommunityWatch() {
             <Link href={`/serie/${v.series_id}`} className="text-sm font-semibold text-rose-400 hover:underline">
               {serie.title} · {teaser ? `Teaser for episode ${v.episode}` : epLabel(v)}
             </Link>
+            <span className="flex flex-wrap items-center gap-2">
+            <NotifyButton seriesId={v.series_id} small />
             {next && (
               <button onClick={() => { go(next.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="rounded bg-white px-4 py-1.5 text-sm font-bold text-black">
                 Next episode ▶
               </button>
             )}
+            </span>
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
