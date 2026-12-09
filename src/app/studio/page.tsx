@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
+import TermsGate from "@/components/TermsGate";
 import { canCreate } from "@/lib/creators";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { studioApi } from "@/lib/studio-client";
@@ -45,6 +46,7 @@ export default function StudioHome() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-10">
+      <TermsGate />
       <h1 className="text-3xl font-black">🎬 Studio</h1>
       <p className="mt-1 text-neutral-400">
         This is how good AI filmmakers work: first make a few <b>images</b> per scene and pick the best, then let that image

@@ -7,6 +7,8 @@ import { MODELS, MAX_SCENES, KLING_REFERENCE, costUsd, euro, falInput, type Qual
 type SceneIn = { prompt?: unknown; seconds?: unknown };
 import { castIn, nameRe, outsideQuotes, STYLE, voiceLine, type Character } from "@/lib/server/cast";
 import { spentToday } from "@/lib/server/studio";
+import { termsGate } from "@/lib/server/legal";
+import { guard } from "@/lib/server/moderate";
 
 // Voegt vaste personages toe aan een scène.
 // - Alleen wie echt in beeld is (naam buiten de dialoog, niet "voice only") krijgt een referentiebeeld.
@@ -55,6 +57,8 @@ export async function POST(req: Request) {
 
   if (!canCreate(user.id)) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
   if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
+  const terms = termsGate(user);
+  if (terms) return terms;
   const body = await req.json().catch(() => ({}));
   const title = String(body.title ?? "").trim().slice(0, 80);
   const description = String(body.description ?? "").trim().slice(0, 500);
@@ -69,6 +73,9 @@ export async function POST(req: Request) {
     seconds: m.durations.includes(Number(sc.seconds)) ? Number(sc.seconds) : m.durations[m.durations.length - 1],
   })).filter((sc) => sc.prompt.length >= 10);
   if (!title || scenes.length === 0) return NextResponse.json({ error: "Enter a title and at least one scene (min. 10 characters)." }, { status: 400 });
+
+  const bad = await guard(user.id, [title, description, ...scenes.map((s) => s.prompt)].join("\n"), "quick");
+  if (bad) return bad;
 
   const cost = costUsd(quality, scenes.map((s) => s.seconds));
   const db = admin();

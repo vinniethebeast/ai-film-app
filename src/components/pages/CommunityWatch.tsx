@@ -14,6 +14,7 @@ import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, toPla
 import EpisodePlayer from "@/components/EpisodePlayer";
 import TeaserVote from "@/components/TeaserVote";
 import ShareSheet from "@/components/ShareSheet";
+import ReportButton from "@/components/ReportButton";
 import AwardBadges from "@/components/AwardBadges";
 import { monthLabel, phaseOf } from "@/lib/challenge";
 import { useNow } from "@/lib/useNow";
@@ -215,6 +216,7 @@ export default function CommunityWatch() {
                 kicker={serie ? `${serie.title} · ${teaser ? `Teaser E${v.episode}` : epLabel(v)}` : undefined}
                 clips={clips} />
             </div>
+            <div className="mt-3"><ReportButton videoId={v.id} /></div>
             <div className="mt-4">
               <ReviewPanel video={{ id: v.id, publiek: 0, kenner: 0, stemmen: 0 }} />
             </div>

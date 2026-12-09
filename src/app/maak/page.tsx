@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
+import TermsGate from "@/components/TermsGate";
 import { canCreate } from "@/lib/creators";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { themes } from "@/lib/data";
@@ -130,6 +131,7 @@ export default function Maak() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
+      <TermsGate />
       <h1 className="text-3xl font-black">Make a film</h1>
       <p className="mt-1 text-sm text-neutral-400">Describe your film scene by scene. The AI makes each scene with picture and sound, and plays them back to back.</p>
 

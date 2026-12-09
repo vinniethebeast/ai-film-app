@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { charge } from "@/lib/pricing";
+import { guard } from "@/lib/server/moderate";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, editLock, keep, loadDraft, patchDraft, withCost } from "@/lib/server/studio";
 import { LIPSYNC_MODEL, LIPSYNC_PER_SEC, TTS_MODEL, TTS_PRICE_PER_CHAR, voiceOf } from "@/lib/models";
@@ -28,6 +29,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/voi
   const dl = dialogueOf(String(body.prompt ?? sc.prompt ?? ""));
   if (!dl) return NextResponse.json({ error: 'Write the line in step 2 like: Mara says: "Who is this?"' }, { status: 400 });
 
+  const bad = await guard(d.user_id, `${dl.name} says: "${dl.line}"`, "voice");
+  if (bad) return bad;
   const voice = voiceOf(d.studio.voices?.[dl.name]);
   const emotion = EMOTIONS.includes(body.emotion) ? body.emotion : undefined;
   // Lipsync vraagt minstens 5 sec audio: korte zinnen krijgen stilte erachter.

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { charge } from "@/lib/pricing";
+import { guard } from "@/lib/server/moderate";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, editLock, loadDraft, patchDraft, draftCast, withCost } from "@/lib/server/studio";
+import { budgetLeft, editLock, loadDraft, patchDraft, draftCast, realFaces, withCost } from "@/lib/server/studio";
 import { castIn, STYLE, voiceLine } from "@/lib/server/cast";
 import { animateInput, ENGINES, engineOf, fitDuration, MOTION_GUIDE, STYLES, styleOf } from "@/lib/models";
 
@@ -29,7 +30,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
   const cost = charge(d.user_id, seconds * E.perSec);
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
-  const { mentioned } = castIn(prompt, await draftCast(d));
+  const cast = await draftCast(d);
+  const bad = await guard(d.user_id, prompt, "animate", realFaces(cast));
+  if (bad) return bad;
+  const { mentioned } = castIn(prompt, cast);
   const look = STYLES[styleOf(d.studio.style)];
   // Deze modellen hebben geen negatieve prompt; de belangrijkste "niet doen" staat in MOTION_GUIDE.
   const full = [prompt, voiceLine(mentioned), look.motion, STYLE, MOTION_GUIDE].filter(Boolean).join("\n\n");

@@ -11,6 +11,7 @@ import { ENGINES, engineOf, fitDuration, LIPSYNC_PER_SEC, MUSIC_PRICE, STILL_PRI
 import { dialogueOf } from "@/lib/dialogue";
 import DirectorPanel, { type Plan, type SceneEdit } from "@/components/DirectorPanel";
 import CharacterManager from "@/components/CharacterManager";
+import TermsGate from "@/components/TermsGate";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import SceneImporter from "@/components/SceneImporter";
 import type { Character } from "@/lib/community";
@@ -180,6 +181,7 @@ export default function StudioEditor() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 md:px-8">
+      <TermsGate />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex-1">
           <Link href="/studio" className="text-sm text-neutral-400 hover:underline">← Studio</Link>

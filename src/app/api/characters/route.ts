@@ -4,6 +4,9 @@ import { admin, fal, isBanned, missingKeys, userFromRequest } from "@/lib/server
 import { budgetLeft, patchDraft, withCost, type StudioMeta } from "@/lib/server/studio";
 import { PHOTO_CHECK_MODELS, PORTRAIT_MODEL, PORTRAIT_PRICE, STILL_MODEL_EDIT } from "@/lib/models";
 import { charge } from "@/lib/pricing";
+import { ipHash, logEvent, termsGate } from "@/lib/server/legal";
+import { guard } from "@/lib/server/moderate";
+import { TERMS_VERSION } from "@/lib/legal";
 
 export const maxDuration = 120;
 
@@ -63,6 +66,8 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
   if (!canCreate(user.id)) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
   if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
+  const terms = termsGate(user);
+  if (terms) return terms;
 
   const isForm = (req.headers.get("content-type") ?? "").includes("multipart/form-data");
   const form = isForm ? await req.formData().catch(() => null) : null;
@@ -77,6 +82,9 @@ export async function POST(req: Request) {
   if (!name) return NextResponse.json({ error: "Give your character a name." }, { status: 400 });
   if (!hasPhoto && look.length < 10) return NextResponse.json({ error: "Describe the look (min. 10 characters)." }, { status: 400 });
   if (hasPhoto && body.consent !== "1") return NextResponse.json({ error: "Tick the box to confirm you may use this face." }, { status: 400 });
+
+  const bad = await guard(user.id, `${name}: ${look}`, "character", hasPhoto ? [name] : []);
+  if (bad) return bad;
 
   const o = await owner(user.id, body.series_id, body.draft_id);
   if (!o) return NextResponse.json({ error: "That project isn't yours." }, { status: 400 });
@@ -117,7 +125,7 @@ export async function POST(req: Request) {
       const url = (r.data as { images?: { url: string }[] }).images?.[0]?.url;
       cost += PORTRAIT_PRICE - 0.01;
       if (url) {
-        const path = `${folder}/${crypto.randomUUID()}.jpg`;
+        const path = `${folder}/${crypto.randomUUID()}-face.jpg`;
         const file = await fetch(url).then((x) => x.arrayBuffer());
         const up2 = await db.storage.from("videos").upload(path, file, { contentType: "image/jpeg" });
         image_url = up2.error ? url : db.storage.from("videos").getPublicUrl(path).data.publicUrl;
@@ -154,11 +162,12 @@ export async function POST(req: Request) {
       .select("*").single();
     if (error) return NextResponse.json({ error: `Saving failed (${error.message}).` }, { status: 500 });
     if (o.draft && billed) await patchDraft(o.draft, (row) => withCost(row, billed)).catch(() => null);
-    if (hasPhoto) await db.from("events").insert({ type: "face_consent", user_id: user.id, target: `char:${data.id}` }).then(() => null, () => null);
+    if (hasPhoto) await logEvent({ type: "face_consent", user_id: user.id, target: `char:${data.id}`, anon_id: ipHash(req), platform: `terms ${TERMS_VERSION}`, path: name });
     return NextResponse.json({ ...data, cost: billed });
   }
 
   const ch = { id: crypto.randomUUID(), name, look, voice: voice || null, image_url, voice_only, ...(hasPhoto ? { from_photo: true, consent_at: new Date().toISOString() } : {}) };
+  if (hasPhoto) await logEvent({ type: "face_consent", user_id: user.id, target: `film:${o.draft}:${ch.id}`.slice(0, 80), anon_id: ipHash(req), platform: `terms ${TERMS_VERSION}`, path: name });
   const row = await patchDraft(o.draft!, (row) => {
     const c = billed ? withCost(row, billed) : { studio: row.studio };
     return { ...c, studio: { ...c.studio, cast: [...(row.studio.cast ?? []), ch].slice(0, 4) } };

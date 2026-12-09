@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { termsGate } from "@/lib/server/legal";
 import { canCreate } from "@/lib/creators";
 import { admin, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
 import { normScene, sceneId } from "@/lib/server/studio";
@@ -11,6 +12,8 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
   if (!canCreate(user.id)) return NextResponse.json({ error: "The studio opens soon." }, { status: 403 });
   if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
+  const terms = termsGate(user);
+  if (terms) return terms;
 
   const body = await req.json().catch(() => ({}));
   const title = String(body.title ?? "").trim().slice(0, 80);

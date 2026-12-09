@@ -167,7 +167,7 @@ export default function CharacterManager({ seriesId, draftId, filmCast, editable
             {open === "photo" && (
               <label className="flex items-start gap-2 rounded bg-neutral-800/60 p-2 text-xs text-neutral-300">
                 <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                <span>This is me, or I have this person’s permission to use their face in AI films. They are 18 or older and not a famous person.</span>
+                <span>This is me, or I have this person’s written permission to use their face in public AI films. They are 18 or older and not a famous person. I am responsible for this photo (<a href="/terms" target="_blank" className="underline">terms</a>).</span>
               </label>
             )}
             <div className="flex items-center gap-3">

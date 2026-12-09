@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
 import NotConfigured from "@/components/NotConfigured";
+import Link from "next/link";
+import { TERMS_VERSION } from "@/lib/legal";
 
 export default function Login() {
   const router = useRouter();
@@ -12,6 +14,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,7 +26,7 @@ export default function Login() {
       const { error } = await sb.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${location.origin}/profiel` },
+        options: { emailRedirectTo: `${location.origin}/profiel`, data: { terms_version: TERMS_VERSION, terms_at: new Date().toISOString() } },
       });
       setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check your email and click the confirmation link." });
     } else {
@@ -45,7 +48,13 @@ export default function Login() {
         <form onSubmit={submit} className="mt-6 space-y-3">
           <input className={input} type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
           <input className={input} type="password" required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button disabled={busy} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
+          {mode === "up" && (
+            <label className="flex items-start gap-2 text-sm text-neutral-300">
+              <input type="checkbox" required className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>I am 16 or older and agree to the <Link href="/terms" target="_blank" className="underline">terms</Link> and <Link href="/privacy" target="_blank" className="underline">privacy statement</Link>. I am responsible for what I upload.</span>
+            </label>
+          )}
+          <button disabled={busy || (mode === "up" && !agree)} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
             {busy ? "One moment…" : mode === "in" ? "Log in" : "Create account"}
           </button>
           {msg && <p className={`text-sm ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}

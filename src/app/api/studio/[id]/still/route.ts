@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { charge } from "@/lib/pricing";
+import { guard } from "@/lib/server/moderate";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, editLock, keep, loadDraft, patchDraft, draftCast, withCost } from "@/lib/server/studio";
+import { budgetLeft, editLock, keep, loadDraft, patchDraft, draftCast, realFaces, withCost } from "@/lib/server/studio";
 import { castIn } from "@/lib/server/cast";
 import { formatOf, STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
@@ -25,8 +26,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const cost = charge(d.user_id, n * STILL_PRICE);
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
+  const cast = await draftCast(d);
+  const bad = await guard(d.user_id, imagePrompt, "image", realFaces(cast));
+  if (bad) return bad;
   const style = styleOf(d.studio.style);
-  const { onScreen } = castIn(imagePrompt, await draftCast(d));
+  const { onScreen } = castIn(imagePrompt, cast);
   const refs = onScreen.filter((c) => c.image_url).slice(0, 4);
   const who = refs.map((c, k) => `image ${k + 1} is ${c.name}`).join(", ");
   const prompt = [

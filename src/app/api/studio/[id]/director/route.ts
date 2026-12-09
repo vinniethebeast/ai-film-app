@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesBible, draftCast, withCost } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesBible, draftCast, realFaces, withCost } from "@/lib/server/studio";
 import { CHAT_PRICE, DIRECTOR_MODELS, ENGINES, formatOf, STYLES, styleOf, VOICES } from "@/lib/models";
 import { directorPrice, EPISODE_MIN_SECONDS, TEASERS_ON } from "@/lib/episodes";
 import { charge } from "@/lib/pricing";
+import { guard } from "@/lib/server/moderate";
 import { directorRules } from "@/lib/server/director-rules";
 
 // Een hele aflevering (±40 scènes) schrijven duurt een paar minuten.
@@ -70,9 +71,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
           : ` This is a SHORT EPISODE of about one minute: a complete mini-story. ${BEATS}`
         : ` ${BEATS}`;
 
+  const userText = [idea, ...(Array.isArray(body.messages) ? body.messages.filter((m: { role?: string }) => m.role !== "assistant").slice(-1).map((m: { content?: unknown }) => String(m.content ?? "")) : []),
+    ...(Array.isArray(body.answers) ? body.answers.map((a: { a?: unknown }) => String(a.a ?? "")) : [])].join("\n").slice(0, 4000);
   const style = styleOf(body.style ?? d.studio.style);
   const engine = STYLES[style].engine;
   const cast = await draftCast(d);
+  const bad = await guard(d.user_id, userText, "director", realFaces(cast));
+  if (bad) return bad;
   const castText = cast.length
     ? `Existing fixed characters in this series (reuse them, same names): ${cast.map((c) => `${c.name}: ${c.look}${c.voice ? `; voice: ${c.voice}` : ""}`).join(" | ")}`
     : "No fixed characters yet.";

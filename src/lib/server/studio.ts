@@ -4,6 +4,7 @@ import { admin, isBanned, userFromRequest, missingKeys, DAILY_BUDGET_USD } from 
 import { canCreate } from "@/lib/creators";
 import type { Character } from "./cast";
 import { engineOf, type Engine } from "@/lib/models";
+import { termsGate } from "./legal";
 
 export type StudioScene = {
   id: string;
@@ -82,6 +83,8 @@ export async function loadDraft(req: Request, id: string): Promise<{ draft: Draf
   if (!user) return { error: NextResponse.json({ error: "Log in first." }, { status: 401 }) };
   if (!canCreate(user.id)) return { error: NextResponse.json({ error: "The studio opens soon." }, { status: 403 }) };
   if (await isBanned(user.id)) return { error: NextResponse.json({ error: "Your account is blocked." }, { status: 403 }) };
+  const terms = termsGate(user);
+  if (terms) return { error: terms };
   const { data } = await admin()
     .from("videos")
     .select("*")
@@ -190,6 +193,10 @@ export async function seriesCast(seriesId: string | null): Promise<Character[]> 
 export async function draftCast(d: Draft): Promise<Character[]> {
   return [...(await seriesCast(castSeriesId(d))), ...(d.studio.cast ?? [])];
 }
+
+// Namen van personages die van een echte foto komen (voor de misbruikcheck).
+export const isPhotoFace = (url?: string | null) => Boolean(url && /-(face|photo)\.jpg$/.test(url));
+export const realFaces = (cast: Character[]) => cast.filter((c) => isPhotoFace(c.image_url)).map((c) => c.name);
 
 // Seriebijbel: vaste look, stemmen en serietune uit eerdere afleveringen van dezelfde serie (geen extra tabel nodig).
 export async function seriesBible(seriesId: string | null, excludeId: string) {
