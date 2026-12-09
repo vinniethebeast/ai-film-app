@@ -4,7 +4,7 @@ import { useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { studioApi } from "@/lib/studio-client";
 import { ENGINES, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
-import { clock, directorPrice, EPISODE_MIN_SECONDS } from "@/lib/episodes";
+import { clock, directorPrice, EPISODE_MIN_SECONDS, TEASERS_ON } from "@/lib/episodes";
 
 export type Kind = "film" | "teaser" | "episode";
 const LENGTHS: Record<Kind, number[]> = { film: [2, 3, 4, 5, 6, 7, 8, 10, 12], teaser: [6, 8, 10, 12], episode: [30, 34, 38, 40] };
@@ -106,12 +106,12 @@ export default function DirectorPanel({
           {(["teaser", "episode"] as const).map((k) => (
             <button key={k} onClick={() => { setKind(k); setScenes(DEFAULT[k]); }}
               className={`rounded-full px-3 py-1 ${kind === k ? "bg-white font-bold text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>
-              {k === "teaser" ? "Teaser (~1 min) · viewers vote" : `Full episode (${clock(EPISODE_MIN_SECONDS)}+)`}
+              {k === "teaser" ? (TEASERS_ON ? "Teaser (~1 min) · viewers vote" : "Short episode (~1 min)") : `Full episode (${clock(EPISODE_MIN_SECONDS)}+)`}
             </button>
           ))}
         </div>
       )}
-      <p className="mt-3 text-sm text-neutral-300">1. What {kind === "film" ? "film" : kind} do you want to make? Write it like you’d tell a friend.</p>
+      <p className="mt-3 text-sm text-neutral-300">1. What {kind === "film" ? "film" : kind === "teaser" && !TEASERS_ON ? "episode" : kind} do you want to make? Write it like you’d tell a friend.</p>
       <textarea className={`${input} mt-2`} rows={3} maxLength={2000} value={idea} onChange={(e) => setIdea(e.target.value)}
         placeholder="E.g. an astronaut wakes up on an abandoned space station and realises someone else is on board" />
       {!qs && (

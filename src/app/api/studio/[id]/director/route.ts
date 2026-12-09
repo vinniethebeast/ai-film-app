@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
 import { DIRECTOR_MODELS, ENGINES, formatOf, STYLES, styleOf } from "@/lib/models";
-import { directorPrice, EPISODE_MIN_SECONDS } from "@/lib/episodes";
+import { directorPrice, EPISODE_MIN_SECONDS, TEASERS_ON } from "@/lib/episodes";
 
 // Een hele aflevering (±40 scènes) schrijven duurt een paar minuten.
 export const maxDuration = 300;
@@ -72,7 +72,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
     kind === "episode"
       ? ` This is a FULL EPISODE: the scene lengths must add up to at least ${EPISODE_MIN_SECONDS} seconds (${Math.round(EPISODE_MIN_SECONDS / 60)} minutes). Structure it in three acts with several story beats and a small B-story, vary locations and shot sizes (wide establishing shots, medium shots, close-ups, reaction shots), let dialogue scenes play out over several shots, and end on a cliffhanger that makes viewers want the next episode.`
       : kind === "teaser"
-        ? " This is a TEASER of about one minute for an upcoming episode. Viewers vote on whether the full episode gets made, so sell it: the premise, the main conflict and the most striking images, fast cuts, never reveal the ending, end on a strong hook."
+        ? TEASERS_ON
+          ? " This is a TEASER of about one minute for an upcoming episode. Viewers vote on whether the full episode gets made, so sell it: the premise, the main conflict and the most striking images, fast cuts, never reveal the ending, end on a strong hook."
+          : " This is a SHORT EPISODE of about one minute: a complete mini-story with a hook in the first two seconds, one clear conflict and a cliffhanger at the end that makes viewers want the next episode."
         : "";
 
   const style = styleOf(body.style ?? d.studio.style);

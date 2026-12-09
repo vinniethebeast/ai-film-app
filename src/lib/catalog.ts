@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "./supabase/client";
 import { videos as demoVideos, getMaker, posterSrc, videoSrc } from "./data";
-import { isFullEpisode, readyScenes, runtime } from "./episodes";
+import { countsAsEpisode, readyScenes, runtime } from "./episodes";
 import { GENRES } from "./genres";
 
 export type Kind = "series" | "film" | "episode" | "teaser";
@@ -48,7 +48,7 @@ export type Catalog = {
 };
 
 type Profile = { name: string | null; handle: string | null } | null;
-type Row = {
+export type Row = {
   id: string;
   title: string;
   theme: string | null;
@@ -63,7 +63,7 @@ type Row = {
   scenes?: { status?: string; url?: string; seconds?: number; still?: string }[] | null;
   profiles: Profile;
 };
-type SeriesRow = { id: string; title: string; description: string | null; created_at: string; profiles?: Profile };
+export type SeriesRow = { id: string; title: string; description: string | null; created_at: string; profiles?: Profile };
 
 const COLS = "id,title,theme,description,video_url,views,created_at,series_id,season,episode,challenge_id,scenes,profiles(name,handle)";
 
@@ -83,7 +83,7 @@ function videoTitle(r: Row, now: number, series?: SeriesRow): Title {
   return {
     key: `v:${r.id}`,
     id: r.id,
-    kind: r.series_id ? (isFullEpisode(r) ? "episode" : "teaser") : "film",
+    kind: r.series_id ? (countsAsEpisode(r) ? "episode" : "teaser") : "film",
     title: r.title,
     description: r.description ?? "",
     genre: r.theme || "Experimental",
@@ -112,6 +112,43 @@ function mostCommon(list: string[]) {
   const n: Record<string, number> = {};
   list.forEach((x) => (n[x] = (n[x] ?? 0) + 1));
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Experimental";
+}
+
+// Seriekaart uit de serie en haar video's (ook gebruikt door de seriepagina). null als er nog niets is.
+export function seriesCard(s: SeriesRow, list: Row[], now = Date.now()) {
+  const eps = [...list].sort((a, b) => (a.season ?? 1) - (b.season ?? 1) || (a.episode ?? 0) - (b.episode ?? 0));
+  if (!eps.length) return null;
+  const full = eps.filter((e) => countsAsEpisode(e));
+  const made = new Set(full.map(episodeKey));
+  const open = eps.filter((e) => !countsAsEpisode(e) && !made.has(episodeKey(e)));
+  const cover = full[0] ?? eps[0];
+  const created = Math.max(...eps.map((e) => Date.parse(e.created_at) || 0));
+  const p = s.profiles ?? cover.profiles;
+  const handle = p?.handle ?? undefined;
+  const card: Title = {
+    key: `s:${s.id}`,
+    id: s.id,
+    kind: "series",
+    title: s.title,
+    description: s.description || cover.description || "",
+    genre: mostCommon(eps.map((e) => e.theme || "Experimental")),
+    href: `/serie/${s.id}`,
+    playHref: `/v/${cover.id}`,
+    poster: posterOf(cover) ?? eps.map(posterOf).find(Boolean),
+    preview: previewOf(cover),
+    maker: makerOf(p),
+    makerHandle: handle,
+    makerHref: handle ? `/m/${handle}` : undefined,
+    views: eps.reduce((t, e) => t + (e.views ?? 0), 0),
+    created,
+    fresh: now - created < 7 * 864e5,
+    runtime: full.reduce((t, e) => t + runtime(e), 0),
+    episodes: full.length,
+    teasers: open.length,
+    label: full.length ? undefined : labelOf(cover),
+    saveId: undefined,
+  };
+  return { card, full, open };
 }
 
 function demoTitles(now: number): Title[] {
@@ -172,41 +209,13 @@ async function build(): Promise<Catalog> {
   const series: Title[] = [];
   const teasers: Title[] = [];
   for (const s of rows.series) {
-    const eps = (perSeries.get(s.id) ?? []).sort((a, b) => (a.season ?? 1) - (b.season ?? 1) || (a.episode ?? 0) - (b.episode ?? 0));
+    const eps = perSeries.get(s.id) ?? [];
     perSeries.delete(s.id);
-    if (!eps.length) continue;
+    const c = seriesCard(s, eps, now);
+    if (!c) continue;
     eps.forEach((e) => (byVideo[e.id] = videoTitle(e, now, s)));
-    const full = eps.filter((e) => isFullEpisode(e));
-    const made = new Set(full.map(episodeKey));
-    const open = eps.filter((e) => !isFullEpisode(e) && !made.has(episodeKey(e)));
-    const cover = full[0] ?? eps[0];
-    const created = Math.max(...eps.map((e) => Date.parse(e.created_at) || 0));
-    const p = s.profiles ?? cover.profiles;
-    const handle = p?.handle ?? undefined;
-    series.push({
-      key: `s:${s.id}`,
-      id: s.id,
-      kind: "series",
-      title: s.title,
-      description: s.description || cover.description || "",
-      genre: mostCommon(eps.map((e) => e.theme || "Experimental")),
-      href: `/serie/${s.id}`,
-      playHref: `/v/${cover.id}`,
-      poster: posterOf(cover) ?? eps.map(posterOf).find(Boolean),
-      preview: previewOf(cover),
-      maker: makerOf(p),
-      makerHandle: handle,
-      makerHref: handle ? `/m/${handle}` : undefined,
-      views: eps.reduce((t, e) => t + (e.views ?? 0), 0),
-      created,
-      fresh: now - created < 7 * 864e5,
-      runtime: full.reduce((t, e) => t + runtime(e), 0),
-      episodes: full.length,
-      teasers: open.length,
-      label: full.length ? undefined : labelOf(cover),
-      saveId: undefined,
-    });
-    open.forEach((e) => teasers.push(byVideo[e.id]));
+    series.push(c.card);
+    c.open.forEach((e) => teasers.push(byVideo[e.id]));
   }
   // Video's van een serie die niet (meer) zichtbaar is: wel vindbaar voor Mijn lijst
   perSeries.forEach((eps) => eps.forEach((e) => (byVideo[e.id] = videoTitle(e, now))));

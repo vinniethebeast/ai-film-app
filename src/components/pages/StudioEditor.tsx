@@ -12,7 +12,7 @@ import CharacterManager from "@/components/CharacterManager";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import SceneImporter from "@/components/SceneImporter";
 import type { Character } from "@/lib/community";
-import { clock, EPISODE_MIN_SECONDS, MAX_STUDIO_SCENES } from "@/lib/episodes";
+import { clock, EPISODE_MIN_SECONDS, MAX_STUDIO_SCENES, TEASERS_ON } from "@/lib/episodes";
 import { themes } from "@/lib/data";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -205,7 +205,9 @@ export default function StudioEditor() {
           <p className="mt-2 text-sm text-neutral-300">
             {fullEpisode
               ? "✓ Long enough for a full episode."
-              : `Under ${clock(EPISODE_MIN_SECONDS)} this is a teaser for episode ${d.episode ?? ""}: viewers vote on whether it gets made. Add scenes (or scenes from your other films) to make it a full episode.`}
+              : TEASERS_ON
+                ? `Under ${clock(EPISODE_MIN_SECONDS)} this is a teaser for episode ${d.episode ?? ""}: viewers vote on whether it gets made. Add scenes (or scenes from your other films) to make it a full episode.`
+                : `You can publish it as episode ${d.episode ?? ""} now. For a full episode aim for ${clock(EPISODE_MIN_SECONDS)}+: add scenes (or scenes from your other films).`}
           </p>
           {!fullEpisode && (
             <p className="mt-1 text-xs text-neutral-400">
@@ -499,7 +501,7 @@ export default function StudioEditor() {
             className="rounded bg-rose-600 px-6 py-3 font-bold disabled:opacity-40"
           >
             <span className="text-rose-200">5</span>{" "}
-            {d.challenge ? "Submit to the challenge" : episodic ? (fullEpisode ? `Publish episode ${d.episode ?? ""}` : `Publish as teaser for episode ${d.episode ?? ""}`) : "Publish"}
+            {d.challenge ? "Submit to the challenge" : episodic ? (fullEpisode || !TEASERS_ON ? `Publish episode ${d.episode ?? ""}` : `Publish as teaser for episode ${d.episode ?? ""}`) : "Publish"}
           </button>
         )}
       </div>

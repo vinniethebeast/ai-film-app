@@ -16,8 +16,16 @@ export function runtime(v: VideoLike) {
   return v.video_url ? 8 : 0;
 }
 
+// Teasers met stemmen ("Make this episode"). Victor 09-12: voorlopig uit. Zonder echte afleveringen voelden teaser,
+// trailer en film als hetzelfde; nu telt voor kijkers elke serie-video als aflevering, met één knop "Watch".
+// Weer aanzetten: NEXT_PUBLIC_TEASERS=1 in Vercel.
+export const TEASERS_ON = process.env.NEXT_PUBLIC_TEASERS === "1";
+
+// Lengte-regel (Studio): 5+ minuten = volle aflevering.
 export const isFullEpisode = (v: VideoLike) => runtime(v) >= EPISODE_MIN_SECONDS;
-export const isTeaser = (v: VideoLike) => Boolean(v.series_id) && !isFullEpisode(v);
+// Voor kijkers: telt deze serie-video als aflevering? Met teasers uit altijd.
+export const countsAsEpisode = (v: VideoLike) => !TEASERS_ON || isFullEpisode(v);
+export const isTeaser = (v: VideoLike) => Boolean(v.series_id) && !countsAsEpisode(v);
 
 export function clock(s: number) {
   const t = Math.max(0, Math.round(s));

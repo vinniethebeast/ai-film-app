@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import ShareSheet from "@/components/ShareSheet";
 import SocialLinks from "@/components/SocialLinks";
 import AwardBadges from "@/components/AwardBadges";
-import TrailerPlayer from "@/components/TrailerPlayer";
+import Billboard from "@/components/browse/Billboard";
+import { seriesCard, type Row, type SeriesRow } from "@/lib/catalog";
 import { trailerClips } from "@/lib/vertical";
 import { challengeVideos, getSeries, makerName, videosOfSeries, type CommunityVideo } from "@/lib/community";
 import { getSupabase } from "@/lib/supabase/client";
@@ -19,7 +20,7 @@ import { useUser } from "@/lib/supabase/useUser";
 import { canCreate } from "@/lib/creators";
 import { statsForVideos } from "@/lib/stats";
 import { useStore } from "@/lib/store";
-import { clock, EPISODE_MIN_SECONDS, isFullEpisode, runtime } from "@/lib/episodes";
+import { clock, countsAsEpisode, EPISODE_MIN_SECONDS, readyScenes, runtime, TEASERS_ON } from "@/lib/episodes";
 
 export default function SeriesView() {
   const { id } = useParams<{ id: string }>();
@@ -27,7 +28,6 @@ export default function SeriesView() {
   const [eps, setEps] = useState<CommunityVideo[]>([]);
   const [season, setSeason] = useState<number | null>(null);
   const { user } = useUser();
-  const [trailer, setTrailer] = useState(false);
   const [awardLabels, setAwardLabels] = useState<string[]>([]);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [alts, setAlts] = useState<CommunityVideo[]>([]);
@@ -48,14 +48,12 @@ export default function SeriesView() {
       const closed = new Set(list.filter((c) => c.closed_at || c.winner_video_id).map((c) => c.id));
       setAlts(entries.filter((v) => !hide.has(v.id) && closed.has(v.challenge_id ?? "")));
     })();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (new URLSearchParams(location.search).get("trailer")) setTrailer(true);
   }, [id]);
 
   const clips = useMemo(() => trailerClips(eps), [eps]);
-  // Afleveringen = 5+ minuten. Korter = teaser voor die aflevering (kijkers stemmen of hij gemaakt wordt).
-  const full = useMemo(() => eps.filter(isFullEpisode), [eps]);
-  const teasers = useMemo(() => eps.filter((e) => !isFullEpisode(e)), [eps]);
+  // Teasers staan voorlopig uit (TEASERS_ON): dan is elke video een aflevering en is er één knop "Watch".
+  const full = useMemo(() => eps.filter(countsAsEpisode), [eps]);
+  const teasers = useMemo(() => eps.filter((e) => !countsAsEpisode(e)), [eps]);
   const teaserIds = teasers.map((t) => t.id).join();
   useEffect(() => {
     if (!teaserIds) return;
@@ -68,7 +66,8 @@ export default function SeriesView() {
   const seasons = Array.from(new Set(full.map((e) => e.season ?? 1))).sort((a, b) => a - b);
   const active = season ?? seasons[0] ?? 1;
   const list = full.filter((e) => (e.season ?? 1) === active);
-  const first = full[0];
+  const card = seriesCard(serie as unknown as SeriesRow, eps as unknown as Row[])?.card ?? null;
+  const thumb = (e: CommunityVideo) => readyScenes(e.scenes).find((x) => x.still)?.still;
   const owner = user?.id === serie.user_id && canCreate(user?.id);
   const madeOf = (t: CommunityVideo) => full.find((e) => (e.season ?? 1) === (t.season ?? 1) && e.episode === t.episode) ?? null;
   const total = (t: CommunityVideo) => (votes[t.id] ?? 0) + (user && store.votes[t.id] === 1 ? 1 : 0);
@@ -77,46 +76,31 @@ export default function SeriesView() {
 
   return (
     <main className="pb-16">
-      {trailer && clips.length > 0 && <TrailerPlayer clips={clips} title={serie.title} onClose={() => setTrailer(false)} />}
-      <section className="relative h-[45vh] min-h-[300px] overflow-hidden bg-neutral-900">
-        {(first ?? eps[0])?.video_url && (
-          <video src={(first ?? eps[0])!.video_url!} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover opacity-60" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
-        <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-end px-4 pb-8 md:px-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-rose-400">Series</p>
-          <h1 className="text-4xl font-black md:text-5xl">{serie.title}</h1>
+      {card ? (
+        <Billboard
+          t={card}
+          eyebrow={seasons.length > 1 ? `${seasons.length} seasons` : undefined}
+          extra={
+            <>
+              <div className="mt-2"><SocialLinks socials={serie.profiles?.socials} small /></div>
+              <div className="mt-2"><AwardBadges by="series_id" id={serie.id} onLoad={setAwardLabels} /></div>
+            </>
+          }
+          secondary={
+            <ShareSheet icon path={`/serie/${serie.id}`} title={serie.title} handle={serie.profiles?.handle} target={`serie:${serie.id}`}
+              clips={clips} kicker="New series" fit="cover" label="Share series" studio={serie.profiles?.socials} maker={serie.profiles?.name} award={awardLabels[0]} />
+          }
+        />
+      ) : (
+        <section className="mx-auto max-w-7xl px-4 pt-10 md:px-8">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#C6FF3D]">Series</p>
+          <h1 className="mt-2 text-4xl font-black md:text-5xl">{serie.title}</h1>
           {serie.description && <p className="mt-2 max-w-xl text-neutral-200">{serie.description}</p>}
-          <p className="mt-2 text-sm text-neutral-400">
-            by{" "}
-            {serie.profiles?.handle ? (
-              <Link href={`/m/${serie.profiles.handle}`} className="underline">{serie.profiles.name || serie.profiles.handle}</Link>
-            ) : (
-              serie.profiles?.name ?? "maker"
-            )}{" "}
-            · {seasons.length > 1 ? `${seasons.length} seasons · ` : ""}{full.length} {full.length === 1 ? "episode" : "episodes"}
-            {teasers.length > 0 && ` · ${teasers.length} ${teasers.length === 1 ? "teaser" : "teasers"}`}
-          </p>
-          <div className="mt-2"><SocialLinks socials={serie.profiles?.socials} small /></div>
-          <div className="mt-2"><AwardBadges by="series_id" id={serie.id} onLoad={setAwardLabels} /></div>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {first ? (
-              <Link href={`/v/${first.id}`} className="rounded bg-white px-6 py-2 font-bold text-black">▶ Play from episode {first.episode ?? 1}</Link>
-            ) : openTeasers[0] && (
-              <Link href={`/v/${openTeasers[0].id}`} className="rounded bg-white px-6 py-2 font-bold text-black">▶ Watch the teaser</Link>
-            )}
-            {clips.length > 0 && (
-              <>
-                <button onClick={() => setTrailer(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">🎬 Trailer</button>
-                <ShareSheet path={`/serie/${serie.id}?trailer=1`} title={serie.title} handle={serie.profiles?.handle} target={`serie:${serie.id}`}
-                  clips={clips} kicker="Trailer" fit="cover" label="Share trailer" studio={serie.profiles?.socials} maker={serie.profiles?.name} award={awardLabels[0]} />
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+          <p className="mt-2 text-neutral-400">No episodes yet.</p>
+        </section>
+      )}
 
-      <div className="mx-auto max-w-6xl px-4 md:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 md:px-8">
         {now !== null && challenges.filter((c) => !c.closed_at && now < Date.parse(c.vote_until)).map((c) => (
           <Link key={c.id} href={`/challenge?id=${c.id}`}
             className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-600/10 p-4 hover:border-rose-400">
@@ -142,7 +126,7 @@ export default function SeriesView() {
             ))}
           </div>
         )}
-        {openTeasers.length > 0 && (
+        {TEASERS_ON && openTeasers.length > 0 && (
           <section className="mt-8">
             <h2 className="text-xl font-bold">Upcoming episodes</h2>
             <p className="text-sm text-neutral-400">Watch the teasers and vote which episode gets made next.</p>
@@ -166,7 +150,9 @@ export default function SeriesView() {
         <h2 className="mt-8 text-xl font-bold">{seasons.length > 1 ? `Season ${active}` : "Episodes"}</h2>
         {list.length === 0 ? (
           <p className="mt-3 text-neutral-400">
-            No full episodes yet. An episode needs at least {clock(EPISODE_MIN_SECONDS)}{teasers.length ? "; shorter videos are teasers above." : "."}
+            {TEASERS_ON
+              ? `No full episodes yet. An episode needs at least ${clock(EPISODE_MIN_SECONDS)}${teasers.length ? "; shorter videos are teasers above." : "."}`
+              : "No episodes yet."}
           </p>
         ) : (
           <ol className="mt-3 space-y-3">
@@ -174,7 +160,10 @@ export default function SeriesView() {
               <li key={e.id}>
                 <Link href={`/v/${e.id}`} className="flex items-center gap-4 rounded-lg bg-neutral-900 p-3 hover:bg-neutral-800">
                   <span className="w-8 text-center text-2xl font-black text-neutral-500">{e.episode}</span>
-                  {e.video_url && <video src={`${e.video_url}#t=1`} preload="metadata" muted className="aspect-video w-36 rounded object-cover" />}
+                  {thumb(e) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={thumb(e)} alt="" loading="lazy" className="aspect-video w-36 rounded object-cover" />
+                  ) : e.video_url && <video src={`${e.video_url}#t=1`} preload="metadata" muted className="aspect-video w-36 rounded object-cover" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{e.title}</p>
                     {e.challenge_id && <p className="text-xs text-amber-300">🏆 Episode Challenge winner · by {makerName(e)}</p>}
@@ -190,7 +179,7 @@ export default function SeriesView() {
           </ol>
         )}
 
-        {madeTeasers.length > 0 && (
+        {TEASERS_ON && madeTeasers.length > 0 && (
           <section className="mt-10">
             <h2 className="text-xl font-bold">Teasers</h2>
             <ul className="mt-3 flex flex-wrap gap-3">

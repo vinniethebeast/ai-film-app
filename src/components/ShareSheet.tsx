@@ -20,6 +20,7 @@ type Props = {
   theme?: string | null;
   featured?: boolean;
   award?: string | null; // bv. "Film of the Day"
+  icon?: boolean; // alleen een rond deel-icoon
 };
 
 const links: { id: string; name: string; href: (u: string, t: string) => string }[] = [
@@ -104,9 +105,22 @@ export default function ShareSheet(p: Props) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">
-        ↗ {p.label ?? "Share"}
-      </button>
+      {p.icon ? (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label={p.label ?? "Share"}
+          title={p.label ?? "Share"}
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/30 text-white hover:border-white hover:bg-black/50 md:h-12 md:w-12"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+          </svg>
+        </button>
+      ) : (
+        <button onClick={() => setOpen(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">
+          ↗ {p.label ?? "Share"}
+        </button>
+      )}
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 md:items-center" onClick={() => setOpen(false)}>
           <div className="w-full max-w-md rounded-xl bg-neutral-900 p-5" onClick={(e) => e.stopPropagation()}>

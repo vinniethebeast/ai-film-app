@@ -18,7 +18,7 @@ import AwardBadges from "@/components/AwardBadges";
 import { monthLabel, phaseOf } from "@/lib/challenge";
 import { useNow } from "@/lib/useNow";
 import { formatViews } from "@/lib/data";
-import { clock, isFullEpisode, runtime } from "@/lib/episodes";
+import { clock, countsAsEpisode, runtime } from "@/lib/episodes";
 import { trailerClips } from "@/lib/vertical";
 import { canCreate } from "@/lib/creators";
 import { track } from "@/lib/track";
@@ -86,7 +86,7 @@ export default function CommunityWatch() {
   // Afspeellijst: bij een volle aflevering alle volle afleveringen van de serie (binge), anders alleen deze film.
   const items = useMemo(() => {
     if (!v || v.status !== "klaar") return [];
-    const full = serie && serie.id === v.series_id ? serie.eps.filter(isFullEpisode) : [];
+    const full = serie && serie.id === v.series_id ? serie.eps.filter(countsAsEpisode) : [];
     return (full.some((e) => e.id === v.id) ? full : [v]).map(toPlayItem).filter((i) => i.scenes.length);
   }, [v, serie]);
   const playerId = items.some((i) => i.id === id) ? id : items[0]?.id;
@@ -99,10 +99,10 @@ export default function CommunityWatch() {
   if (v === undefined) return null;
   if (v === null) return <main className="p-10 text-center text-neutral-400">This film doesn’t exist (anymore).</main>;
 
-  const full = isFullEpisode(v);
+  const full = countsAsEpisode(v);
   const teaser = Boolean(v.series_id) && !full;
   const eps = serie && serie.id === v.series_id ? serie.eps : [];
-  const fullEps = eps.filter(isFullEpisode);
+  const fullEps = eps.filter(countsAsEpisode);
   const next = full ? fullEps[fullEps.findIndex((e) => e.id === v.id) + 1] : undefined;
   const made = teaser ? fullEps.find((e) => e.season === v.season && e.episode === v.episode) ?? null : null;
   const owner = user?.id === v.user_id && canCreate(user?.id);

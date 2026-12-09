@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { moveToSeries, type CommunityVideo, type Series } from "@/lib/community";
-import { isFullEpisode } from "@/lib/episodes";
+import { countsAsEpisode } from "@/lib/episodes";
 
 // Verplaats een bestaande film naar een serie + seizoen (aflevering = volgende vrije nummer).
 export default function SeriesAssign({ video, series, all, onMoved }: { video: CommunityVideo; series: Series[]; all: CommunityVideo[]; onMoved: () => void }) {
@@ -31,7 +31,7 @@ export default function SeriesAssign({ video, series, all, onMoved }: { video: C
           <input disabled={busy} type="number" min={1} max={99} className={`${cls} w-14`} value={season} title="Season"
             onChange={(e) => setSeason(Math.max(1, Number(e.target.value) || 1))}
             onBlur={() => season !== video.season && move(video.series_id, season)} />
-          <span className="text-xs text-neutral-500" title="Episodes need 5+ minutes; shorter videos are teasers">{isFullEpisode(video) ? `E${video.episode}` : `Teaser E${video.episode}`}</span>
+          <span className="text-xs text-neutral-500" title="Episodes need 5+ minutes; shorter videos are teasers">{countsAsEpisode(video) ? `E${video.episode}` : `Teaser E${video.episode}`}</span>
         </>
       )}
     </div>

@@ -18,7 +18,7 @@ import { statsForVideos, followerCount, type VideoStats } from "@/lib/stats";
 import { levelFor } from "@/lib/levels";
 import { canCreate } from "@/lib/creators";
 import { epLabel } from "@/lib/community";
-import { clock, isFullEpisode, readyScenes, runtime } from "@/lib/episodes";
+import { clock, countsAsEpisode, readyScenes, runtime } from "@/lib/episodes";
 
 export default function MakerProfile() {
   const { handle } = useParams<{ handle: string }>();
@@ -112,7 +112,7 @@ export default function MakerProfile() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{v.title}</p>
                   <p className="text-xs text-neutral-500">
-                    {v.series_id ? (isFullEpisode(v) ? `Episode ${epLabel(v)}` : `Teaser for episode ${v.episode ?? "?"}`) : "Film"} · {clock(runtime(v))} · {readyScenes(v.scenes).length || 1} scenes
+                    {v.series_id ? (countsAsEpisode(v) ? `Episode ${epLabel(v)}` : `Teaser for episode ${v.episode ?? "?"}`) : "Film"} · {clock(runtime(v))} · {readyScenes(v.scenes).length || 1} scenes
                   </p>
                 </div>
                 <Link href={`/v/${v.id}`} className="text-sm text-neutral-400 hover:text-white">View</Link>
@@ -137,7 +137,7 @@ export default function MakerProfile() {
                     <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">SERIES</span>
                   </div>
                   <h3 className="mt-2 truncate font-semibold">{se.title}</h3>
-                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "season" : "seasons"} · {eps.filter(isFullEpisode).length} episodes{eps.some((e) => !isFullEpisode(e)) ? ` · ${eps.filter((e) => !isFullEpisode(e)).length} teasers` : ""}</p>
+                  <p className="text-xs text-neutral-400">{seasons || 1} {seasons === 1 ? "season" : "seasons"} · {eps.filter(countsAsEpisode).length} episodes{eps.some((e) => !countsAsEpisode(e)) ? ` · ${eps.filter((e) => !countsAsEpisode(e)).length} teasers` : ""}</p>
                 </Link>
               );
             })}

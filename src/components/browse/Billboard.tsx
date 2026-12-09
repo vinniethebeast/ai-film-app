@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { plural, type Title } from "@/lib/catalog";
 import { clock } from "@/lib/episodes";
 import { actions, useStore } from "@/lib/store";
@@ -23,7 +23,19 @@ const PLAY = "M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 
 const INFO = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8ZM13.5 17h-3v-1.2h.8v-4.6h-.8V10h2.2v5.8h.8Z";
 
 // Grote uitgelichte titel bovenaan: stil voorproefje op de achtergrond, titel, info en knoppen.
-export default function Billboard({ t, eyebrow, heading = "h1" }: { t: Title | null; eyebrow?: string; heading?: "h1" | "h2" }) {
+export default function Billboard({
+  t,
+  eyebrow,
+  heading = "h1",
+  secondary,
+  extra,
+}: {
+  t: Title | null;
+  eyebrow?: string;
+  heading?: "h1" | "h2";
+  secondary?: ReactNode; // vervangt de tweede knop (bv. delen op de seriepagina)
+  extra?: ReactNode; // onder "by ..." (bv. socials, prijzen)
+}) {
   const H = heading;
   const video = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState<string | null>(null); // voorproefje waarvan het geluid aan staat
@@ -106,11 +118,14 @@ export default function Billboard({ t, eyebrow, heading = "h1" }: { t: Title | n
             <p className="mt-2 text-sm text-neutral-400">
               by {t.makerHref ? <Link href={t.makerHref} className="font-semibold text-neutral-200 hover:underline">{t.maker}</Link> : t.maker}
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
+            {extra}
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link href={t.playHref} className="flex items-center gap-2 rounded-md bg-white px-5 py-2.5 font-bold text-black hover:bg-white/85 md:px-7 md:text-lg">
-                <Icon d={PLAY} className="h-5 w-5 md:h-6 md:w-6" /> {soon ? "Watch teaser" : "Play"}
+                <Icon d={PLAY} className="h-5 w-5 md:h-6 md:w-6" /> {soon ? "Watch teaser" : "Watch"}
               </Link>
-              {info ? (
+              {secondary !== undefined ? (
+                secondary
+              ) : info ? (
                 <Link href={info} className="flex items-center gap-2 rounded-md bg-neutral-500/40 px-5 py-2.5 font-bold backdrop-blur hover:bg-neutral-500/60 md:px-7 md:text-lg">
                   <Icon d={INFO} className="h-5 w-5 md:h-6 md:w-6" /> {t.kind === "series" ? "More info" : "Series"}
                 </Link>
