@@ -42,7 +42,7 @@ export default function DirectorPanel({
   const [scenes, setScenes] = useState(DEFAULT[episodic ? "teaser" : "film"]);
   const engine = STYLES[styleOf(style)].engine;
   const per = Math.max(...ENGINES[engine].durations.filter((d) => d <= 8));
-  const estimate = (n: number) => n * per * ENGINES[engine].perSec + n * 2 * STILL_PRICE;
+  const estimate = (n: number) => n * per * ENGINES[engine].perSec + n * STILL_PRICE;
   const [plan, setPlan] = useState<Plan | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");

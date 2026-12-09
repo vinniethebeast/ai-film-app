@@ -20,7 +20,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const imagePrompt = String(body.image_prompt ?? d.scenes[i].image_prompt ?? "").trim().slice(0, 1500);
   if (imagePrompt.length < 10) return NextResponse.json({ error: "Describe the image (min. 10 characters)." }, { status: 400 });
 
-  const n = 2;
+  const n = body.n === 2 ? 2 : 1; // standaard 1 beeld: goedkoper, opnieuw kan altijd
   const cost = n * STILL_PRICE;
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 

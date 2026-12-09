@@ -26,6 +26,7 @@ House rules for great AI video:
 - The animation model already sees the image: in prompt, describe MOTION, not looks. Don't repeat wardrobe or setting; say what changes, how fast, and one camera move (only one per shot).
 - Shoot for what AI video does well: faces and emotion, close-ups and medium shots, slow deliberate actions, weather, light and atmosphere. Avoid what breaks: crowds, fast fights, complex hand work (typing, tying, playing instruments), readable text or signs, characters walking towards and past the camera, more than 2 people talking in one shot.
 - Continuity: keep each character's wardrobe, hair and props identical between scenes unless the story changes them; repeat the location description word for word when a scene stays in the same place.
+- Budget like a pro: about 1 in 3 scenes is a quiet shot with no dialogue and no big action (establishing shot, landscape, detail of an object, a character still and lost in thought). Start the prompt of those scenes with "Slow zoom." — they are made for free as a slow camera zoom on the image. Use full animation where people move or talk.
 - Hook: the first 2 seconds of scene 1 must already be intriguing (movement, a face in trouble, a strange image), because social viewers swipe away fast.
 - No real celebrities, no copyrighted characters or brands, nothing sexual or gory.`;
 

@@ -47,3 +47,11 @@ export async function studioApi<T = unknown>(path: string, method = "GET", body?
   const j = await r.json().catch(() => ({ error: "Something went wrong." }));
   return r.ok ? { data: j as T } : { error: j.error ?? "Something went wrong." };
 }
+
+// Upload (multipart) naar de studio-API met je login.
+export async function studioUpload<T = unknown>(path: string, form: FormData): Promise<{ data?: T; error?: string }> {
+  const { data } = await getSupabase()!.auth.getSession();
+  const r = await fetch(`/api/studio${path}`, { method: "POST", headers: { authorization: `Bearer ${data.session?.access_token}` }, body: form, cache: "no-store" });
+  const j = await r.json().catch(() => ({ error: "Something went wrong." }));
+  return r.ok ? { data: j as T } : { error: j.error ?? "Something went wrong." };
+}

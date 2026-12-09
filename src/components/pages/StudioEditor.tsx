@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
-import { studioApi, type Draft, type StudioScene } from "@/lib/studio-client";
+import { studioApi, studioUpload, type Draft, type StudioScene } from "@/lib/studio-client";
+import { renderStillMotion } from "@/lib/stillmotion";
 import { ENGINES, engineOf, fitDuration, MUSIC_PRICE, STILL_PRICE, STYLES, styleOf, type Engine, type FilmStyle } from "@/lib/models";
 import DirectorPanel, { type Plan } from "@/components/DirectorPanel";
 import CharacterManager from "@/components/CharacterManager";
@@ -149,11 +150,11 @@ export default function StudioEditor() {
     const per = Math.max(...E.durations.filter((x) => x <= 8));
     const todo = d.scenes.filter((s) => s.status === "leeg" || s.status === "mislukt");
     const missing = Math.max(0, EPISODE_MIN_SECONDS - plannedSec);
-    return todo.reduce((t, s) => t + s.seconds * E.perSec + (s.stills.length ? 0 : 2 * STILL_PRICE), 0)
-      + missing * E.perSec + Math.ceil(missing / per) * 2 * STILL_PRICE;
+    return todo.reduce((t, s) => t + s.seconds * E.perSec + (s.stills.length ? 0 : STILL_PRICE), 0)
+      + missing * E.perSec + Math.ceil(missing / per) * STILL_PRICE;
   };
   const needImages = d.scenes.filter((s) => s.image_prompt.trim().length >= 10 && !s.stills.length && s.status !== "bezig");
-  const needAnim = d.scenes.filter((s) => s.still && s.prompt.trim().length >= 5 && (s.status === "leeg" || s.status === "mislukt"));
+  const needAnim = d.scenes.filter((s) => s.still && s.prompt.trim().length >= 5 && !/^slow zoom/i.test(s.prompt.trim()) && (s.status === "leeg" || s.status === "mislukt"));
   const animCost = needAnim.reduce((t, s) => t + s.seconds * ENGINES[engineOf(s.engine)].perSec, 0);
   const lastReady = published && ready.length === 1 ? ready[0].id : null;
 
@@ -307,7 +308,7 @@ export default function StudioEditor() {
                   onClick={() => run(`still-${sc.id}`, () => studioApi(`/${id}/still`, "POST", { scene_id: sc.id, image_prompt: sc.image_prompt }))}
                   className="mt-2 rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-40"
                 >
-                  {busy === `still-${sc.id}` ? "Making images…" : `Make 2 images (${usd(2 * STILL_PRICE)})`}
+                  {busy === `still-${sc.id}` ? "Making image…" : `${sc.stills.length ? "Another image" : "Make image"} (${usd(STILL_PRICE)})`}
                 </button>
                 {sc.stills.length > 0 && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -347,8 +348,29 @@ export default function StudioEditor() {
                   >
                     {sc.status === "klaar" ? "Animate again" : "Animate"} ({usd(sc.seconds * ENGINES[engineOf(sc.engine)].perSec)})
                   </button>
+                  <button
+                    disabled={locked || !sc.still || sc.status === "bezig"}
+                    onClick={() => run(`zoom-${sc.id}`, async () => {
+                      try {
+                        const secs = 5;
+                        const blob = await renderStillMotion(sc.still!, secs, d.studio.format === "9:16");
+                        const f = new FormData();
+                        f.append("file", blob, "zoom");
+                        f.append("scene_id", sc.id);
+                        f.append("seconds", String(secs));
+                        return await studioUpload(`/${id}/still-motion`, f);
+                      } catch {
+                        return { error: "Making the zoom failed. Try again." };
+                      }
+                    })}
+                    title="Free: the image with a slow camera zoom. Great for landscapes, establishing shots and quiet moments."
+                    className="rounded bg-neutral-700 px-4 py-1.5 text-sm font-bold disabled:opacity-40"
+                  >
+                    {busy === `zoom-${sc.id}` ? "Making zoom…" : "Slow zoom (free)"}
+                  </button>
                 </div>
                 {!sc.still && <p className="mt-1 text-xs text-neutral-500">Make and pick an image first.</p>}
+                {sc.still && <p className="mt-1 text-xs text-neutral-500">Tip: use Slow zoom for quiet shots without dialogue (free), Animate only where people move or talk.</p>}
                 <div className="mt-3">
                   {sc.status === "bezig" && (
                     <div className="flex aspect-video items-center justify-center gap-3 rounded bg-black text-sm text-neutral-300">
@@ -387,13 +409,13 @@ export default function StudioEditor() {
             <div className="mt-2 flex flex-wrap gap-3 text-sm">
               {needImages.length > 1 && (ask === "all-img" ? (
                 <span className="flex flex-wrap items-center gap-2 rounded bg-neutral-800 px-3 py-1.5">
-                  Make 2 images for {needImages.length} scenes for {usd(needImages.length * 2 * STILL_PRICE)}?
+                  Make an image for {needImages.length} scenes for {usd(needImages.length * STILL_PRICE)}?
                   <button disabled={locked} onClick={() => runBatch("Making images", needImages, (s) => studioApi(`/${id}/still`, "POST", { scene_id: s.id, image_prompt: s.image_prompt }))} className="font-bold text-rose-300">Yes</button>
                   <button onClick={() => setAsk(null)} className="text-neutral-400">Cancel</button>
                 </span>
               ) : (
                 <button disabled={locked} onClick={() => setAsk("all-img")} className="rounded bg-white px-4 py-1.5 font-bold text-black disabled:opacity-40">
-                  Make images for {needImages.length} scenes ({usd(needImages.length * 2 * STILL_PRICE)})
+                  Make images for {needImages.length} scenes ({usd(needImages.length * STILL_PRICE)})
                 </button>
               ))}
               {needAnim.length > 1 && (ask === "all-anim" ? (
