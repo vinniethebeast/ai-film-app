@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { MAIN_LABEL } from "@/lib/awards";
 import { currentFilmOfTheDay, rankedFilms, type Ranked } from "@/lib/featured";
 import { makerName, type CommunityVideo } from "@/lib/community";
 import { formatScore } from "@/lib/data";
@@ -19,14 +20,14 @@ function Row({ r, fotd }: { r: Ranked; fotd?: boolean }) {
     <li className={`flex flex-wrap items-center gap-4 rounded-lg p-3 ${fotd ? "border border-amber-400/40 bg-amber-500/10" : "bg-neutral-800"}`}>
       {v.video_url && <video src={`${v.video_url}#t=1`} preload="metadata" muted className="aspect-video w-32 rounded object-cover" />}
       <div className="min-w-0 flex-1">
-        {fotd && <p className="text-xs font-bold uppercase tracking-widest text-amber-400">🏆 Film of the Day</p>}
+        {fotd && <p className="text-xs font-bold uppercase tracking-widest text-amber-400">🏆 {MAIN_LABEL}</p>}
         <Link href={`/v/${v.id}`} className="font-semibold hover:underline">{v.title}</Link>
         <p className="text-sm text-neutral-400">
           {makerName(v)} · {v.views} views · {s.stemmen ? `★ ${formatScore(s.publiek)} (${s.stemmen})` : "no ratings"} · 👍 {s.likes}
         </p>
       </div>
       <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`featured:${v.id}`} clips={clipsOf(v)}
-        maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} featured award={fotd ? "Film of the Day" : null} kicker={fotd ? "Film of the Day" : "Featured on Seedreel"} label="Post" />
+        maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} featured award={fotd ? MAIN_LABEL : null} kicker={fotd ? MAIN_LABEL : "Featured on Seedreel"} label="Post" />
     </li>
   );
 }

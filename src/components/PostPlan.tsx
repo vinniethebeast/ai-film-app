@@ -7,6 +7,7 @@ import { currentFilmOfTheDay, rankedFilms, type Ranked } from "@/lib/featured";
 import { useCatalog } from "@/lib/catalog";
 import { makerName } from "@/lib/community";
 import { clock } from "@/lib/episodes";
+import { MAIN_LABEL } from "@/lib/awards";
 import { badgeFor, partCaption, splitParts, type Part } from "@/lib/parts";
 import { renderVertical } from "@/lib/vertical";
 import { SITE_HOST } from "@/lib/site";
@@ -55,7 +56,7 @@ export default function PostPlan() {
       // Vandaag al een deel van gepost: het volgende deel morgen (kijkers gaan op Seedreel verder).
       if (d && new Date(d.last).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return;
       // Doorlopende series eerst (oudste post eerst), dan op score.
-      const badge = badgeFor({ award: r.v.id === fotdId ? "Film of the Day" : null, rank: i });
+      const badge = badgeFor({ award: r.v.id === fotdId ? MAIN_LABEL : null, rank: i });
       slots.push({ r, part: next, continuing: Boolean(d), sort: d ? d.last - 1e15 : i, badge });
     });
     return slots.sort((a, b) => a.sort - b.sort);

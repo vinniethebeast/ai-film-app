@@ -1,0 +1,192 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useUser } from "@/lib/supabase/useUser";
+import { getSupabase } from "@/lib/supabase/client";
+import { GENRES } from "@/lib/genres";
+import { MAIN_LABEL } from "@/lib/awards";
+import { track } from "@/lib/track";
+import TermsGate from "@/components/TermsGate";
+
+// Gratis je eigen AI-video posten (gemaakt met elke tool). Kans op Film of the Week.
+const MAX = 50 * 1024 * 1024;
+const TOOLS = ["Sora", "Veo", "Kling", "Runway", "Pika", "Hailuo", "Luma", "Seedance", "Wan", "Other"];
+
+type Info = { file: File; seconds: number; stills: string[]; preview: string };
+
+// Duur en 3 stills uit de video halen (voor de poster en de beeldcheck).
+async function readVideo(file: File): Promise<Info> {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement("video");
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  v.src = url;
+  await new Promise<void>((ok, bad) => {
+    v.onloadedmetadata = () => ok();
+    v.onerror = () => bad(new Error("This browser can’t read this video. Export it as MP4 (H.264)."));
+  });
+  const seconds = v.duration;
+  if (!isFinite(seconds) || seconds <= 0) throw new Error("Could not read the video length.");
+  const c = document.createElement("canvas");
+  const stills: string[] = [];
+  for (const f of [0.15, 0.5, 0.85]) {
+    await new Promise<void>((ok) => {
+      v.onseeked = () => ok();
+      v.currentTime = seconds * f;
+    });
+    const w = Math.min(640, v.videoWidth || 640);
+    c.width = w;
+    c.height = Math.round((w / (v.videoWidth || 16)) * (v.videoHeight || 9));
+    c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+    stills.push(c.toDataURL("image/jpeg", 0.75));
+  }
+  return { file, seconds, stills, preview: url };
+}
+
+export default function UploadForm() {
+  const { user, loading } = useUser();
+  const [info, setInfo] = useState<Info | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [theme, setTheme] = useState<string>("Sci-fi");
+  const [tool, setTool] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [step, setStep] = useState<"" | "reading" | "uploading" | "checking">("");
+  const [err, setErr] = useState("");
+  const [done, setDone] = useState<{ id: string; published: boolean } | null>(null);
+
+  const pick = async (f: File | undefined) => {
+    setErr("");
+    setInfo(null);
+    if (!f) return;
+    if (f.size > MAX) return setErr("Video too big (max 50 MB). Export at 1080p or make it shorter.");
+    setStep("reading");
+    try {
+      const i = await readVideo(f);
+      if (i.seconds > 15 * 60) throw new Error("Max 15 minutes.");
+      setInfo(i);
+      if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 80));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not read this video.");
+    } finally {
+      setStep("");
+    }
+  };
+
+  const submit = async () => {
+    if (!info) return;
+    setErr("");
+    const sb = getSupabase()!;
+    const { data } = await sb.auth.getSession();
+    const auth = { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` };
+    try {
+      setStep("uploading");
+      const r = await fetch("/api/upload", {
+        method: "POST", headers: auth,
+        body: JSON.stringify({ title, description, theme, tool, seconds: info.seconds, size: info.file.size, type: info.file.type, confirm }),
+      }).then((x) => x.json());
+      if (r.error) throw new Error(r.error);
+      const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });
+      if (up.error) throw new Error("Upload failed. Check your connection and try again.");
+      setStep("checking");
+      const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: info.stills }) }).then((x) => x.json());
+      if (f.error) throw new Error(f.error);
+      track("upload", { target: r.id });
+      setDone({ id: r.id, published: f.published });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setStep("");
+    }
+  };
+
+  const input = "w-full rounded bg-neutral-800 px-3 py-2 outline-none ring-[#C6FF3D] focus:ring-2";
+
+  if (loading) return null;
+  if (!user)
+    return (
+      <main className="mx-auto max-w-lg px-4 pt-16 text-center">
+        <h1 className="text-3xl font-black">Post your best AI video</h1>
+        <p className="mt-3 text-neutral-300">Free. Made with any AI tool. The best one becomes {MAIN_LABEL}.</p>
+        <Link href="/login" onClick={() => localStorage.setItem("sr_after_login", "/upload")} className="mt-6 inline-block rounded-md bg-[#C6FF3D] px-6 py-3 font-bold text-black">
+          Sign up to post
+        </Link>
+      </main>
+    );
+
+  if (done)
+    return (
+      <main className="mx-auto max-w-lg px-4 pt-16 text-center">
+        <h1 className="text-3xl font-black">{done.published ? "Your video is live 🎉" : "Thanks! 🎬"}</h1>
+        <p className="mt-3 text-neutral-300">
+          {done.published
+            ? `Share it to get ratings. The best rated video of the week becomes ${MAIN_LABEL}.`
+            : "We check the first videos of new creators by hand, usually within a day. You’ll see it on your profile once it’s live."}
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          {done.published && <Link href={`/v/${done.id}`} className="rounded-md bg-[#C6FF3D] px-5 py-2.5 font-bold text-black">Watch it</Link>}
+          <button onClick={() => { setDone(null); setInfo(null); setTitle(""); setDescription(""); setConfirm(false); }} className="rounded-md bg-neutral-800 px-5 py-2.5 font-semibold">Post another</button>
+        </div>
+      </main>
+    );
+
+  return (
+    <main className="mx-auto max-w-2xl px-4 pb-20 pt-10">
+      <TermsGate />
+      <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#C6FF3D]">Free</p>
+      <h1 className="mt-1 text-3xl font-black md:text-4xl">Post your best AI video</h1>
+      <p className="mt-2 text-neutral-300">Made with Sora, Veo, Kling or any other tool. Viewers rate it; the best one becomes <b>{MAIN_LABEL}</b> and gets posted on our TikTok, Instagram and YouTube.</p>
+
+      <label className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-700 p-6 text-center hover:border-[#C6FF3D]">
+        {info ? (
+          <video src={info.preview} controls playsInline className="max-h-72 rounded" />
+        ) : (
+          <>
+            <span className="text-3xl">⬆</span>
+            <span className="mt-2 font-semibold">{step === "reading" ? "Reading video…" : "Choose a video"}</span>
+            <span className="text-xs text-neutral-500">MP4, WebM or MOV · max 50 MB · max 15 min</span>
+          </>
+        )}
+        <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      </label>
+
+      <div className="mt-6 space-y-4">
+        <div>
+          <p className="mb-1 text-sm text-neutral-400">Title</p>
+          <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className={input} placeholder="The Last Signal" />
+        </div>
+        <div>
+          <p className="mb-1 text-sm text-neutral-400">What’s it about? (optional)</p>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 500))} rows={3} className={input} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-1 text-sm text-neutral-400">Genre</p>
+            <select value={theme} onChange={(e) => setTheme(e.target.value)} className={input}>
+              {GENRES.map((g) => <option key={g}>{g}</option>)}
+            </select>
+          </div>
+          <div>
+            <p className="mb-1 text-sm text-neutral-400">Made with</p>
+            <select value={tool} onChange={(e) => setTool(e.target.value)} className={input}>
+              <option value="">Pick the AI tool…</option>
+              {TOOLS.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+        </div>
+        <label className="flex gap-3 text-sm text-neutral-300">
+          <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1" />
+          <span>I made this with AI and own the rights. No nudity or sexual content, no real people without their permission, nothing illegal. I accept the <Link href="/terms" target="_blank" className="underline">terms</Link>; breaking them gives strikes and can block my account.</span>
+        </label>
+        {err && <p className="rounded bg-rose-500/10 p-3 text-sm text-rose-300">{err}</p>}
+        <button onClick={submit} disabled={!info || !title.trim() || !tool || !confirm || step !== ""}
+          className="w-full rounded-md bg-[#C6FF3D] py-3 font-bold text-black disabled:opacity-40">
+          {step === "uploading" ? "Uploading…" : step === "checking" ? "Checking…" : "Post video"}
+        </button>
+        <p className="text-center text-xs text-neutral-500">Want to make a whole series? <Link href="/creators" className="underline">Seedreel Studio</Link></p>
+      </div>
+    </main>
+  );
+}

@@ -39,6 +39,7 @@ export default function AccountButton() {
     ["My profile", "/profiel"],
     ["Dashboard", "/dashboard"],
     ["My list", "/mijn-lijst"],
+    ["Post a video", "/upload"],
     ...(canCreate(user.id) ? ([["Studio", "/studio"]] as [string, string][]) : []),
     ...(isAdminId(user.id) ? ([["Admin", "/groei"]] as [string, string][]) : []),
   ];

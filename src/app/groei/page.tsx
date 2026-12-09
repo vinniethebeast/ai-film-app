@@ -8,6 +8,7 @@ import AwardPicker from "@/components/AwardPicker";
 import ChallengeAdmin from "@/components/ChallengeAdmin";
 import ModerationPanel from "@/components/ModerationPanel";
 import PostPlan from "@/components/PostPlan";
+import UploadReview from "@/components/UploadReview";
 import { useWaitlist } from "@/components/CreatorsPitch";
 import DirectorRulesAdmin from "@/components/DirectorRulesAdmin";
 
@@ -92,6 +93,7 @@ export default function Groei() {
         <Tile label="Creator waitlist" value={new Set(waitlist.map((w) => w.user_id)).size} />
       </div>
 
+      <UploadReview />
       <PostPlan />
 
       <section className="mt-8 rounded-lg bg-neutral-900 p-5">

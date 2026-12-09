@@ -2,6 +2,7 @@
 // zodat elk deel eindigt op een cliffhanger ("deel 2 op Seedreel, link in bio").
 import type { Clip } from "./vertical";
 import { readyScenes } from "./episodes";
+import { MAIN_LABEL } from "./awards";
 import { dialogueOf } from "./dialogue";
 
 export type Part = { n: number; of: number; start: number; end: number; clips: Clip[] };
@@ -50,7 +51,7 @@ export function partCaption(o: { title: string; part: Part; series?: string | nu
     : `Part ${o.part.n + 1} is on Seedreel`;
   const by = o.studio ? `Made by @${o.studio}` : o.maker ? `Made by ${o.maker}` : "";
   const tags = ["#aiseries", "#aifilm", "#microdrama", "#seedreel", tag && `#${tag}`, o.platform === "youtube" ? "#shorts" : ""].filter(Boolean).join(" ");
-  return [`${head} 🎬`, cta, by, "🎥 Create your own AI film 👉 link in bio", "AI-generated.", tags].filter(Boolean).join("\n");
+  return [`${head} 🎬`, cta, by, `🏆 Post your best AI video free on Seedreel and win ${MAIN_LABEL} 👉 link in bio`, "AI-generated.", tags].filter(Boolean).join("\n");
 }
 
 // Vaste gouden badge in elke social clip. "#1" alleen voor een echte winnaar.

@@ -24,8 +24,8 @@ export default function Header() {
           </Suspense>
         </div>
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
-          <Link href="/studio" className="hidden rounded-md border border-[#C6FF3D]/60 px-3 py-1 text-sm font-semibold text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black lg:block">
-            + Create
+          <Link href="/upload" className="hidden rounded-md border border-[#C6FF3D]/60 px-3 py-1 text-sm font-semibold text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black lg:block">
+            + Post
           </Link>
           <InstallApp />
           <AccountButton />

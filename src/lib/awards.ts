@@ -11,6 +11,10 @@ export const AWARD_LABEL: Record<AwardKind | "hall", { label: string; icon: stri
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+// Hoofdprijs op site en socials. Nu "week" (nog weinig films); Film of the Day weer aan: NEXT_PUBLIC_MAIN_AWARD=day in Vercel.
+export const MAIN_AWARD: "day" | "week" = process.env.NEXT_PUBLIC_MAIN_AWARD === "day" ? "day" : "week";
+export const MAIN_LABEL = MAIN_AWARD === "day" ? "Film of the Day" : "Film of the Week";
+
 export const dayKey = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 export const monthKey = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
 export function weekKey(d: Date) {

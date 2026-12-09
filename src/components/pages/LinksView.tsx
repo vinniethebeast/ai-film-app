@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { byNewest, byPopular, useCatalog, type Title } from "@/lib/catalog";
 import { currentFilmOfTheDay, type Ranked } from "@/lib/featured";
+import { MAIN_LABEL } from "@/lib/awards";
 import { titleOfVideo } from "@/lib/catalog";
 import { track } from "@/lib/track";
 
@@ -83,7 +84,7 @@ export default function LinksView() {
       )}
 
       <div className="mt-6 space-y-2">
-        {fotdTitle && <Card t={fotdTitle} badge="Film of the Day" />}
+        {fotdTitle && <Card t={fotdTitle} badge={MAIN_LABEL} />}
         {series.map((t) => <Card key={t.key} t={t} badge="Series" />)}
         {popular.map((t) => <Card key={t.key} t={t} />)}
         {!cat && <p className="py-6 text-center text-sm text-neutral-500">Loading…</p>}
@@ -92,6 +93,9 @@ export default function LinksView() {
       <div className="mt-6 grid grid-cols-2 gap-2 text-center text-sm font-semibold">
         <Link href="/series" className="rounded-xl bg-[#C6FF3D] py-3 text-black">All series</Link>
         <Link href="/challenge" className="rounded-xl bg-neutral-800 py-3 hover:bg-neutral-700">Episode Challenge</Link>
+        <Link href="/upload" className="col-span-2 rounded-xl bg-[#F5C542] py-3 text-black">
+          🏆 Post your AI video · win {MAIN_LABEL}
+        </Link>
         <Link href="/creators" className="col-span-2 rounded-xl border border-[#C6FF3D]/60 py-3 text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black">
           Make your own AI series
         </Link>

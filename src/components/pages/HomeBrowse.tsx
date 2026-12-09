@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Billboard from "@/components/browse/Billboard";
 import TitleRow, { RowSkeleton } from "@/components/browse/TitleRow";
 import ChallengeBanner from "@/components/ChallengeBanner";
+import PostBanner from "@/components/PostBanner";
 import { byNewest, titleOfVideo, useCatalog, type Title } from "@/lib/catalog";
 import { currentFilmOfTheDay } from "@/lib/featured";
+import { MAIN_LABEL } from "@/lib/awards";
 import { GREENLIGHT_VOTES } from "@/lib/episodes";
 import { genreSlug } from "@/lib/genres";
 import { useStore } from "@/lib/store";
@@ -30,7 +32,7 @@ export default function HomeBrowse() {
   }, []);
 
   const hero = !cat || fotd === undefined ? null : (fotd && (cat.byVideo[fotd.id] ?? fotd)) || cat.series[0] || cat.films[0] || null;
-  const eyebrow = fotd ? "🏆 Film of the Day" : hero?.kind === "series" ? "Featured series" : "Featured";
+  const eyebrow = fotd ? `🏆 ${MAIN_LABEL}` : hero?.kind === "series" ? "Featured series" : "Featured";
 
   return (
     <main className="pb-20">
@@ -43,6 +45,7 @@ export default function HomeBrowse() {
             <TitleRow title="Continue watching" items={resumeIds.map((id) => cat.byVideo[id]).filter((t): t is Title => Boolean(t) && !t.demo)} />
             <TitleRow title="Series" items={cat.series} href="/series" />
             <TitleRow title="Films" items={cat.films} href="/films" />
+            <PostBanner />
             <ChallengeBanner />
             <TitleRow
               title="Vote: which episode gets made?"

@@ -1,6 +1,6 @@
 import "server-only";
 import { admin } from "./admin";
-import { dayKey, monthKey, weekKey, type AwardKind } from "@/lib/awards";
+import { dayKey, monthKey, weekKey, type AwardKind, MAIN_AWARD } from "@/lib/awards";
 
 // Score per film over een periode: sterren (gedempt), kenners zwaarder, duimpjes en kijkers.
 export type Candidate = { video_id: string; series_id: string | null; user_id: string; title: string; maker: string; score: number; votes: number; avg: number; expert: number; views: number };
@@ -114,7 +114,8 @@ export async function seriesCandidates(since: Date, until: Date) {
 export async function autoAward(now = new Date()) {
   const db = admin();
   const done: string[] = [];
-  for (const kind of ["day", "week", "month"] as const) {
+  // Film of the Day alleen als dat de hoofdprijs is (schakelaar MAIN_AWARD).
+  for (const kind of (MAIN_AWARD === "day" ? ["day", "week", "month"] : ["week", "month"]) as ("day" | "week" | "month")[]) {
     const w = windowFor(kind, now);
     const { data: exists } = await db.from("awards").select("id").eq("kind", kind).eq("period", w.period).maybeSingle();
     if (exists) continue;

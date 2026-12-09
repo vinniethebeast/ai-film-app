@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase/client";
-import { AWARD_LABEL, type Award, type AwardKind } from "@/lib/awards";
+import { AWARD_LABEL, type Award, type AwardKind, MAIN_AWARD } from "@/lib/awards";
 
 type Film = { video_id: string; title: string; maker: string; score: number; votes: number; avg: number; expert: number; views: number; wonThisWeek?: boolean };
 type Ser = { series_id: string; title: string; maker: string; score: number; votes: number; n: number };
@@ -84,7 +84,7 @@ export default function AwardPicker() {
       <p className="text-sm text-neutral-400">Top 3 per award. If you don’t pick, #1 wins automatically every night.</p>
       {err && <p className="mt-2 text-sm text-rose-400">{err}</p>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {block("day", d.day.map(film))}
+        {MAIN_AWARD === "day" && block("day", d.day.map(film))}
         {block("week", d.week.map(film))}
         {block("month", d.month.map(film))}
         {block("series_month", d.series_month.map((s) => ({ id: s.series_id, title: s.title, href: `/serie/${s.series_id}`, sub: `${s.maker} · ${s.n} episodes · ${s.votes} ratings` })))}

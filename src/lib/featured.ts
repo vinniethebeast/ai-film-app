@@ -3,6 +3,7 @@
 import { getSupabase } from "./supabase/client";
 import { getCommunityVideo, latestVideos, type CommunityVideo } from "./community";
 import { latestAward } from "./awards-client";
+import { MAIN_AWARD } from "./awards";
 import { statsForVideos, type VideoStats } from "./stats";
 
 export type Ranked = { v: CommunityVideo; s: VideoStats; score: number };
@@ -19,13 +20,13 @@ export async function rankedFilms(limit = 100): Promise<Ranked[]> {
     .sort((a, b) => b.score - a.score);
 }
 
-// Film of the Day: best beoordeeld in de afgelopen 24 uur, anders de best scorende film.
-export async function filmOfTheDay(): Promise<Ranked | null> {
+// Film of the Day/Week: best beoordeeld in de afgelopen periode, anders de best scorende film.
+export async function filmOfTheDay(days = 1): Promise<Ranked | null> {
   const ranked = await rankedFilms();
   if (!ranked.length) return null;
   const sb = getSupabase();
   if (sb) {
-    const since = new Date(Date.now() - 864e5).toISOString();
+    const since = new Date(Date.now() - days * 864e5).toISOString();
     const { data } = await sb.from("ratings").select("video_id,cijfer").gte("created_at", since).limit(2000);
     const agg = new Map<string, { sum: number; n: number }>();
     (data ?? []).forEach((r) => {
@@ -46,10 +47,10 @@ export async function filmOfTheDay(): Promise<Ranked | null> {
   return ranked[0];
 }
 
-// Gekozen/toegekende winnaar (laatste "day"-prijs), anders de automatische keuze.
+// Gekozen/toegekende winnaar van de hoofdprijs (nu: week), anders de automatische keuze.
 export async function currentFilmOfTheDay(): Promise<Ranked | null> {
-  const a = await latestAward("day");
+  const a = await latestAward(MAIN_AWARD);
   const v = a?.video_id ? await getCommunityVideo(a.video_id) : null;
   if (v && v.status === "klaar") return { v, s: (await statsForVideos([v.id]))[v.id], score: 0 };
-  return filmOfTheDay();
+  return filmOfTheDay(MAIN_AWARD === "day" ? 1 : 7);
 }

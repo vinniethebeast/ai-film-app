@@ -11,9 +11,10 @@ import { useMounted } from "@/lib/progress";
 
 // Makers werven: wat je krijgt, hoe het werkt, wachtlijst zolang de Studio nog dicht is.
 const PERKS = [
+  { icon: "⬆", title: "Post free, win the week", text: "Upload a video made with any AI tool. Viewers rate it, and the best one becomes Film of the Week." },
   { icon: "📣", title: "An audience from day one", text: "The best episodes are cut into clips and posted daily on Seedreel’s TikTok, Instagram and YouTube, with your name." },
   { icon: "🎬", title: "A real studio", text: "From idea to finished episode: a director that writes the plan, consistent characters, 1080p video, voices and music." },
-  { icon: "🏆", title: "Win and get seen", text: "Film of the Day, Week and Month, the monthly Episode Challenge and the Hall of Fame." },
+  { icon: "🏆", title: "Win and get seen", text: "Film of the Week and Month, the monthly Episode Challenge and the Hall of Fame." },
   { icon: "💸", title: "Earn later", text: "Fans fund your next season (seeding rounds) and brands book creators for product placement." },
 ];
 
@@ -41,17 +42,18 @@ export default function CreatorsPitch() {
         Seedreel is where AI filmmakers publish series with real stories, and where viewers find them.
       </p>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Link href="/upload" className="inline-block rounded-md bg-[#F5C542] px-6 py-3 font-bold text-black">🏆 Post your AI video free</Link>
         {loading ? null : open ? (
           <Link href="/studio" className="inline-block rounded-md bg-[#C6FF3D] px-6 py-3 font-bold text-black">Open the Studio</Link>
         ) : !user ? (
-          <Link href="/login" onClick={() => localStorage.setItem("sr_after_login", "/creators")} className="inline-block rounded-md bg-[#C6FF3D] px-6 py-3 font-bold text-black">
-            Sign up to join the waitlist
+          <Link href="/login" onClick={() => localStorage.setItem("sr_after_login", "/creators")} className="inline-block rounded-md border border-[#C6FF3D]/60 px-6 py-3 font-bold text-[#C6FF3D]">
+            Studio waitlist
           </Link>
         ) : joined ? (
           <p className="inline-block rounded-md bg-neutral-900 px-5 py-3 font-semibold text-[#C6FF3D]">✓ You’re on the waitlist. We’ll let you in soon.</p>
         ) : (
-          <button onClick={join} className="rounded-md bg-[#C6FF3D] px-6 py-3 font-bold text-black">Join the creator waitlist</button>
+          <button onClick={join} className="rounded-md border border-[#C6FF3D]/60 px-6 py-3 font-bold text-[#C6FF3D]">Join the Studio waitlist</button>
         )}
       </div>
 
