@@ -15,7 +15,7 @@ import { clock, EPISODE_MIN_SECONDS, MAX_STUDIO_SCENES } from "@/lib/episodes";
 import { themes } from "@/lib/data";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
-const newScene = (): StudioScene => ({ id: Math.random().toString(36).slice(2, 10), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" });
+const newScene = (): StudioScene => ({ id: Math.random().toString(36).slice(2, 10), image_prompt: "", prompt: "", seconds: 6, engine: "h3", stills: [], status: "leeg" });
 
 export default function StudioEditor() {
   const { id } = useParams<{ id: string }>();
@@ -43,7 +43,7 @@ export default function StudioEditor() {
       return {
         ...r.data!,
         title: prev.title,
-        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style },
+        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style, format: prev.studio.format },
         scenes: prev.scenes.map((s) => {
           const srv = byId.get(s.id);
           return srv ? { ...srv, image_prompt: s.image_prompt, prompt: s.prompt, seconds: s.seconds, engine: s.engine } : s;
@@ -208,7 +208,7 @@ export default function StudioEditor() {
           </p>
           {!fullEpisode && (
             <p className="mt-1 text-xs text-neutral-400">
-              To reach {clock(EPISODE_MIN_SECONDS)}: about {usd(finishCost("veo"))} with Veo 3.1 or {usd(finishCost("kling"))} with Kling 3 Pro, images included.
+              To reach {clock(EPISODE_MIN_SECONDS)}: about {usd(finishCost("h3"))} with MiniMax H3 or {usd(finishCost("kling4"))} with Kling 4.0, images included.
               {d.budget ? ` Your daily budget is ${usd(d.budget.limit)}.` : ""}
             </p>
           )}
@@ -238,6 +238,16 @@ export default function StudioEditor() {
             </button>
           ))}
         </div>
+        <p className="mt-4 text-sm font-semibold text-neutral-300">Format</p>
+        <div className="mt-2 flex flex-wrap gap-2 text-sm">
+          {(["16:9", "9:16"] as const).map((f) => (
+            <button key={f} onClick={() => update({ ...d, studio: { ...d.studio, format: f } })}
+              className={`rounded-full px-3 py-1 ${(d.studio.format ?? "16:9") === f ? "bg-white font-bold text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>
+              {f === "16:9" ? "Wide 16:9" : "Vertical 9:16 (TikTok, Reels, Shorts)"}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-neutral-500">Applies to new images; the video takes the shape of its image.</p>
       </div>
 
       <div className="mt-6">

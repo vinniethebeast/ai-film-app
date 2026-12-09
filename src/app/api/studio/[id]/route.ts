@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fal, DAILY_BUDGET_USD } from "@/lib/server/admin";
 import { budgetLeft, editLock, keep, loadDraft, patchDraft, sceneId, syncPublished, type StudioScene } from "@/lib/server/studio";
-import { engineOf, fitDuration, styleOf } from "@/lib/models";
+import { engineOf, fitDuration, formatOf, styleOf } from "@/lib/models";
 import { MAX_STUDIO_SCENES } from "@/lib/episodes";
 import { themes } from "@/lib/data";
 
@@ -62,7 +62,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
         // Alleen tekstvelden en volgorde overnemen; gegenereerde beelden/video's komen uit de database.
         const old = new Map(row.scenes.map((s) => [s.id, s]));
         const scenes: StudioScene[] = body.scenes.slice(0, MAX_STUDIO_SCENES).map((s: Partial<StudioScene>) => {
-          const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "veo", stills: [], status: "leeg" };
+          const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "h3", stills: [], status: "leeg" };
           // Een gemaakte clip houdt zijn eigen lengte en model.
           const made = prev.status === "klaar" || prev.status === "bezig";
           return {
@@ -87,6 +87,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
           music_prompt: String(body.studio.music_prompt ?? row.studio.music_prompt ?? "").slice(0, 500),
           look: body.studio.look === "schoon" ? "schoon" : "film",
           style: styleOf(body.studio.style ?? row.studio.style),
+          format: formatOf(body.studio.format ?? row.studio.format),
         };
       }
       return out;

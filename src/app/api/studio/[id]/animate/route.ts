@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
 import { castIn, STYLE, voiceLine } from "@/lib/server/cast";
-import { ENGINES, engineOf, fitDuration, STYLES, styleOf } from "@/lib/models";
+import { animateInput, ENGINES, engineOf, fitDuration, MOTION_GUIDE, STYLES, styleOf } from "@/lib/models";
 
 // Stap 2: de gekozen still laten bewegen (met geluid en dialoog).
 export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/animate">) {
@@ -30,13 +30,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/ani
 
   const { mentioned } = castIn(prompt, await seriesCast(castSeriesId(d)));
   const look = STYLES[styleOf(d.studio.style)];
-  const NEGATIVE = look.negative;
-  const full = [prompt, voiceLine(mentioned), look.motion, STYLE].filter(Boolean).join("\n\n");
+  // Deze modellen hebben geen negatieve prompt; de belangrijkste "niet doen" staat in MOTION_GUIDE.
+  const full = [prompt, voiceLine(mentioned), look.motion, STYLE, MOTION_GUIDE].filter(Boolean).join("\n\n");
   try {
-    const input =
-      engine === "veo"
-        ? { image_url: still, prompt: full, duration: `${seconds}s`, resolution: "1080p", generate_audio: true, aspect_ratio: "16:9", negative_prompt: NEGATIVE }
-        : { start_image_url: still, prompt: full, duration: String(seconds), generate_audio: true, aspect_ratio: "16:9", negative_prompt: NEGATIVE };
+    const input = animateInput(engine, still, full, seconds);
     const job = await fal().queue.submit(E.endpoint, { input: input as never });
     const row = await patchDraft(id, (row) => ({
       scenes: row.scenes.map((s) => (s.id === sc.id ? { ...s, prompt, seconds, engine, still, status: "bezig" as const, request_id: job.request_id, endpoint: E.endpoint, url: undefined } : s)),

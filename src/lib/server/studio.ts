@@ -3,13 +3,14 @@ import { NextResponse } from "next/server";
 import { admin, isBanned, userFromRequest, missingKeys, DAILY_BUDGET_USD } from "./admin";
 import { canCreate } from "@/lib/creators";
 import type { Character } from "./cast";
+import { engineOf, type Engine } from "@/lib/models";
 
 export type StudioScene = {
   id: string;
   image_prompt: string; // wat staat er op het beeld
   prompt: string; // wat beweegt er / wie zegt wat
   seconds: number;
-  engine?: "veo" | "kling";
+  engine?: Engine;
   stills: string[];
   still?: string;
   status: "leeg" | "bezig" | "klaar" | "mislukt";
@@ -19,7 +20,7 @@ export type StudioScene = {
 };
 
 // spend: logboek [unix-seconden, usd] voor het dagbudget (ook als een project meerdere dagen loopt).
-export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; spend?: [number, number][] };
+export type StudioMeta = { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16"; spend?: [number, number][] };
 
 export type Draft = {
   id: string;
@@ -109,7 +110,7 @@ export function normScene(s: Record<string, unknown>): StudioScene {
     image_prompt: String(s.image_prompt ?? ""),
     prompt: String(s.prompt ?? ""),
     seconds: Number(s.seconds) || 8,
-    engine: s.engine === "kling" ? "kling" : "veo",
+    engine: engineOf(typeof s.engine === "string" ? s.engine : undefined),
     stills: Array.isArray(s.stills) ? (s.stills as string[]) : [],
     status: (STATUSES.includes(String(s.status)) ? s.status : url ? "klaar" : "leeg") as StudioScene["status"],
     url,

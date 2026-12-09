@@ -7,7 +7,7 @@ export type StudioScene = {
   image_prompt: string;
   prompt: string;
   seconds: number;
-  engine?: "veo" | "kling";
+  engine?: "h3" | "kling4" | "veo" | "kling";
   stills: string[];
   still?: string;
   status: "leeg" | "bezig" | "klaar" | "mislukt";
@@ -26,7 +26,7 @@ export type Draft = {
   video_url?: string | null;
   budget?: { limit: number; left: number };
   scenes: StudioScene[];
-  studio: { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string };
+  studio: { music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16" };
   cost_usd: number;
   challenge_id?: string | null;
   challenge?: {

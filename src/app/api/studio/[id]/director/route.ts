@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, castSeriesId, editLock, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
-import { DIRECTOR_MODELS, ENGINES, STYLES, styleOf } from "@/lib/models";
+import { DIRECTOR_MODELS, ENGINES, formatOf, STYLES, styleOf } from "@/lib/models";
 import { directorPrice, EPISODE_MIN_SECONDS } from "@/lib/episodes";
 
 // Een hele aflevering (±40 scènes) schrijven duurt een paar minuten.
@@ -23,6 +23,10 @@ House rules for great AI video:
 - Characters: max 4. Each gets a concrete physical look (age, build, face, hair, distinctive detail, wardrobe) and a voice description. Refer to them by name everywhere.
 - Story: strong hook in scene 1, rising tension, a visual payoff, and end on a cliffhanger or punchline.
 - Write all prompts in English, whatever language the user writes in. Questions and logline go in the user's language.
+- The animation model already sees the image: in prompt, describe MOTION, not looks. Don't repeat wardrobe or setting; say what changes, how fast, and one camera move (only one per shot).
+- Shoot for what AI video does well: faces and emotion, close-ups and medium shots, slow deliberate actions, weather, light and atmosphere. Avoid what breaks: crowds, fast fights, complex hand work (typing, tying, playing instruments), readable text or signs, characters walking towards and past the camera, more than 2 people talking in one shot.
+- Continuity: keep each character's wardrobe, hair and props identical between scenes unless the story changes them; repeat the location description word for word when a scene stays in the same place.
+- Hook: the first 2 seconds of scene 1 must already be intriguing (movement, a face in trouble, a strange image), because social viewers swipe away fast.
 - No real celebrities, no copyrighted characters or brands, nothing sexual or gory.`;
 
 function json(text: string) {
@@ -80,7 +84,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
   const challengeText = ch
     ? ` This film is an entry for the Seedreel Episode Challenge: episode ${ch.episode} of the series "${ch.series_title}"${ch.series_description ? ` (${ch.series_description})` : ""}. The episode brief everyone must follow: """${ch.brief}""". Stay true to the series, its characters and the brief, but make it surprising.`
     : "";
-  const ctxText = `Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is part of a series." : ""}${challengeText}${kindText}`;
+  const vertical = formatOf(d.studio.format) === "9:16";
+  const ctxText = `${vertical ? "Format: VERTICAL 9:16 for phones: compose for a tall frame (subjects centred, close-ups and medium shots, headroom, no wide panoramas). " : ""}Visual style: ${STYLES[style].label}. ${castText}${d.series_id ? " This is part of a series." : ""}${challengeText}${kindText}`;
 
   try {
     if (body.step === "questions") {

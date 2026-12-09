@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, seriesCast, withCost } from "@/lib/server/studio";
 import { castIn } from "@/lib/server/cast";
-import { STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
+import { formatOf, STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
 export const maxDuration = 120;
 
@@ -39,9 +39,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   ].filter(Boolean).join(" ");
 
   try {
+    const aspect_ratio = formatOf(d.studio.format);
     const res = refs.length
-      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: refs.map((c) => c.image_url!), num_images: n, aspect_ratio: "16:9", resolution: "2K", output_format: "jpeg" } as never })
-      : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio: "16:9", resolution: "2K", output_format: "jpeg" } as never });
+      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: refs.map((c) => c.image_url!), num_images: n, aspect_ratio, resolution: "2K", output_format: "jpeg" } as never })
+      : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio, resolution: "2K", output_format: "jpeg" } as never });
     const imgs = ((res.data as { images?: { url: string }[] }).images ?? []).map((x) => x.url);
     if (!imgs.length) throw new Error("geen beelden");
     const kept = await Promise.all(imgs.map((u, k) => keep(u, `${d.user_id}/${id}/${d.scenes[i].id}-${Date.now()}-${k}.jpg`, "image/jpeg")));
