@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import ConfirmButton from "@/components/ConfirmButton";
 import { isAdminId, modAction } from "@/lib/mod-client";
 import Link from "next/link";
@@ -21,11 +21,16 @@ import { formatViews } from "@/lib/data";
 import { clock, isFullEpisode, runtime } from "@/lib/episodes";
 import { trailerClips } from "@/lib/vertical";
 import { canCreate } from "@/lib/creators";
+import { track } from "@/lib/track";
 
 type Serie = { id: string; title: string; user_id: string; eps: CommunityVideo[] };
 
 export default function CommunityWatch() {
   const { id: routeId } = useParams<{ id: string }>();
+  // ?t=90: verder kijken waar een social clip stopte.
+  const q = useSearchParams();
+  const startAt = Math.max(0, Number(q.get("t")) || 0);
+  const fromClip = startAt > 0 && Boolean(q.get("ref"));
   // De speler gaat zelf door naar de volgende aflevering: dan wisselt alleen de inhoud, niet de pagina (fullscreen blijft).
   const [playing, setPlaying] = useState<string | null>(null);
   const id = playing ?? routeId;
@@ -71,6 +76,7 @@ export default function CommunityWatch() {
       if (data?.status === "klaar" && !counted.current.has(data.id)) {
         counted.current.add(data.id);
         getSupabase()?.rpc("add_view", { vid: data.id });
+        track("watch", { target: data.id });
       }
     };
     load();
@@ -110,7 +116,11 @@ export default function CommunityWatch() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
       {v.status === "klaar" && playerId ? (
-        <EpisodePlayer items={items} currentId={playerId} onChange={go} autoPlay
+        <>
+        {fromClip && playerId === routeId && (
+          <p className="mb-2 text-sm font-semibold text-[#C6FF3D]">▶ Continuing where the clip stopped</p>
+        )}
+        <EpisodePlayer items={items} currentId={playerId} onChange={go} autoPlay start={playerId === routeId ? startAt : 0}
           end={teaser && !made ? (
             <div className="max-w-sm">
               <p className="text-xs font-bold uppercase tracking-widest text-rose-400">Teaser · {serie?.title ?? "Series"}</p>
@@ -118,6 +128,7 @@ export default function CommunityWatch() {
               <div className="mt-3 flex justify-center"><TeaserVote video={v} compact /></div>
             </div>
           ) : undefined} />
+        </>
       ) : (
         <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
           {v.status === "bezig" ? "This film is still being made…" : "Making this film failed."}

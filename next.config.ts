@@ -4,6 +4,14 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Korte link-in-bio adressen per platform, zodat Groei ziet waar bezoekers vandaan komen.
+  async redirects() {
+    return [
+      { source: "/tt", destination: "/links?ref=tiktok", permanent: false },
+      { source: "/ig", destination: "/links?ref=instagram", permanent: false },
+      { source: "/yt", destination: "/links?ref=youtube", permanent: false },
+    ];
+  },
   async rewrites() {
     return [{ source: "/@:handle", destination: "/m/:handle" }];
   },

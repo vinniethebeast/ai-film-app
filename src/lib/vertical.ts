@@ -10,6 +10,8 @@ export type VerticalOpts = {
   kicker?: string; // bv. "Trailer" of "Episode 2"
   link: string; // bv. seedreelai.vercel.app/@victor
   fit: "cover" | "contain";
+  end?: { top: string; big: string; small: string }; // eigen eindkaart, bv. "Part 2" / "LINK IN BIO"
+  music?: { url: string; offset: number }; // muziek van de film (Studio), vanaf deze seconde
   onProgress?: (p: number) => void;
 };
 
@@ -106,6 +108,31 @@ function drawEnd(ctx: CanvasRenderingContext2D, o: VerticalOpts) {
   ctx.fillStyle = "#0a0a0a";
   ctx.fillRect(0, 0, W, H);
   ctx.textAlign = "center";
+  if (o.end) {
+    // Cliffhanger-kaart: "What happens next?" → "PART 2" → "link in bio"
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.font = "600 36px system-ui, sans-serif";
+    ctx.fillText(o.end.top, W / 2, H / 2 - 150);
+    ctx.fillStyle = "#C6FF3D";
+    ctx.font = "900 120px system-ui, sans-serif";
+    ctx.fillText(o.end.big, W / 2, H / 2 - 10);
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 44px system-ui, sans-serif";
+    ctx.fillText(o.end.small, W / 2, H / 2 + 80);
+    ctx.font = "900 40px system-ui, sans-serif";
+    const a = ctx.measureText("seed").width;
+    const b = ctx.measureText("reel").width;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#C6FF3D";
+    ctx.fillText("seed", W / 2 - (a + b) / 2, H - 150);
+    ctx.fillStyle = "#fff";
+    ctx.fillText("reel", W / 2 - (a + b) / 2 + a, H - 150);
+    ctx.textAlign = "center";
+    ctx.font = "600 26px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillText(o.link, W / 2, H - 105);
+    return;
+  }
   ctx.fillStyle = "#fff";
   ctx.font = "900 64px system-ui, sans-serif";
   const h = wrap(ctx, o.title, W / 2, H / 2 - 120, W - 80, 72);
@@ -140,6 +167,31 @@ export async function renderVertical(o: VerticalOpts): Promise<{ blob: Blob; ext
     return g;
   });
 
+  // Muziek van de Studio-film (los audiospoor) meemixen.
+  let mus: HTMLAudioElement | null = null;
+  if (o.music?.url) {
+    mus = new Audio();
+    mus.crossOrigin = "anonymous";
+    mus.src = o.music.url;
+    mus.preload = "auto";
+    const mg = ac.createGain();
+    mg.gain.value = 0.35;
+    ac.createMediaElementSource(mus).connect(mg).connect(dest);
+    await new Promise<void>((r) => {
+      mus!.oncanplaythrough = () => r();
+      mus!.onerror = () => {
+        mus = null;
+        r();
+      };
+      setTimeout(r, 8000);
+    });
+    if (mus) {
+      try {
+        mus.currentTime = o.music.offset;
+      } catch {}
+    }
+  }
+
   const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
   const chunks: Blob[] = [];
@@ -151,6 +203,7 @@ export async function renderVertical(o: VerticalOpts): Promise<{ blob: Blob; ext
   drawFrame(ctx, null, o, 0);
   await seek(vids[0], o.clips[0].start);
   rec.start(500);
+  mus?.play().catch(() => {});
 
   for (let i = 0; i < vids.length; i++) {
     const v = vids[i];
@@ -172,6 +225,7 @@ export async function renderVertical(o: VerticalOpts): Promise<{ blob: Blob; ext
     g.setValueAtTime(0, ac.currentTime);
     elapsed += c.dur;
   }
+  mus?.pause();
   const t0 = performance.now();
   while (performance.now() - t0 < 3000) {
     drawEnd(ctx, o);

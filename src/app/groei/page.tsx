@@ -7,6 +7,7 @@ import FeaturedList from "@/components/FeaturedList";
 import AwardPicker from "@/components/AwardPicker";
 import ChallengeAdmin from "@/components/ChallengeAdmin";
 import ModerationPanel from "@/components/ModerationPanel";
+import PostPlan from "@/components/PostPlan";
 
 // Groei-overzicht voor de beheerder: aanmeldingen, bronnen, bezoekers, shares.
 const ADMIN = "7422ca1f-696f-46e9-a5e7-2cefc8f4e686";
@@ -60,6 +61,20 @@ export default function Groei() {
   const visitors7 = new Set(visits.filter((x) => +new Date(x.created_at) > week).map((x) => x.anon_id)).size;
   const signups7 = prof.filter((x) => +new Date(x.created_at) > week).length;
   const shares = ev.filter((x) => x.type === "share");
+  // Trechter: eerste bron per bezoeker (anon_id), wie daarvan een film keek, en nieuwe accounts per bron.
+  const since30 = now - 30 * 864e5;
+  const srcOf = new Map<string, string>();
+  [...visits].reverse().forEach((x) => x.anon_id && !srcOf.has(x.anon_id) && srcOf.set(x.anon_id, x.ref || "direct"));
+  const watchers = new Set(ev.filter((x) => x.type === "watch").map((x) => x.anon_id));
+  const fm = new Map<string, { ref: string; visitors: number; watched: number; accounts: number }>();
+  const row = (r: string) => fm.get(r) ?? (fm.set(r, { ref: r, visitors: 0, watched: 0, accounts: 0 }), fm.get(r)!);
+  srcOf.forEach((r, a) => {
+    const f = row(r);
+    f.visitors++;
+    if (watchers.has(a)) f.watched++;
+  });
+  prof.filter((x) => +new Date(x.created_at) > since30).forEach((x) => row(x.ref || "direct").accounts++);
+  const funnel = [...fm.values()].sort((a, b) => b.visitors - a.visitors);
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8">
@@ -73,6 +88,8 @@ export default function Groei() {
         <Tile label="Film views (all)" value={views} />
       </div>
 
+      <PostPlan />
+
       <section className="mt-8 rounded-lg bg-neutral-900 p-5">
         <h2 className="font-bold">Last 14 days <span className="text-sm font-normal text-neutral-400">· <span className="text-sky-400">visitors</span> · <span className="text-rose-400">sign-ups</span></span></h2>
         <div className="mt-4 flex h-40 items-end gap-1">
@@ -84,6 +101,29 @@ export default function Groei() {
           ))}
         </div>
         <div className="mt-1 flex justify-between text-xs text-neutral-500"><span>{days[0]}</span><span>{days[13]}</span></div>
+      </section>
+
+      <section className="mt-6 rounded-lg bg-neutral-900 p-5">
+        <h2 className="font-bold">Funnel per platform <span className="text-sm font-normal text-neutral-400">· 30 days · visitors → watched a film → account</span></h2>
+        {funnel.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-500">No data yet.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm">
+            <thead className="text-left text-xs text-neutral-400">
+              <tr><th className="py-1 font-normal">Source</th><th className="font-normal">Visitors</th><th className="font-normal">Watched</th><th className="font-normal">Accounts</th></tr>
+            </thead>
+            <tbody>
+              {funnel.slice(0, 10).map((f) => (
+                <tr key={f.ref} className="border-t border-neutral-800">
+                  <td className="py-1.5">{f.ref}</td>
+                  <td>{f.visitors}</td>
+                  <td>{f.watched} <span className="text-xs text-neutral-500">{pct(f.watched, f.visitors)}</span></td>
+                  <td>{f.accounts} <span className="text-xs text-neutral-500">{pct(f.accounts, f.visitors)}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
@@ -100,6 +140,8 @@ export default function Groei() {
     </main>
   );
 }
+
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "");
 
 function Tile({ label, value }: { label: string; value: number }) {
   return (

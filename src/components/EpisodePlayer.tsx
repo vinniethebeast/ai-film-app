@@ -27,13 +27,14 @@ type FsEl = HTMLDivElement & { webkitRequestFullscreen?: () => void };
 // Speler zonder gaten tussen scènes: twee video's om en om (de volgende clip staat al klaar),
 // eigen fullscreen op de hele speler zodat die blijft staan bij elke scène én elke volgende aflevering.
 export default function EpisodePlayer({
-  items, currentId, onChange, autoPlay = false, end,
+  items, currentId, onChange, autoPlay = false, end, start = 0,
 }: {
   items: PlayItem[];
   currentId: string;
   onChange?: (id: string) => void; // de speler ging zelf naar een ander item (volgende aflevering)
   autoPlay?: boolean;
   end?: ReactNode; // getoond als alles is afgespeeld
+  start?: number; // beginpunt in seconden binnen het huidige item (bv. ?t= vanaf een social clip)
 }) {
   const box = useRef<HTMLDivElement>(null);
   const vA = useRef<HTMLVideoElement>(null);
@@ -346,9 +347,26 @@ export default function EpisodePlayer({
   useEffect(() => {
     if (!begun.current) {
       begun.current = true;
-      put(0, curRef.current);
+      // Beginpunt (?t=): de juiste scène en plek daarin zoeken.
+      let t0 = 0;
+      const it = itemOf(curRef.current.id);
+      if (it && start > 0) {
+        let left = start;
+        for (let i = 0; i < it.scenes.length; i++) {
+          const d = it.scenes[i].seconds;
+          if (left < d || i === it.scenes.length - 1) {
+            curRef.current = { id: it.id, scene: i };
+            setCur(curRef.current);
+            t0 = Math.max(0, Math.min(left, d - 0.1));
+            setTime(t0);
+            break;
+          }
+          left -= d;
+        }
+      }
+      put(0, curRef.current, t0);
       preload();
-      syncMusic(curRef.current.id, 0, false);
+      syncMusic(curRef.current.id, offsetOf(curRef.current) + t0, false);
       if (autoPlay) play();
     }
     const t = timers.current;
