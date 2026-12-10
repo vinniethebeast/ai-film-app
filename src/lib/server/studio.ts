@@ -139,18 +139,28 @@ export function editLock(d: Draft) {
 type Row = { scenes: StudioScene[]; studio: StudioMeta; cost_usd: number; status: string; video_url: string | null };
 
 // Lezen en direct daarna schrijven, zodat gelijktijdige acties (pollen, autosave, batch) elkaars werk niet wissen.
+// Lezen-wijzigen-schrijven met optimistische lock (studio.rev): parallelle calls (bv. 4-beelden-batch) overschrijven
+// elkaar niet meer; bij een botsing opnieuw lezen en de wijziging opnieuw toepassen.
 export async function patchDraft(id: string, fn: (row: Row) => Record<string, unknown>) {
   const db = admin();
-  const { data } = await db.from("videos").select("scenes,studio,cost_usd,status,video_url").eq("id", id).maybeSingle();
-  if (!data) return null;
-  const row: Row = {
-    scenes: ((data.scenes ?? []) as Record<string, unknown>[]).map(normScene), studio: (data.studio ?? {}) as StudioMeta,
-    cost_usd: Number(data.cost_usd || 0), status: data.status, video_url: data.video_url ?? null,
-  };
-  const patch = fn(row);
-  const { error } = await db.from("videos").update(patch).eq("id", id);
-  if (error) throw new Error(error.message);
-  return { ...row, ...patch } as Row;
+  for (let attempt = 0; ; attempt++) {
+    const { data } = await db.from("videos").select("scenes,studio,cost_usd,status,video_url").eq("id", id).maybeSingle();
+    if (!data) return null;
+    const row: Row = {
+      scenes: ((data.scenes ?? []) as Record<string, unknown>[]).map(normScene), studio: (data.studio ?? {}) as StudioMeta,
+      cost_usd: Number(data.cost_usd || 0), status: data.status, video_url: data.video_url ?? null,
+    };
+    const rev = Number((row.studio as { rev?: unknown }).rev) || 0;
+    const patch = fn(row);
+    const studio = { ...((patch.studio as StudioMeta | undefined) ?? row.studio), rev: rev + 1 };
+    let q = db.from("videos").update({ ...patch, studio }).eq("id", id);
+    q = rev ? q.eq("studio->>rev", String(rev)) : q.is("studio->rev", null);
+    const { data: done, error } = await q.select("id");
+    if (error) throw new Error(error.message);
+    if (done?.length) return { ...row, ...patch, studio } as Row;
+    if (attempt >= 8) throw new Error("busy: concurrent edits");
+    await new Promise((r) => setTimeout(r, 80 + Math.random() * 220));
+  }
 }
 
 // Kosten op het project zetten én in het logboek voor het dagbudget.

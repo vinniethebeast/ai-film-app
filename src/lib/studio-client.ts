@@ -34,6 +34,7 @@ export type Draft = {
     music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16";
     look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
     cast?: FilmCharacter[];
+    props?: { name: string; image_url: string }[]; // vaste objecten/locaties: naam in de beeldtekst → dit beeld als referentie
   };
   bible?: { look_line?: string; voices?: Record<string, string>; music_url?: string; music_prompt?: string };
   cost_usd: number;

@@ -50,7 +50,7 @@ export default function StudioEditor() {
       return {
         ...r.data!,
         title: prev.title,
-        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style, format: prev.studio.format, look_line: prev.studio.look_line ?? r.data!.studio.look_line, voices: { ...(r.data!.studio.voices ?? {}), ...(prev.studio.voices ?? {}) }, storyboard_ok: prev.studio.storyboard_ok ?? r.data!.studio.storyboard_ok },
+        studio: { ...r.data!.studio, music_prompt: prev.studio.music_prompt, look: prev.studio.look, style: prev.studio.style, format: prev.studio.format, look_line: prev.studio.look_line ?? r.data!.studio.look_line, voices: { ...(r.data!.studio.voices ?? {}), ...(prev.studio.voices ?? {}) }, storyboard_ok: prev.studio.storyboard_ok ?? r.data!.studio.storyboard_ok, props: prev.studio.props ?? r.data!.studio.props },
         scenes: prev.scenes.map((s) => {
           const srv = byId.get(s.id);
           return srv ? { ...srv, image_prompt: s.image_prompt, prompt: s.prompt, seconds: s.seconds, engine: s.engine } : s;
@@ -402,6 +402,14 @@ export default function StudioEditor() {
                   </div>
                 )}
                 {sc.stills.length > 0 && <p className="mt-1 text-xs text-neutral-500">Click the best image. Not right? Change the text and make new ones.</p>}
+                {sc.still && (
+                  <PropForm
+                    props={d.studio.props ?? []}
+                    image={sc.still}
+                    disabled={locked}
+                    onChange={(props) => update({ ...d, studio: { ...d.studio, props } })}
+                  />
+                )}
               </div>
 
               {/* Stap 2: beweging */}
@@ -660,5 +668,44 @@ export default function StudioEditor() {
         )}
       </div>
     </main>
+  );
+}
+
+// Vast object/locatie (bv. "the Nautilus ship"): dit beeld wordt referentie in elke scène waarvan de beeldtekst die naam noemt.
+function PropForm({ props, image, disabled, onChange }: {
+  props: { name: string; image_url: string }[];
+  image: string;
+  disabled: boolean;
+  onChange: (p: { name: string; image_url: string }[]) => void;
+}) {
+  const [name, setName] = useState("");
+  const mine = props.find((p) => p.image_url === image);
+  return (
+    <div className="mt-2 text-xs">
+      {mine ? (
+        <p className="text-emerald-400">
+          ✓ Fixed object “{mine.name}”: write that name in other scenes and it looks the same.{" "}
+          <button type="button" disabled={disabled} onClick={() => onChange(props.filter((p) => p !== mine))} className="text-neutral-400 underline">Remove</button>
+        </p>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = name.trim().slice(0, 40);
+            if (n.length < 2) return;
+            onChange([...props.filter((p) => p.name.toLowerCase() !== n.toLowerCase()), { name: n, image_url: image }].slice(-8));
+            setName("");
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="e.g. the red spaceship"
+            className="w-44 rounded bg-neutral-800 px-2 py-1 outline-none ring-rose-500 focus:ring-2" />
+          <button disabled={disabled || name.trim().length < 2} className="rounded bg-neutral-800 px-3 py-1 font-semibold hover:bg-neutral-700 disabled:opacity-40">
+            Use as fixed object
+          </button>
+          <span className="text-neutral-500">Same ship, house or place in every scene that names it.</span>
+        </form>
+      )}
+    </div>
   );
 }
