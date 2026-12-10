@@ -10,6 +10,7 @@ import ModerationPanel from "@/components/ModerationPanel";
 import PostPlan from "@/components/PostPlan";
 import UploadReview from "@/components/UploadReview";
 import SocialAccounts from "@/components/SocialAccounts";
+import BuyCredits from "@/components/BuyCredits";
 import { useWaitlist } from "@/components/CreatorsPitch";
 import DirectorRulesAdmin from "@/components/DirectorRulesAdmin";
 
@@ -96,6 +97,7 @@ export default function Groei() {
 
       <UploadReview />
       <SocialAccounts />
+      <div className="mt-8"><BuyCredits back="/groei" /></div>
       <PostPlan />
 
       <section className="mt-8 rounded-lg bg-neutral-900 p-5">

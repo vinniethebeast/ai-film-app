@@ -2,7 +2,7 @@ import { NextResponse, connection } from "next/server";
 import { userFromRequest } from "@/lib/server/admin";
 import { creditBalance, stripe, stripeReady } from "@/lib/server/credits";
 import { packById } from "@/lib/credits";
-import { canCreate } from "@/lib/creators";
+import { ADMIN_ID, canCreate } from "@/lib/creators";
 import { SITE_URL } from "@/lib/site";
 
 // Saldo ophalen.
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   await connection();
   const user = await userFromRequest(req);
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
-  return NextResponse.json({ balance: await creditBalance(user.id), free: canCreate(user.id), payments: stripeReady() });
+  return NextResponse.json({ balance: await creditBalance(user.id), free: canCreate(user.id), admin: user.id === ADMIN_ID, payments: stripeReady() });
 }
 
 // Credits kopen: Stripe Checkout (iDEAL, kaart, enz.). Credits komen erbij via de webhook.

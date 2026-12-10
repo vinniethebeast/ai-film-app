@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { PACKS } from "@/lib/credits";
 
 // Studio-credits kopen (Stripe). Laat ook het saldo zien.
-type State = { balance: number | null; free: boolean; payments: boolean };
+type State = { balance: number | null; free: boolean; admin?: boolean; payments: boolean };
 
 async function auth() {
   const { data } = (await getSupabase()?.auth.getSession()) ?? { data: { session: null } };
@@ -25,7 +25,7 @@ export default function BuyCredits({ back = "/studio", compact }: { back?: strin
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [paid] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("paid") === "1");
-  if (!s || s.free) return null;
+  if (!s || (s.free && !s.admin)) return null;
 
   const buy = async (pack: string) => {
     setErr("");
@@ -43,7 +43,7 @@ export default function BuyCredits({ back = "/studio", compact }: { back?: strin
   return (
     <section className={`rounded-xl bg-neutral-900 ${compact ? "p-4" : "p-5"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-bold">Studio credit</h2>
+        <h2 className="font-bold">Studio credit{s.admin ? " (test the payment here)" : ""}</h2>
         <p className="text-sm">Balance: <b className="text-[#C6FF3D]">${(s.balance ?? 0).toFixed(2)}</b></p>
       </div>
       {paid && <p className="mt-2 rounded bg-[#C6FF3D]/10 p-2 text-sm text-[#C6FF3D]">Thanks! Your credit is added within a minute. Refresh if you don’t see it yet.</p>}
