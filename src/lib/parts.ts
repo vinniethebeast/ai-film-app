@@ -60,3 +60,16 @@ export function badgeFor(o: { award?: string | null; rank?: number | null }) {
   if (o.rank != null && o.rank < 10) return "Top 10 AI film on Seedreel";
   return "Made with AI on Seedreel";
 }
+
+// Caption voor de wekelijkse winnaarspost: maker in het zonnetje + iedereen uitnodigen mee te doen.
+export function winnerCaption(o: { title: string; maker?: string | null; studio?: string | null; genre?: string | null; platform: string }) {
+  const tag = (o.genre ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const by = o.studio ? `@${o.studio}` : o.maker ?? "a Seedreel creator";
+  return [
+    `🏆 ${MAIN_LABEL}: "${o.title}" by ${by}`,
+    "Watch it free on Seedreel 👉 link in bio",
+    `Your AI video next? Post it free and win ${MAIN_LABEL} 👉 link in bio`,
+    "AI-generated.",
+    ["#aifilm", "#aivideo", "#filmoftheweek", "#seedreel", tag && `#${tag}`, o.platform === "youtube" ? "#shorts" : ""].filter(Boolean).join(" "),
+  ].join("\n");
+}

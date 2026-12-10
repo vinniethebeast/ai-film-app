@@ -8,7 +8,7 @@ import { useCatalog } from "@/lib/catalog";
 import { makerName } from "@/lib/community";
 import { clock } from "@/lib/episodes";
 import { MAIN_LABEL } from "@/lib/awards";
-import { badgeFor, partCaption, splitParts, type Part } from "@/lib/parts";
+import { badgeFor, partCaption, winnerCaption, splitParts, type Part } from "@/lib/parts";
 import { renderVertical } from "@/lib/vertical";
 import { SITE_HOST } from "@/lib/site";
 import { track } from "@/lib/track";
@@ -67,6 +67,18 @@ export default function PostPlan() {
   const left = Math.max(0, PER_DAY - postedToday);
   const list = queue.slice(0, more ? 12 : left);
 
+  // Wekelijkse winnaarspost: hoogtepunten van de Film of the Week + oproep "post jouw video".
+  const winner = useMemo(() => {
+    const r = ranked.find((x) => x.v.id === fotdId);
+    if (!r) return null;
+    const p = splitParts(r.v)[0];
+    if (!p) return null;
+    let t = 0;
+    const clips = p.clips.filter((c) => (t += c.dur) <= 60 || t === c.dur);
+    const done = posted.some((x) => x.target === `winner:${r.v.id}`);
+    return { r, part: { ...p, n: 1, of: 1, clips, end: p.start + clips.reduce((a, c) => a + c.dur, 0) }, continuing: false, badge: badgeFor({ award: MAIN_LABEL }), done } as Slot & { done: boolean };
+  }, [ranked, fotdId, posted]);
+
   const markPosted = async (s: Slot) => {
     const last = s.part.n >= s.part.of;
     const target = `${s.r.v.id}:${s.part.n}:${last ? 0 : Math.round(s.part.end)}`;
@@ -83,6 +95,12 @@ export default function PostPlan() {
       <p className="text-sm text-neutral-400">
         Make the video, post it on all three, paste the caption, tap “Posted”. Bio links: {SITE_HOST}/tt · /ig · /yt
       </p>
+      {winner && !winner.done && (
+        <ul className="mt-4">
+          <PostRow s={winner} winner series={cat?.byVideo[winner.r.v.id]?.seriesTitle ?? null} genre={cat?.byVideo[winner.r.v.id]?.genre ?? winner.r.v.theme}
+            onPosted={async () => { await track("posted", { target: `winner:${winner.r.v.id}`, platform: "all" }); setPosted((p) => [{ target: `winner:${winner.r.v.id}`, created_at: new Date().toISOString() }, ...p]); }} />
+        </ul>
+      )}
       <ul className="mt-4 space-y-3">
         {list.map((s) => (
           <PostRow key={`${s.r.v.id}:${s.part.n}`} s={s} series={cat?.byVideo[s.r.v.id]?.seriesTitle ?? null} genre={cat?.byVideo[s.r.v.id]?.genre ?? s.r.v.theme} onPosted={() => markPosted(s)} />
@@ -97,7 +115,7 @@ export default function PostPlan() {
   );
 }
 
-function PostRow({ s, series, genre, onPosted }: { s: Slot; series: string | null; genre: string | null; onPosted: () => void }) {
+function PostRow({ s, series, genre, onPosted, winner }: { s: Slot; series: string | null; genre: string | null; onPosted: () => void; winner?: boolean }) {
   const { v } = s.r;
   const [progress, setProgress] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -106,7 +124,9 @@ function PostRow({ s, series, genre, onPosted }: { s: Slot; series: string | nul
   const [done, setDone] = useState(false);
   const last = s.part.n >= s.part.of;
   const studio = (p: string) => (p === "tiktok" ? v.profiles?.socials?.tiktok : p === "instagram" ? v.profiles?.socials?.instagram : v.profiles?.socials?.youtube) ?? null;
-  const cap = (p: string) => partCaption({ title: v.title, part: s.part, series, maker: makerName(v), studio: studio(p), genre, platform: p });
+  const cap = (p: string) => winner
+    ? winnerCaption({ title: v.title, maker: makerName(v), studio: studio(p), genre, platform: p })
+    : partCaption({ title: v.title, part: s.part, series, maker: makerName(v), studio: studio(p), genre, platform: p });
   const still = (v.scenes ?? []).find((x) => x.status === "klaar" && x.still)?.still;
 
   const make = async () => {
@@ -120,7 +140,9 @@ function PostRow({ s, series, genre, onPosted }: { s: Slot; series: string | nul
         kicker: s.part.of > 1 ? `${series ? series + " · " : ""}Part ${s.part.n}` : series ?? undefined,
         link: `${SITE_HOST}`,
         fit: "contain",
-        end: last
+        end: winner
+          ? { top: "Your video next week?", big: "POST YOURS", small: "👉 link in bio" }
+          : last
           ? { top: "Want more?", big: "WATCH FREE", small: "👉 link in bio" }
           : { top: "What happens next?", big: `PART ${s.part.n + 1}`, small: "👉 link in bio" },
         music: v.studio?.music_url ? { url: v.studio.music_url, offset: s.part.start } : undefined,
@@ -157,7 +179,7 @@ function PostRow({ s, series, genre, onPosted }: { s: Slot; series: string | nul
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-[#C6FF3D]">
-            <span className="text-[#F5C542]">{s.badge}</span> · {s.continuing ? "Continue series · " : ""}Part {s.part.n}/{s.part.of} · {clock(s.part.end - s.part.start)}
+            <span className="text-[#F5C542]">{s.badge}</span> · {winner ? "Weekly winner post · " : `${s.continuing ? "Continue series · " : ""}Part ${s.part.n}/${s.part.of} · `}{clock(s.part.end - s.part.start)}
           </p>
           <Link href={`/v/${v.id}`} className="font-semibold hover:underline">{series ? `${series} · ` : ""}{v.title}</Link>
           <p className="text-xs text-neutral-400">{makerName(v)} · {v.views} views</p>
