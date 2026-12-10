@@ -24,6 +24,9 @@ export default function Header() {
           </Suspense>
         </div>
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
+          <Link href="/studio" aria-label="Create a video" className="flex h-8 items-center whitespace-nowrap rounded-md bg-[#C6FF3D] w-8 justify-center text-lg font-black text-black sm:w-auto sm:px-2.5 sm:text-sm lg:hidden">
+            +<span className="hidden sm:inline">&nbsp;Create</span>
+          </Link>
           <Link href="/studio" className="hidden whitespace-nowrap rounded-md bg-[#C6FF3D] px-3 py-1 text-sm font-bold text-black hover:bg-white lg:block">
             + Create a video
           </Link>
