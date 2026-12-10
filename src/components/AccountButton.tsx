@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { isAdminId } from "@/lib/mod-client";
-import { canCreate } from "@/lib/creators";
 
 // Avatar met menu: profiel, dashboard, studio, beheer en uitloggen.
 export default function AccountButton() {
@@ -40,7 +39,7 @@ export default function AccountButton() {
     ["Dashboard", "/dashboard"],
     ["My list", "/mijn-lijst"],
     ["Post a video", "/upload"],
-    ...(canCreate(user.id) ? ([["Studio", "/studio"]] as [string, string][]) : []),
+    ["Create a film (Studio)", "/studio"],
     ...(isAdminId(user.id) ? ([["Admin", "/groei"]] as [string, string][]) : []),
   ];
   const logout = async () => {

@@ -13,6 +13,7 @@ const BEFORE: Item[] = [
   { href: "/films", label: "Films", match: (p) => p === "/films" },
 ];
 const AFTER: Item[] = [
+  { href: "/studio", label: "Create", match: (p) => p.startsWith("/studio") },
   { href: "/mijn-lijst", label: "My list", match: (p) => p === "/mijn-lijst" },
   { href: "/challenge", label: "Challenge", match: (p) => p.startsWith("/challenge"), wide: true },
   { href: "/ranglijsten", label: "Rankings", match: (p) => p === "/ranglijsten", wide: true },
