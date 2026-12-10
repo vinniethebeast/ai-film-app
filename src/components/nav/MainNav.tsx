@@ -13,8 +13,6 @@ const BEFORE: Item[] = [
   { href: "/films", label: "Films", match: (p) => p === "/films" },
 ];
 const AFTER: Item[] = [
-  { href: "/studio", label: "Create", match: (p) => p.startsWith("/studio") },
-  { href: "/upload", label: "Post", match: (p) => p.startsWith("/upload") },
   { href: "/mijn-lijst", label: "My list", match: (p) => p === "/mijn-lijst" },
   { href: "/challenge", label: "Challenge", match: (p) => p.startsWith("/challenge"), wide: true },
   { href: "/ranglijsten", label: "Rankings", match: (p) => p === "/ranglijsten", wide: true },
@@ -33,7 +31,7 @@ export function DesktopNav({ path }: { path: string | null }) {
         key={i.href}
         href={i.href}
         aria-current={on ? "page" : undefined}
-        className={`relative ${i.wide ? "hidden lg:block" : ""} ${
+        className={`relative whitespace-nowrap ${i.wide ? "hidden lg:block" : ""} ${
           on ? "font-semibold text-white after:absolute after:inset-x-0 after:-bottom-1.5 after:h-0.5 after:rounded-full after:bg-[#C6FF3D]" : "text-neutral-300 hover:text-white"
         }`}
       >

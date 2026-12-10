@@ -24,10 +24,10 @@ export default function Header() {
           </Suspense>
         </div>
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
-          <Link href="/studio" className="hidden rounded-md bg-[#C6FF3D] px-3 py-1 text-sm font-bold text-black hover:bg-white lg:block">
+          <Link href="/studio" className="hidden whitespace-nowrap rounded-md bg-[#C6FF3D] px-3 py-1 text-sm font-bold text-black hover:bg-white lg:block">
             + Create a video
           </Link>
-          <Link href="/upload" className="hidden rounded-md bg-[#F5C542] px-3 py-1 text-sm font-bold text-black hover:bg-white lg:block">
+          <Link href="/upload" className="hidden whitespace-nowrap rounded-md bg-[#F5C542] px-3 py-1 text-sm font-bold text-black hover:bg-white xl:block">
             + Post a video
           </Link>
           <InstallApp />
