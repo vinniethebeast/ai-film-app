@@ -25,12 +25,17 @@ function json(text: string) {
 
 // Geeft het JSON-antwoord terug plus de echte kosten (fal/OpenRouter meldt usage.cost).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function ask(system: string, prompt: string, maxTokens = 6000): Promise<{ out: any; cost?: number }> {
+async function ask(system: string, prompt: string, maxTokens = 6000, timeoutMs = 240_000): Promise<{ out: any; cost?: number }> {
   let last: unknown;
+  // Totale tijd bewaken: hangt fal (wachtrij, tegoed op), dan na timeoutMs een nette fout i.p.v. eindeloos "Thinking…".
+  const until = Date.now() + timeoutMs;
   for (const model of DIRECTOR_MODELS) {
+    const left = until - Date.now();
+    if (left < 5000) break;
     try {
       const r = await fal().subscribe("openrouter/router", {
         input: { model, system_prompt: system, prompt, temperature: 0.8, max_tokens: maxTokens } as never,
+        abortSignal: AbortSignal.timeout(left),
       });
       const data = r.data as { output?: string; error?: string; usage?: { cost?: number } };
       if (data.output) return { out: json(data.output), cost: Number(data.usage?.cost) || undefined };
@@ -109,6 +114,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
         `${rules}\n\n${CHAT}`,
         `${ctxText}\n\nAllowed clip lengths in seconds: ${ENGINES[engine].durations.join(", ")}.\n${idea ? `The idea: """${idea}"""\n` : ""}Title: ${String(body.plan?.title ?? d.title ?? "").slice(0, 80)}\nCurrent scenes${planScenes ? " (a draft plan, nothing made yet)" : ""}:\n${hasScenes ? list : "(none yet)"}\n\nConversation:\n${msgs}\n\nAnswer the last USER message.`,
         5000,
+        50_000,
       );
       const durations = ENGINES[engine].durations;
       const secs = (x: unknown) => (durations.includes(Number(x)) ? Number(x) : undefined);
@@ -141,6 +147,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
       const { out, cost } = await ask(
         rules,
         `${ctxText}\n\nThe user's idea:\n"""${idea}"""\n\nBefore writing, ask 3 to 5 short questions that would most improve the film (e.g. genre and tone, who the main character is and what they want, the setting, how it should end, length). Skip anything the idea already answers${kind !== "film" ? " and don't ask about length (already chosen)" : ""}. For each question give 2-4 short example answers the user can tap.\nReturn ONLY JSON: {"questions":[{"q":"...","options":["...","..."]}]}`,
+        6000,
+        70_000,
       );
       const questions = (out.questions ?? []).slice(0, 5).map((x: { q: unknown; options?: unknown[] }) => ({
         q: String(x.q).slice(0, 200),
@@ -181,6 +189,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/dir
     return NextResponse.json({ plan });
   } catch (e) {
     console.error("director", e);
-    return NextResponse.json({ error: "The director assistant couldn't answer. Try again." }, { status: 502 });
+    const msg = String((e as { message?: unknown })?.message ?? e ?? "");
+    const slow = /abort|timeout/i.test(msg) || (e as { name?: string })?.name === "TimeoutError";
+    const broke = /balance|locked|credit|402|403/i.test(msg);
+    return NextResponse.json(
+      { error: slow ? "The director took too long to answer. Try again in a moment." : broke ? "The director is offline right now (AI credit). We're on it, try again later." : "The director assistant couldn't answer. Try again." },
+      { status: slow ? 504 : 502 },
+    );
   }
 }

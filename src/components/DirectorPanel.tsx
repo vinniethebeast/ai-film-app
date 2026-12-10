@@ -64,7 +64,7 @@ export default function DirectorPanel({
 
   async function questions() {
     setBusy("q"); setErr("");
-    const r = await studioApi<{ questions: Q[] }>(`/${draftId}/director`, "POST", { step: "questions", idea, style, kind });
+    const r = await studioApi<{ questions: Q[] }>(`/${draftId}/director`, "POST", { step: "questions", idea, style, kind }, 90_000);
     setBusy(null);
     if (r.error) return setErr(r.error);
     setQs(r.data!.questions);
@@ -76,7 +76,7 @@ export default function DirectorPanel({
     const r = await studioApi<{ plan: Plan }>(`/${draftId}/director`, "POST", {
       step: "plan", idea, style, scenes, kind,
       answers: (qs ?? []).map((q, i) => ({ q: q.q, a: answers[i] })),
-    });
+    }, 300_000);
     setBusy(null);
     if (r.error) return setErr(r.error);
     setPlan(r.data!.plan);
@@ -91,10 +91,12 @@ export default function DirectorPanel({
     const r = await studioApi<{ reply: string; changes: SceneEdit[]; add: Plan["scenes"]; idea?: string }>(`/${draftId}/director`, "POST", {
       step: "chat", idea, style, kind, plan: plan ?? undefined,
       messages: next.map((m) => ({ role: m.role, content: m.content })),
-    });
+    }, 70_000);
     setBusy(null);
     if (r.error) { setChat(chat); setSay(msg); return setErr(r.error); }
-    const { reply, changes, add, idea: newIdea } = r.data!;
+    const { reply = "", idea: newIdea } = r.data!;
+    const changes = r.data!.changes ?? [];
+    const add = r.data!.add ?? [];
     let applied = false;
     if (plan && (changes.length || add.length)) {
       setPlan({

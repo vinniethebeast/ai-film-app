@@ -45,16 +45,23 @@ export type Draft = {
 };
 
 // Roept de studio-API aan met je login. Geeft { data } of { error }.
-export async function studioApi<T = unknown>(path: string, method = "GET", body?: unknown): Promise<{ data?: T; error?: string }> {
-  const { data } = await getSupabase()!.auth.getSession();
-  const r = await fetch(`/api/studio${path}`, {
-    method,
-    headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
-    body: body ? JSON.stringify(body) : undefined,
-    cache: "no-store",
-  });
-  const j = await r.json().catch(() => ({ error: "Something went wrong." }));
-  return r.ok ? { data: j as T } : { error: j.error ?? "Something went wrong." };
+// timeoutMs: na zoveel ms afbreken met een nette fout (de knop blijft dan nooit hangen op "Thinking…").
+export async function studioApi<T = unknown>(path: string, method = "GET", body?: unknown, timeoutMs?: number): Promise<{ data?: T; error?: string }> {
+  try {
+    const { data } = await getSupabase()!.auth.getSession();
+    const r = await fetch(`/api/studio${path}`, {
+      method,
+      headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
+    });
+    const j = await r.json().catch(() => ({ error: r.status === 504 ? "It took too long. Try again." : "Something went wrong." }));
+    return r.ok ? { data: j as T } : { error: j.error ?? "Something went wrong." };
+  } catch (e) {
+    const name = (e as { name?: string })?.name;
+    return { error: name === "TimeoutError" || name === "AbortError" ? "It took too long. Try again." : "No connection. Check your internet and try again." };
+  }
 }
 
 // Upload (multipart) naar de studio-API met je login.
