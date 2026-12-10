@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import Header from "@/components/Header";
 import Tracker from "@/components/Tracker";
 import MediaGuard from "@/components/MediaGuard";
+import SessionGuard from "@/components/SessionGuard";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense>
           <Tracker />
           <MediaGuard />
+          <SessionGuard />
         </Suspense>
       </body>
     </html>

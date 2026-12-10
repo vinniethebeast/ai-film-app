@@ -9,12 +9,13 @@ import { TERMS_VERSION } from "@/lib/legal";
 
 export default function Login() {
   const router = useRouter();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,6 +23,12 @@ export default function Login() {
     if (!sb) return;
     setBusy(true);
     setMsg(null);
+    if (mode === "forgot") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` });
+      setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check your email for a link to set a new password." });
+      setBusy(false);
+      return;
+    }
     if (mode === "up") {
       const { error } = await sb.auth.signUp({
         email,
@@ -33,6 +40,9 @@ export default function Login() {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) setMsg({ ok: false, text: "Wrong email or password, or your email isn't confirmed yet." });
       else {
+        // "Stay logged in" uit: sessie alleen voor dit tabblad (SessionGuard logt uit bij een nieuw bezoek).
+        if (remember) localStorage.removeItem("sr_session_only");
+        else { localStorage.setItem("sr_session_only", "1"); sessionStorage.setItem("sr_alive", "1"); }
         // Terug naar waar je vandaan kwam (bv. de makerspagina), anders je profiel.
         const back = localStorage.getItem("sr_after_login");
         localStorage.removeItem("sr_after_login");
@@ -46,13 +56,25 @@ export default function Login() {
 
   return (
     <main className="mx-auto max-w-sm px-4 pt-16">
-      <h1 className="text-3xl font-black">{mode === "in" ? "Log in" : "Create account"}</h1>
+      <h1 className="text-3xl font-black">{mode === "in" ? "Log in" : mode === "up" ? "Create account" : "Forgot password"}</h1>
       {!supabaseConfigured ? (
         <div className="mt-6"><NotConfigured /></div>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-3">
-          <input className={input} type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className={input} type="password" required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className={input} type="email" name="email" autoComplete={mode === "up" ? "email" : "username"} required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
+          {mode !== "forgot" && (
+            <input className={input} type="password" name="password" autoComplete={mode === "up" ? "new-password" : "current-password"} required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
+          )}
+          {mode === "in" && (
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex items-center gap-2 text-neutral-300">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Stay logged in
+              </label>
+              <button type="button" onClick={() => { setMode("forgot"); setMsg(null); }} className="text-neutral-400 underline">
+                Forgot password?
+              </button>
+            </div>
+          )}
           {mode === "up" && (
             <label className="flex items-start gap-2 text-sm text-neutral-300">
               <input type="checkbox" required className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
@@ -60,13 +82,13 @@ export default function Login() {
             </label>
           )}
           <button disabled={busy || (mode === "up" && !agree)} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
-            {busy ? "One moment…" : mode === "in" ? "Log in" : "Create account"}
+            {busy ? "One moment…" : mode === "in" ? "Log in" : mode === "up" ? "Create account" : "Send reset link"}
           </button>
           {msg && <p className={`text-sm ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
         </form>
       )}
       <button onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }} className="mt-6 text-sm text-neutral-400 underline">
-        {mode === "in" ? "No account yet? Create one" : "Already have an account? Log in"}
+        {mode === "in" ? "No account yet? Create one" : "Back to log in"}
       </button>
     </main>
   );
