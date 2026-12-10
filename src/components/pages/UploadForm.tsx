@@ -8,6 +8,7 @@ import { GENRES } from "@/lib/genres";
 import { MAIN_LABEL } from "@/lib/awards";
 import { track } from "@/lib/track";
 import TermsGate from "@/components/TermsGate";
+import ShareSheet from "@/components/ShareSheet";
 
 // Gratis je eigen AI-video posten (gemaakt met elke tool). Kans op Film of the Week.
 const MAX = 50 * 1024 * 1024;
@@ -122,11 +123,15 @@ export default function UploadForm() {
         <h1 className="text-3xl font-black">{done.published ? "Your video is live 🎉" : "Thanks! 🎬"}</h1>
         <p className="mt-3 text-neutral-300">
           {done.published
-            ? `Share it to get ratings. The best rated video of the week becomes ${MAIN_LABEL}.`
+            ? `Share it with friends and followers: the best rated video of the week becomes ${MAIN_LABEL}.`
             : "We check the first videos of new creators by hand, usually within a day. You’ll see it on your profile once it’s live."}
         </p>
         <div className="mt-6 flex justify-center gap-3">
           {done.published && <Link href={`/v/${done.id}`} className="rounded-md bg-[#C6FF3D] px-5 py-2.5 font-bold text-black">Watch it</Link>}
+          {done.published && info && (
+            <ShareSheet path={`/v/${done.id}`} title={title} target={`upload:${done.id}`} label="Share for votes"
+              clips={[{ url: info.preview, start: 0, dur: Math.min(30, info.seconds) }]} kicker="Vote for my film" />
+          )}
           <button onClick={() => { setDone(null); setInfo(null); setTitle(""); setDescription(""); setConfirm(false); }} className="rounded-md bg-neutral-800 px-5 py-2.5 font-semibold">Post another</button>
         </div>
       </main>
