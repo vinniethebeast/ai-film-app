@@ -25,10 +25,10 @@ export default function Header() {
         </div>
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
           <Link href="/studio" className="hidden rounded-md bg-[#C6FF3D] px-3 py-1 text-sm font-bold text-black hover:bg-white lg:block">
-            + Create film
+            + Create a video
           </Link>
-          <Link href="/upload" className="hidden px-2 py-1 text-sm text-neutral-400 hover:text-white lg:block">
-            Post
+          <Link href="/upload" className="hidden rounded-md bg-[#F5C542] px-3 py-1 text-sm font-bold text-black hover:bg-white lg:block">
+            + Post a video
           </Link>
           <InstallApp />
           <AccountButton />

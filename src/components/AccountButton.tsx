@@ -39,7 +39,7 @@ export default function AccountButton() {
     ["Dashboard", "/dashboard"],
     ["My list", "/mijn-lijst"],
     ["Post a video", "/upload"],
-    ["Create a film (Studio)", "/studio"],
+    ["Create a video (Studio)", "/studio"],
     ...(isAdminId(user.id) ? ([["Admin", "/groei"]] as [string, string][]) : []),
   ];
   const logout = async () => {
