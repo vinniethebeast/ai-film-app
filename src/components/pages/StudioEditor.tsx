@@ -693,7 +693,7 @@ function PropForm({ props, image, disabled, onChange }: {
             e.preventDefault();
             const n = name.trim().slice(0, 40);
             if (n.length < 2) return;
-            onChange([...props.filter((p) => p.name.toLowerCase() !== n.toLowerCase()), { name: n, image_url: image }].slice(-8));
+            onChange([...props.filter((p) => p.name.toLowerCase() !== n.toLowerCase()), { name: n, image_url: image }].slice(-4));
             setName("");
           }}
           className="flex flex-wrap items-center gap-2"
