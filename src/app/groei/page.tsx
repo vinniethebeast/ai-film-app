@@ -17,7 +17,7 @@ import DirectorRulesAdmin from "@/components/DirectorRulesAdmin";
 // Groei-overzicht voor de beheerder: aanmeldingen, bronnen, bezoekers, shares.
 const ADMIN = "7422ca1f-696f-46e9-a5e7-2cefc8f4e686";
 
-type Ev = { created_at: string; type: string; anon_id: string | null; ref: string | null; by_handle: string | null; platform: string | null };
+type Ev = { created_at: string; type: string; anon_id: string | null; ref: string | null; by_handle: string | null; platform: string | null; target?: string | null; path?: string | null };
 type Prof = { created_at: string; ref: string | null; ref_by: string | null };
 
 const day = (d: string) => d.slice(0, 10);
@@ -44,7 +44,7 @@ export default function Groei() {
       setNow(t);
       const since = new Date(t - 30 * 864e5).toISOString();
       const [e, p, v] = await Promise.all([
-        sb.from("events").select("created_at,type,anon_id,ref,by_handle,platform").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+        sb.from("events").select("created_at,type,anon_id,ref,by_handle,platform,target,path").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
         sb.from("profiles").select("created_at,ref,ref_by").order("created_at", { ascending: false }).limit(10000),
         sb.from("videos").select("views").eq("status", "klaar"),
       ]);
@@ -96,6 +96,21 @@ export default function Groei() {
       </div>
 
       <UploadReview />
+      {(() => {
+        const errs = ev.filter((x) => x.type === "error" && +new Date(x.created_at) > week);
+        if (!errs.length) return null;
+        return (
+          <section className="mt-8 rounded-xl border border-rose-500/40 bg-rose-600/5 p-4">
+            <h2 className="text-lg font-bold">⚠️ Site errors (7 days): {errs.length}</h2>
+            <p className="text-xs text-neutral-500">Visitors who hit an error page. Claude checks these on each build run.</p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {errs.slice(0, 10).map((x, i) => (
+                <li key={i} className="text-neutral-300"><span className="text-neutral-500">{x.created_at.slice(5, 16).replace("T", " ")}</span> {x.path} · {x.target}</li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
       <SocialAccounts />
       <div className="mt-8"><BuyCredits back="/groei" /></div>
       <PostPlan />
