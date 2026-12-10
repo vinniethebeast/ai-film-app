@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { creditBalance } from "./credits";
 import { admin, isBanned, userFromRequest, missingKeys, DAILY_BUDGET_USD } from "./admin";
 import { canCreate } from "@/lib/creators";
 import type { Character } from "./cast";
@@ -81,7 +82,7 @@ export async function loadDraft(req: Request, id: string): Promise<{ draft: Draf
   if (missingKeys().length) return { error: NextResponse.json({ error: "The generator isn't set up yet." }, { status: 503 }) };
   const user = await userFromRequest(req);
   if (!user) return { error: NextResponse.json({ error: "Log in first." }, { status: 401 }) };
-  if (!canCreate(user.id)) return { error: NextResponse.json({ error: "The studio opens soon." }, { status: 403 }) };
+  if (!(await mayCreate(user.id))) return { error: NextResponse.json({ error: "The studio opens soon." }, { status: 403 }) };
   if (await isBanned(user.id)) return { error: NextResponse.json({ error: "Your account is blocked." }, { status: 403 }) };
   const terms = termsGate(user);
   if (terms) return { error: terms };
@@ -179,8 +180,15 @@ export async function spentToday(userId: string) {
   }, 0);
 }
 
+// Gratis makers (lijst in creators.ts) hebben een dagbudget; alle anderen betalen met Studio-credits.
 export async function budgetLeft(userId: string) {
-  return DAILY_BUDGET_USD - (await spentToday(userId));
+  if (canCreate(userId)) return DAILY_BUDGET_USD - (await spentToday(userId));
+  return (await creditBalance(userId)) ?? 0;
+}
+
+// Mag deze gebruiker de Studio gebruiken? Gratis makers, of iemand met credits.
+export async function mayCreate(userId: string) {
+  return canCreate(userId) || ((await creditBalance(userId)) ?? 0) > 0;
 }
 
 export async function seriesCast(seriesId: string | null): Promise<Character[]> {

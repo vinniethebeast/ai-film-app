@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { canCreate } from "@/lib/creators";
 import { admin, fal, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
-import { budgetLeft, patchDraft, withCost, type StudioMeta } from "@/lib/server/studio";
+import { budgetLeft, mayCreate, patchDraft, withCost, type StudioMeta } from "@/lib/server/studio";
 import { PHOTO_CHECK_MODELS, PORTRAIT_MODEL, PORTRAIT_PRICE, STILL_MODEL_EDIT } from "@/lib/models";
 import { charge } from "@/lib/pricing";
 import { ipHash, logEvent, termsGate } from "@/lib/server/legal";
@@ -65,7 +64,7 @@ export async function POST(req: Request) {
   if (missingKeys().length) return NextResponse.json({ error: "The generator isn't set up yet." }, { status: 503 });
   const user = await userFromRequest(req);
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
-  if (!canCreate(user.id)) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
+  if (!(await mayCreate(user.id))) return NextResponse.json({ error: "Making films opens soon." }, { status: 403 });
   if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
   const terms = termsGate(user);
   if (terms) return terms;

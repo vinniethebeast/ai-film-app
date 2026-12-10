@@ -8,6 +8,7 @@ import { canCreate } from "@/lib/creators";
 import { levels } from "@/lib/levels";
 import { track } from "@/lib/track";
 import { useMounted } from "@/lib/progress";
+import BuyCredits from "@/components/BuyCredits";
 
 // Makers werven: wat je krijgt, hoe het werkt, wachtlijst zolang de Studio nog dicht is.
 const PERKS = [
@@ -56,6 +57,8 @@ export default function CreatorsPitch() {
           <button onClick={join} className="rounded-md border border-[#C6FF3D]/60 px-6 py-3 font-bold text-[#C6FF3D]">Join the Studio waitlist</button>
         )}
       </div>
+
+      {user && !open && <div className="mt-6 max-w-2xl"><BuyCredits back="/studio" /></div>}
 
       <div className="mt-12 grid gap-4 md:grid-cols-2">
         {PERKS.map((p) => (

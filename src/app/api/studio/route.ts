@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { termsGate } from "@/lib/server/legal";
-import { canCreate } from "@/lib/creators";
 import { admin, isBanned, missingKeys, userFromRequest } from "@/lib/server/admin";
-import { normScene, sceneId } from "@/lib/server/studio";
+import { mayCreate, normScene, sceneId } from "@/lib/server/studio";
 import { themes } from "@/lib/data";
 
 // Nieuw studio-project (concept). Kost niets.
@@ -10,7 +9,7 @@ export async function POST(req: Request) {
   if (missingKeys().length) return NextResponse.json({ error: "The generator isn't set up yet." }, { status: 503 });
   const user = await userFromRequest(req);
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
-  if (!canCreate(user.id)) return NextResponse.json({ error: "The studio opens soon." }, { status: 403 });
+  if (!(await mayCreate(user.id))) return NextResponse.json({ error: "The studio opens soon." }, { status: 403 });
   if (await isBanned(user.id)) return NextResponse.json({ error: "Your account is blocked." }, { status: 403 });
   const terms = termsGate(user);
   if (terms) return terms;
