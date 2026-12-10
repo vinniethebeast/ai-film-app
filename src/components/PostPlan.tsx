@@ -12,6 +12,7 @@ import { badgeFor, partCaption, winnerCaption, splitParts, type Part } from "@/l
 import { renderVertical } from "@/lib/vertical";
 import { SITE_HOST } from "@/lib/site";
 import { track } from "@/lib/track";
+import { postToInstagram } from "@/lib/social-client";
 
 // Postplanning voor @seedreel.ai: elke dag 3 social-delen (60-90 sec, 9:16) met cliffhanger-eindkaart.
 // Series lopen door (deel 1 gepost → morgen deel 2), daarna de best scorende films.
@@ -122,6 +123,19 @@ function PostRow({ s, series, genre, onPosted, winner }: { s: Slot; series: stri
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState("");
   const [done, setDone] = useState(false);
+  const [ig, setIg] = useState("");
+  const toInstagram = async () => {
+    if (!file) return;
+    setErr("");
+    try {
+      await postToInstagram(file, cap("instagram"), setIg);
+      setIg("Posted on Instagram ✓");
+      track("share", { platform: "instagram-auto", target: `part:${v.id}:${s.part.n}` });
+    } catch (e) {
+      setIg("");
+      setErr(e instanceof Error ? e.message : "Instagram failed.");
+    }
+  };
   const last = s.part.n >= s.part.of;
   const studio = (p: string) => (p === "tiktok" ? v.profiles?.socials?.tiktok : p === "instagram" ? v.profiles?.socials?.instagram : v.profiles?.socials?.youtube) ?? null;
   const cap = (p: string) => winner
@@ -195,6 +209,9 @@ function PostRow({ s, series, genre, onPosted, winner }: { s: Slot; series: stri
       </div>
       {file && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button onClick={toInstagram} disabled={Boolean(ig)} className="rounded bg-gradient-to-r from-fuchsia-600 to-amber-500 px-3 py-1.5 text-sm font-bold disabled:opacity-70">
+            {ig || "Post to Instagram now"}
+          </button>
           {PLATFORMS.map((p) => (
             <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" onClick={() => copy(p.id)}
               className="rounded bg-neutral-700 px-3 py-1.5 text-sm hover:bg-neutral-600">
