@@ -30,6 +30,7 @@ export default function StudioEditor() {
   const [d, setD] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null); // welke knop bezig is
+  const [nImg, setNImg] = useState(4); // beeldvarianten per keer (zoals Midjourney): 4 of 1
   const [cast, setCast] = useState<Character[]>([]);
   const [saved, setSaved] = useState(true);
   const [castKey, setCastKey] = useState(0);
@@ -354,10 +355,13 @@ export default function StudioEditor() {
                 />
                 <button
                   disabled={locked || sc.image_prompt.trim().length < 10}
-                  onClick={() => run(`still-${sc.id}`, () => studioApi(`/${id}/still`, "POST", { scene_id: sc.id, image_prompt: sc.image_prompt }))}
+                  onClick={() => run(`still-${sc.id}`, () => studioApi(`/${id}/still`, "POST", { scene_id: sc.id, image_prompt: sc.image_prompt, n: nImg }))}
                   className="mt-2 rounded bg-white px-4 py-1.5 text-sm font-bold text-black disabled:opacity-40"
                 >
-                  {busy === `still-${sc.id}` ? "Making image…" : `${sc.stills.length ? "Another image" : "Make image"} (${pr(STILL_PRICE)})`}
+                  {busy === `still-${sc.id}` ? (nImg > 1 ? `Making ${nImg} images…` : "Making image…") : `${sc.stills.length ? (nImg > 1 ? `${nImg} more images` : "Another image") : nImg > 1 ? `Make ${nImg} images` : "Make image"} (${pr(nImg * STILL_PRICE)})`}
+                </button>
+                <button type="button" onClick={() => setNImg(nImg > 1 ? 1 : 4)} className="ml-2 mt-2 text-xs text-neutral-400 underline hover:text-white">
+                  {nImg > 1 ? "or just 1" : "or 4 to choose from"}
                 </button>
                 <label className="ml-2 mt-2 inline-block cursor-pointer rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700"
                   title="Free: use an image or clip you made elsewhere, e.g. with free generations in the fal playground (max 4 MB).">
@@ -387,11 +391,12 @@ export default function StudioEditor() {
                     }} />
                 </label>
                 {sc.stills.length > 0 && (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {sc.stills.map((u) => (
-                      <button key={u} onClick={() => setScene(sc.id, { still: u })} className={`overflow-hidden rounded ring-2 ${sc.still === u ? "ring-rose-500" : "ring-transparent hover:ring-neutral-600"}`}>
+                  <div className={`mt-3 grid gap-2 ${d.studio.format === "9:16" ? "grid-cols-4" : "grid-cols-2"}`}>
+                    {sc.stills.map((u, k) => (
+                      <button key={u} onClick={() => setScene(sc.id, { still: u })} className={`relative overflow-hidden rounded ring-2 ${sc.still === u ? "ring-[#C6FF3D]" : "ring-transparent hover:ring-neutral-500"}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={u} alt="" className="aspect-video w-full object-cover" />
+                        <img src={u} alt="" className={`w-full object-cover ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`} />
+                        <span className={`absolute left-1 top-1 rounded px-1.5 text-xs font-bold ${sc.still === u ? "bg-[#C6FF3D] text-black" : "bg-black/70 text-white"}`}>{sc.still === u ? "✓ picked" : k + 1}</span>
                       </button>
                     ))}
                   </div>
@@ -547,13 +552,13 @@ export default function StudioEditor() {
             <div className="mt-2 flex flex-wrap gap-3 text-sm">
               {needImages.length > 1 && (ask === "all-img" ? (
                 <span className="flex flex-wrap items-center gap-2 rounded bg-neutral-800 px-3 py-1.5">
-                  Make an image for {needImages.length} scenes for {pr(needImages.length * STILL_PRICE)}?
-                  <button disabled={locked} onClick={() => runBatch("Making images", needImages, (s) => studioApi(`/${id}/still`, "POST", { scene_id: s.id, image_prompt: s.image_prompt }))} className="font-bold text-rose-300">Yes</button>
+                  Make {nImg > 1 ? `${nImg} images` : "an image"} for {needImages.length} scenes for {pr(needImages.length * nImg * STILL_PRICE)}?
+                  <button disabled={locked} onClick={() => runBatch("Making images", needImages, (s) => studioApi(`/${id}/still`, "POST", { scene_id: s.id, image_prompt: s.image_prompt, n: nImg }))} className="font-bold text-rose-300">Yes</button>
                   <button onClick={() => setAsk(null)} className="text-neutral-400">Cancel</button>
                 </span>
               ) : (
                 <button disabled={locked} onClick={() => setAsk("all-img")} className="rounded bg-white px-4 py-1.5 font-bold text-black disabled:opacity-40">
-                  Make images for {needImages.length} scenes ({pr(needImages.length * STILL_PRICE)})
+                  Make {nImg > 1 ? `${nImg} images each` : "images"} for {needImages.length} scenes ({pr(needImages.length * nImg * STILL_PRICE)})
                 </button>
               ))}
               {needAnim.length > 1 && !d.studio.storyboard_ok && (
@@ -574,7 +579,11 @@ export default function StudioEditor() {
               ))}
             </div>
           )}
-          <p className="mt-2 text-xs text-neutral-500">Each scene still uses the first image unless you picked another one. Stops when your daily budget runs out.</p>
+          <p className="mt-2 text-xs text-neutral-500">
+            Images per scene: {[4, 1].map((k) => (
+              <button key={k} type="button" onClick={() => setNImg(k)} className={`mx-0.5 rounded px-2 py-0.5 ${nImg === k ? "bg-white font-bold text-black" : "bg-neutral-800 text-neutral-300"}`}>{k}</button>
+            ))} · with 4 you pick the best one. Each scene uses the first image unless you pick another. Stops when your daily budget runs out.
+          </p>
         </section>
       )}
 

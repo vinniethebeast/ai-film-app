@@ -8,7 +8,7 @@ import { formatOf, STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, style
 
 export const maxDuration = 120;
 
-// Stap 1: twee stills voor een scène, met de portretten van je personages als referentie.
+// Stap 1: 1-4 stills voor een scène, met de portretten van je personages als referentie.
 export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/still">) {
   const { id } = await ctx.params;
   const r = await loadDraft(req, id);
@@ -22,7 +22,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const imagePrompt = String(body.image_prompt ?? d.scenes[i].image_prompt ?? "").trim().slice(0, 1500);
   if (imagePrompt.length < 10) return NextResponse.json({ error: "Describe the image (min. 10 characters)." }, { status: 400 });
 
-  const n = body.n === 2 ? 2 : 1; // standaard 1 beeld: goedkoper, opnieuw kan altijd
+  const n = Math.min(4, Math.max(1, Math.round(Number(body.n)) || 1)); // 1-4 varianten (zoals Midjourney), maker kiest de beste
   const cost = charge(d.user_id, n * STILL_PRICE);
   if ((await budgetLeft(d.user_id)) < cost) return NextResponse.json({ error: "Your daily budget is used up." }, { status: 429 });
 
@@ -63,7 +63,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
     const kept = await Promise.all(imgs.map((u, k) => keep(u, `${d.user_id}/${id}/${d.scenes[i].id}-${Date.now()}-${k}.jpg`, "image/jpeg")));
     const sid = d.scenes[i].id;
     const row = await patchDraft(id, (row) => ({
-      scenes: row.scenes.map((s) => (s.id === sid ? { ...s, image_prompt: imagePrompt, stills: [...kept, ...s.stills].slice(0, 8), still: s.still ?? kept[0] } : s)),
+      scenes: row.scenes.map((s) => (s.id === sid ? { ...s, image_prompt: imagePrompt, stills: [...kept, ...s.stills].slice(0, 12), still: s.still ?? kept[0] } : s)),
       ...withCost(row, cost),
     }));
     return NextResponse.json({ scene: row?.scenes.find((s) => s.id === sid) });
