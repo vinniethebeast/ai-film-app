@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 import { getSupabase } from "@/lib/supabase/client";
 
 // Link uit de "wachtwoord vergeten"-mail komt hier binnen; Supabase zet dan een herstelsessie.
@@ -53,8 +54,8 @@ export default function ResetPassword() {
         </p>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-3">
-          <input className={input} type="password" name="new-password" autoComplete="new-password" required minLength={8} placeholder="New password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <input className={input} type="password" autoComplete="new-password" required minLength={8} placeholder="Repeat new password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          <PasswordInput className={input} name="new-password" autoComplete="new-password" required minLength={8} placeholder="New password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput className={input} autoComplete="new-password" required minLength={8} placeholder="Repeat new password" value={again} onChange={(e) => setAgain(e.target.value)} />
           <button disabled={busy || !ready} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
             {busy ? "One moment…" : ready ? "Save password" : "Checking link…"}
           </button>

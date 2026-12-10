@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
 import NotConfigured from "@/components/NotConfigured";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 import { TERMS_VERSION } from "@/lib/legal";
 
 export default function Login() {
@@ -63,7 +64,7 @@ export default function Login() {
         <form onSubmit={submit} className="mt-6 space-y-3">
           <input className={input} type="email" name="email" autoComplete={mode === "up" ? "email" : "username"} required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
           {mode !== "forgot" && (
-            <input className={input} type="password" name="password" autoComplete={mode === "up" ? "new-password" : "current-password"} required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput className={input} name="password" autoComplete={mode === "up" ? "new-password" : "current-password"} required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
           )}
           {mode === "in" && (
             <div className="flex items-center justify-between text-sm">
