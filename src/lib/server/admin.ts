@@ -5,7 +5,7 @@ import { createFalClient } from "@fal-ai/client";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://nsdlzlvgfzydnujmljxz.supabase.co";
 
 // Maximaal bedrag (USD) dat één maker per 24 uur aan AI-video mag uitgeven.
-export const DAILY_BUDGET_USD = Number(process.env.DAILY_BUDGET_USD || 8);
+export const DAILY_BUDGET_USD = Number(process.env.DAILY_BUDGET_USD || 16); // Victor 12-10: $16 per dag (rolling 24 uur)
 
 export function missingKeys() {
   return ["SUPABASE_SECRET_KEY", "FAL_KEY"].filter((k) => !process.env[k]);
