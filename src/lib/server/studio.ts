@@ -28,6 +28,7 @@ export type StudioMeta = {
   music_prompt?: string; music_url?: string; look?: "film" | "schoon"; style?: string; format?: "16:9" | "9:16"; spend?: [number, number][];
   look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
   cast?: (Character & { id?: string; consent_at?: string; from_photo?: boolean })[]; // eigen personages van een losse film (geen serie)
+  props?: { name: string; image_url: string }[]; // vaste objecten/locaties (bv. hetzelfde schip): een beeld uit dit project als referentie
 };
 
 export type Draft = {

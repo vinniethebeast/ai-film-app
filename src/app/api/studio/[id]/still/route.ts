@@ -3,7 +3,7 @@ import { charge } from "@/lib/pricing";
 import { guard, imagesSexual, issueStrike, saveEvidence } from "@/lib/server/moderate";
 import { fal } from "@/lib/server/admin";
 import { budgetLeft, editLock, keep, loadDraft, patchDraft, draftCast, isPhotoFace, realFaces, withCost } from "@/lib/server/studio";
-import { castIn } from "@/lib/server/cast";
+import { castIn, nameRe } from "@/lib/server/cast";
 import { formatOf, STILL_MODEL_EDIT, STILL_MODEL_T2I, STILL_PRICE, STYLES, styleOf } from "@/lib/models";
 
 export const maxDuration = 120;
@@ -33,11 +33,18 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
   const { onScreen } = castIn(imagePrompt, cast);
   const refs = onScreen.filter((c) => c.image_url).slice(0, 4);
   const who = refs.map((c, k) => `image ${k + 1} is ${c.name}`).join(", ");
+  // Vaste objecten/locaties (bv. steeds hetzelfde schip): genoemd in de beschrijving → hun beeld gaat mee als referentie.
+  const props = (d.studio.props ?? []).filter((p) => nameRe(p.name).test(imagePrompt)).slice(0, Math.max(0, 4 - refs.length));
+  const what = props.map((p, k) => `image ${refs.length + k + 1} is ${p.name}`).join(", ");
+  const urls = [...refs.map((c) => c.image_url!), ...props.map((p) => p.image_url)];
   const prompt = [
     refs.length
       ? style === "realistic" || style === "noir"
         ? `Use the exact same people from the reference images (${who}), same face, hair and clothing.`
         : `The characters are the people from the reference images (${who}): keep their recognisable features, hair and clothing, but draw them fully in the art style below.`
+      : "",
+    props.length
+      ? `Keep the exact same design, shape, proportions, materials and colours of ${props.map((p) => p.name).join(" and ")} as in the reference images (${what}); only the camera angle, distance, framing and lighting change.`
       : "",
     imagePrompt,
     d.studio.look_line && !imagePrompt.includes(d.studio.look_line) ? d.studio.look_line : "",
@@ -46,14 +53,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/studio/[id]/sti
 
   try {
     const aspect_ratio = formatOf(d.studio.format);
-    const res = refs.length
-      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: refs.map((c) => c.image_url!), num_images: n, aspect_ratio, resolution: "2K", output_format: "jpeg" } as never })
+    const res = urls.length
+      ? await fal().subscribe(STILL_MODEL_EDIT, { input: { prompt, image_urls: urls, num_images: n, aspect_ratio, resolution: "2K", output_format: "jpeg" } as never })
       : await fal().subscribe(STILL_MODEL_T2I, { input: { prompt, num_images: n, aspect_ratio, resolution: "2K", output_format: "jpeg" } as never });
     const imgs = ((res.data as { images?: { url: string }[] }).images ?? []).map((x) => x.url);
     if (!imgs.length) throw new Error("geen beelden");
     // Echt gezicht (geüploade foto) in beeld: het beeld zelf ook controleren. Seksueel = harde grens, direct blokkeren.
     const photoRefs = refs.filter((c) => isPhotoFace(c.image_url));
-    const verdict = photoRefs.length ? await imagesSexual(imgs) : false;
+    // Een vast object komt uit een eerder beeld van dit project; als daar een echt gezicht in kan staan, ook controleren.
+    const verdict = photoRefs.length || (props.length && realFaces(cast).length) ? await imagesSexual(imgs) : false;
     if (verdict === null) return NextResponse.json({ error: "We couldn’t check this image. Try again." }, { status: 502 });
     if (verdict) {
       await saveEvidence(d.user_id, { source: "image-output", prompt, film: id, faces: photoRefs.map((c) => ({ name: c.name, photo: c.image_url })) }, imgs);

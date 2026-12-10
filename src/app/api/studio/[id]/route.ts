@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fal, DAILY_BUDGET_USD } from "@/lib/server/admin";
-import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, sceneId, seriesBible, syncPublished, type StudioScene } from "@/lib/server/studio";
+import { budgetLeft, castSeriesId, editLock, keep, loadDraft, patchDraft, sceneId, seriesBible, syncPublished, type StudioMeta, type StudioScene } from "@/lib/server/studio";
 import { engineOf, fitDuration, formatOf, styleOf, VOICES } from "@/lib/models";
 import { MAX_STUDIO_SCENES } from "@/lib/episodes";
 import { themes } from "@/lib/data";
@@ -101,6 +101,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
           look_line: String(body.studio.look_line ?? row.studio.look_line ?? "").slice(0, 300) || undefined,
           voices: cleanVoices(body.studio.voices ?? row.studio.voices),
           storyboard_ok: typeof body.studio.storyboard_ok === "boolean" ? body.studio.storyboard_ok : row.studio.storyboard_ok,
+          props: cleanProps(body.studio.props, row),
         };
       }
       return out;
@@ -111,6 +112,16 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
   }
   if (refused) return NextResponse.json({ error: refused }, { status: 400 });
   return NextResponse.json({ ok: true });
+}
+
+// Vaste objecten/locaties: alleen beelden die al in dit project staan (geen vreemde of echte foto's van buiten).
+function cleanProps(v: unknown, row: { scenes: StudioScene[]; studio: StudioMeta }): StudioMeta["props"] {
+  if (!Array.isArray(v)) return row.studio.props;
+  const ok = new Set([...row.scenes.flatMap((s) => s.stills ?? []), ...(row.studio.props ?? []).map((p) => p.image_url)]);
+  const out = v.slice(0, 4)
+    .map((p: { name?: unknown; image_url?: unknown }) => ({ name: String(p?.name ?? "").trim().slice(0, 40), image_url: String(p?.image_url ?? "") }))
+    .filter((p) => p.name.length >= 2 && ok.has(p.image_url));
+  return out.length ? out : undefined;
 }
 
 function cleanVoices(v: unknown): Record<string, string> | undefined {
