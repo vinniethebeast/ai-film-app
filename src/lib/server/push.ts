@@ -43,3 +43,28 @@ export async function notifyNewVideo(v: { id: string; title: string; user_id: st
   if (gone.length) await db.from("push_subs").delete().in("endpoint", gone);
   return subs.size - gone.length;
 }
+
+// Nieuwe winnaar van de hoofdprijs: melding naar iedereen met meldingen aan (één keer per periode).
+export async function notifyWinner(videoId: string, label: string) {
+  if (!pushReady()) return 0;
+  webpush.setVapidDetails(SITE_URL, VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY!);
+  const db = admin();
+  const { data: v } = await db.from("videos").select("title,profiles(name,handle)").eq("id", videoId).maybeSingle();
+  if (!v) return 0;
+  const p = (v as unknown as { profiles: { name: string | null; handle: string | null } | null }).profiles;
+  const payload = JSON.stringify({
+    title: `🏆 ${label}: ${v.title}`,
+    body: `By ${p?.name || p?.handle || "a Seedreel creator"}. Watch it, then post yours to win next.`,
+    url: `/v/${videoId}?ref=push`,
+  });
+  const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth").limit(5000);
+  const gone: string[] = [];
+  await Promise.all((subs ?? []).map((s) =>
+    webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 })
+      .catch((e: { statusCode?: number }) => {
+        if (e?.statusCode === 404 || e?.statusCode === 410) gone.push(s.endpoint);
+      }),
+  ));
+  if (gone.length) await db.from("push_subs").delete().in("endpoint", gone);
+  return (subs ?? []).length - gone.length;
+}

@@ -1,6 +1,7 @@
 import "server-only";
 import { admin } from "./admin";
-import { dayKey, monthKey, weekKey, type AwardKind, MAIN_AWARD } from "@/lib/awards";
+import { dayKey, monthKey, weekKey, type AwardKind, MAIN_AWARD, AWARD_LABEL } from "@/lib/awards";
+import { notifyWinner } from "./push";
 
 // Score per film over een periode: sterren (gedempt), kenners zwaarder, duimpjes en kijkers.
 export type Candidate = { video_id: string; series_id: string | null; user_id: string; title: string; maker: string; score: number; votes: number; avg: number; expert: number; views: number };
@@ -127,7 +128,10 @@ export async function autoAward(now = new Date()) {
     const win = list[0];
     if (!win) continue;
     const { error } = await db.from("awards").insert({ kind, period: w.period, video_id: win.video_id, user_id: win.user_id });
-    if (!error) done.push(`${kind} ${w.period}: ${win.title}`);
+    if (!error) {
+      done.push(`${kind} ${w.period}: ${win.title}`);
+      if (kind === MAIN_AWARD) await notifyWinner(win.video_id, AWARD_LABEL[kind].label).catch(() => 0);
+    }
   }
   const m = windowFor("month", now);
   const { data: sm } = await db.from("awards").select("id").eq("kind", "series_month").eq("period", m.period).maybeSingle();

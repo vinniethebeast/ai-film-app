@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { admin, userFromRequest } from "@/lib/server/admin";
 import { candidates, recentDayWinners, seriesCandidates, windowFor } from "@/lib/server/awards";
 import { ADMIN_ID } from "@/lib/creators";
-import { dayKey } from "@/lib/awards";
+import { AWARD_LABEL, MAIN_AWARD, dayKey } from "@/lib/awards";
+import { notifyWinner } from "@/lib/server/push";
 
 // Beheerder: top 3 per prijs, om met één klik de winnaar te kiezen.
 export async function GET(req: Request) {
@@ -47,10 +48,13 @@ export async function POST(req: Request) {
     owner = data?.user_id;
   }
   if (!owner) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const { data: before } = await db.from("awards").select("id").eq("kind", kind).eq("period", period).maybeSingle();
   const { error } = await db.from("awards").upsert(
     { kind, period, video_id: kind === "series_month" ? null : b.video_id, series_id: kind === "series_month" ? b.series_id : null, user_id: owner, picked_by: "admin", created_at: now.toISOString() },
     { onConflict: "kind,period" },
   );
   if (error) return NextResponse.json({ error: "Saving failed. Did you run 13_awards.sql?" }, { status: 500 });
+  // Eerste keuze voor deze periode van de hoofdprijs: iedereen met meldingen aan krijgt het bericht.
+  if (!before && kind === MAIN_AWARD && b.video_id) after(() => notifyWinner(b.video_id, AWARD_LABEL[MAIN_AWARD].label).catch(() => 0));
   return NextResponse.json({ ok: true, period });
 }
