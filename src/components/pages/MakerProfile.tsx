@@ -15,7 +15,9 @@ import { CommunityCard } from "@/components/CommunityRow";
 import { formatViews, formatScore } from "@/lib/data";
 import SortToggle, { type SortMode } from "@/components/SortToggle";
 import { statsForVideos, followerCount, type VideoStats } from "@/lib/stats";
-import { levelFor } from "@/lib/levels";
+import { deepreelScore, levelFor } from "@/lib/levels";
+import { CONTACT_EMAIL } from "@/lib/legal";
+import { SITE_URL } from "@/lib/site";
 import { canCreate } from "@/lib/creators";
 import { epLabel } from "@/lib/community";
 import { clock, countsAsEpisode, readyScenes, runtime } from "@/lib/episodes";
@@ -50,7 +52,11 @@ export default function MakerProfile() {
   const rated = Object.values(stats).filter((x) => x.stemmen);
   const n = rated.reduce((t, x) => t + x.stemmen, 0);
   const avg = n ? rated.reduce((t, x) => t + x.publiek * x.stemmen, 0) / n : 0;
-  const level = levelFor({ films: list.length, views, followers, avg, ratings: n, likes: Object.values(stats).reduce((t, x) => t + x.likes, 0) }).current.name;
+  const cs = { films: list.length, views, followers, avg, ratings: n, likes: Object.values(stats).reduce((t, x) => t + x.likes, 0) };
+  const level = levelFor(cs).current.name;
+  const score = deepreelScore(cs);
+  // Merken: maker benaderen via Seedreel (wij bemiddelen; geen privégegevens van de maker zichtbaar).
+  const brandMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Brand collaboration with @${p.handle}`)}&body=${encodeURIComponent(`Creator: ${SITE_URL}/@${p.handle}\nBrand:\nProduct:\nBudget (approx.):\n`)}`;
   // Films zonder eigen serie (ook gewonnen challenge-afleveringen in andermans serie).
   const own = new Set(series.map((s) => s.id));
   const loose = list.filter((v) => !v.series_id || !own.has(v.series_id));
@@ -98,6 +104,10 @@ export default function MakerProfile() {
             <span className="rounded-full bg-neutral-800 px-3 py-1">{list.length} films</span>
             <span className="rounded-full bg-neutral-800 px-3 py-1">{formatViews(views)}</span>
             {avg > 0 && <span className="rounded-full bg-neutral-800 px-3 py-1 text-amber-300">★ {formatScore(avg)} average</span>}
+            <Link href="/ranglijsten" title="Reach, followers, stars and engagement (0-100)" className="rounded-full bg-[#C6FF3D]/15 px-3 py-1 font-semibold text-[#C6FF3D]">Seedreel score {score}</Link>
+            {list.length > 0 && !p.banned_at && (
+              <a href={brandMail} className="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-neutral-500">Brands: work with {name}</a>
+            )}
           </div>
         </div>
       </div>
