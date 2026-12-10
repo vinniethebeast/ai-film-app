@@ -38,6 +38,7 @@ export default function HomeBrowse() {
     <main className="pb-20">
       <Billboard t={hero} eyebrow={eyebrow} />
       <div className="relative z-10 md:-mt-[5vw]">
+        <PostBanner />
         {!cat ? (
           <RowSkeleton rows={3} />
         ) : (
@@ -45,7 +46,6 @@ export default function HomeBrowse() {
             <TitleRow title="Continue watching" items={resumeIds.map((id) => cat.byVideo[id]).filter((t): t is Title => Boolean(t) && !t.demo)} />
             <TitleRow title="Series" items={cat.series} href="/series" />
             <TitleRow title="Films" items={cat.films} href="/films" />
-            <PostBanner />
             <ChallengeBanner />
             <TitleRow
               title="Vote: which episode gets made?"
