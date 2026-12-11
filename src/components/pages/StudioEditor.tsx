@@ -657,7 +657,7 @@ export default function StudioEditor() {
             disabled={locked || !ready.length || anyBusy}
             onClick={() => run("publish", async () => {
               const r = await studioApi(`/${id}/publish`, "POST");
-              if (!r.error) router.push(`/v/${id}`);
+              if (!r.error) router.push(`/v/${id}?new=1`);
               return r;
             })}
             className="rounded bg-rose-600 px-6 py-3 font-bold disabled:opacity-40"

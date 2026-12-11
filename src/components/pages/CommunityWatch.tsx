@@ -127,6 +127,16 @@ export default function CommunityWatch() {
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8">
       {v.status === "klaar" && playerId ? (
         <>
+        {q.get("new") === "1" && user?.id === v.user_id && (
+          <div className="mb-3 rounded-xl border border-[#C6FF3D]/40 bg-[#C6FF3D]/10 p-4">
+            <p className="font-bold">🎉 Your film is live!</p>
+            <p className="text-sm text-neutral-300">Share it now: the best rated film of the week becomes {MAIN_LABEL} and is featured on our socials.</p>
+            <div className="mt-3">
+              <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme}
+                studio={v.profiles?.socials} label="Share for votes" kicker="Vote for my film" clips={clips} />
+            </div>
+          </div>
+        )}
         {fromClip && playerId === routeId && (
           <p className="mb-2 text-sm font-semibold text-[#C6FF3D]">▶ Continuing where the clip stopped</p>
         )}
