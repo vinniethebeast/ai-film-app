@@ -17,11 +17,22 @@ export default function SessionGuard() {
     const { data } = sb.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY" && location.pathname !== "/reset-password") location.assign("/reset-password");
     });
+    // Andere open tabbladen van Seedreel antwoorden op een ping: een nieuw tabblad (bv. link openen) blijft dan ingelogd.
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("sr_session") : null;
+    if (bc) bc.onmessage = (e) => {
+      if (e.data === "ping" && sessionStorage.getItem("sr_alive") === "1") bc.postMessage("alive");
+      if (e.data === "alive") sessionStorage.setItem("sr_alive", "1");
+    };
+    let t: ReturnType<typeof setTimeout> | undefined;
     if (localStorage.getItem("sr_session_only") === "1" && sessionStorage.getItem("sr_alive") !== "1") {
-      localStorage.removeItem("sr_session_only");
-      sb.auth.signOut();
+      bc?.postMessage("ping");
+      t = setTimeout(() => {
+        if (sessionStorage.getItem("sr_alive") === "1") return;
+        localStorage.removeItem("sr_session_only");
+        sb.auth.signOut();
+      }, bc ? 400 : 0);
     }
-    return () => data.subscription.unsubscribe();
+    return () => { data.subscription.unsubscribe(); bc?.close(); clearTimeout(t); };
   }, []);
   return null;
 }
