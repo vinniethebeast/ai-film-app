@@ -58,3 +58,16 @@ export const firstClip = (v: Pick<SeoVideo, "scenes" | "video_url">) => (v.scene
 export const lengthOf = (v: SeoVideo) => Math.round(runtime(v));
 export const describe = (v: SeoVideo) =>
   (v.description?.trim() || `${v.theme ?? "AI"} ${v.series_id ? "episode" : "film"} by ${v.profiles?.name || v.profiles?.handle || "a Seedreel creator"}. Watch free on Seedreel.`).slice(0, 300);
+
+export type SeoMaker = { id: string; name: string | null; handle: string; bio: string | null; avatar_url: string | null };
+
+// Makersprofiel (/@handle): naam, bio, foto en aantal films voor link-previews.
+export async function seoMaker(handle: string) {
+  "use cache";
+  cacheLife("hours");
+  if (!/^[a-z0-9_.-]{2,30}$/i.test(handle)) return null;
+  const p = (await rest<SeoMaker>(`profiles?handle=eq.${encodeURIComponent(handle)}&banned_at=is.null&select=id,name,handle,bio,avatar_url`))[0];
+  if (!p) return null;
+  const films = await rest<SeoVideo>(`videos?user_id=eq.${p.id}&status=eq.klaar&select=${VCOLS}&order=views.desc&limit=12`);
+  return { ...p, films };
+}
