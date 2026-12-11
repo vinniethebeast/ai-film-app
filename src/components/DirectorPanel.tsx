@@ -47,7 +47,13 @@ export default function DirectorPanel({
   const [say, setSay] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
   useEffect(() => chatEnd.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [chat]);
-  const [idea, setIdea] = useState("");
+  // Idee uit de snelstart op /studio (eenmalig).
+  const [idea, setIdea] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const v = sessionStorage.getItem("sr_idea") ?? "";
+    sessionStorage.removeItem("sr_idea");
+    return v;
+  });
   const [qs, setQs] = useState<Q[] | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
   const [kind, setKind] = useState<Kind>(episodic ? "teaser" : "film");

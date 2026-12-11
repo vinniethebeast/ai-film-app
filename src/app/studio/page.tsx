@@ -28,6 +28,16 @@ export default function StudioHome() {
     if (user) myVideos(user.id).then((l) => setDrafts(l.filter((v) => v.status === "concept")));
   }, [user]);
 
+  // Snelstart: één klik = nieuw project met een uitgewerkt idee, de regisseur staat direct klaar.
+  async function quick(s: (typeof STARTERS)[number]) {
+    setBusy(true);
+    sessionStorage.setItem("sr_idea", s.idea);
+    const r = await studioApi<{ id: string }>("", "POST", { title: s.title, theme: themes.includes(s.theme) ? s.theme : themes[0], series_id: null, season: 1 });
+    setBusy(false);
+    if (r.error) { sessionStorage.removeItem("sr_idea"); return setError(r.error); }
+    router.push(`/studio/${r.data!.id}`);
+  }
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -70,6 +80,21 @@ export default function StudioHome() {
         </section>
       )}
 
+      <section className="mt-8">
+        <h2 className="text-lg font-bold">Quick start</h2>
+        <p className="text-sm text-neutral-400">No idea yet? Pick one: the director turns it into scenes, you change whatever you like.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {STARTERS.map((s) => (
+            <button key={s.title} disabled={busy} onClick={() => quick(s)}
+              className="rounded-lg bg-neutral-900 p-3 text-left hover:bg-neutral-800 disabled:opacity-50">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#C6FF3D]">{s.theme}</span>
+              <span className="block font-bold">{s.title}</span>
+              <span className="block text-sm text-neutral-400">{s.idea.slice(0, 90)}…</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <form onSubmit={create} className="mt-8 space-y-4 rounded-lg bg-neutral-900 p-5">
         <h2 className="text-lg font-bold">New project</h2>
         <SeriesPicker userId={user.id} value={serie} onChange={setSerie} />
@@ -85,3 +110,13 @@ export default function StudioHome() {
     </main>
   );
 }
+
+// Startideeën die goed werken in AI-video: één locatie, weinig personages, sterke beelden, cliffhanger.
+const STARTERS = [
+  { title: "The Last Signal", theme: "Sci-fi", idea: "A lone engineer on a dying space station receives a distress call from Earth, but Earth went silent ten years ago. She traces the signal to a sealed module that should be empty. End on the door opening from the inside." },
+  { title: "Room 13", theme: "Horror", idea: "A night receptionist at an old mountain hotel keeps getting calls from room 13, which has no guests and no phone. When she finally goes up, the room is set for a party that happened in 1962. End on her own photo on the wall." },
+  { title: "The Lighthouse Keeper's Daughter", theme: "Fantasy", idea: "A girl on a stormy island discovers that her father's lighthouse doesn't guide ships, it keeps a sea creature asleep. Tonight the lamp breaks. End on huge eyes opening under the waves." },
+  { title: "Wrong Taxi", theme: "Thriller", idea: "A businessman in a rainy neon city gets into a taxi and the driver knows his name, his secret and where he's really going. End on the driver showing a photo the businessman thought was destroyed." },
+  { title: "Grandma's Robot", theme: "Comedy", idea: "A grumpy grandmother gets a helper robot from her grandson and does everything to get rid of it, until it learns to cheat at cards better than her. End on the robot winning her weekly bingo." },
+  { title: "Silent Forest", theme: "Nature", idea: "One day in an ancient misty forest from sunrise to night, told through a fox, an owl and a falling oak, with no words. End on the first sprout growing from the fallen tree." },
+] as const;
