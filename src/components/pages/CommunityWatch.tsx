@@ -20,6 +20,7 @@ import AwardBadges from "@/components/AwardBadges";
 import { monthLabel, phaseOf } from "@/lib/challenge";
 import { useNow } from "@/lib/useNow";
 import { formatViews } from "@/lib/data";
+import { MAIN_LABEL } from "@/lib/awards";
 import { clock, countsAsEpisode, runtime } from "@/lib/episodes";
 import { trailerClips } from "@/lib/vertical";
 import { canCreate } from "@/lib/creators";
@@ -142,7 +143,19 @@ export default function CommunityWatch() {
               <p className="mt-1 text-lg font-bold">Should episode {v.episode} be made?</p>
               <div className="mt-3 flex justify-center"><TeaserVote video={v} compact /></div>
             </div>
-          ) : undefined} />
+          ) : (
+            // Einde van de film: kijkers omzetten in makers (meer content + Studio-inkomsten).
+            <div className="max-w-sm">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#F5C542]">🏆 {MAIN_LABEL}</p>
+              <p className="mt-1 text-lg font-bold">Liked it? Make your own AI video.</p>
+              <div className="mt-3 flex flex-col items-center gap-2">
+                <Link href="/studio" onClick={() => track("end_cta", { target: v.id }).catch(() => {})}
+                  className="rounded-md bg-[#C6FF3D] px-5 py-2 text-sm font-black text-black hover:bg-white">🎬 Create a video</Link>
+                <Link href="/upload" onClick={() => track("end_cta", { target: `upload:${v.id}` }).catch(() => {})}
+                  className="text-xs text-neutral-300 underline hover:text-white">or post one you already made</Link>
+              </div>
+            </div>
+          )} />
         </>
       ) : (
         <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
