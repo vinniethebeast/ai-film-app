@@ -5,7 +5,7 @@ import { describe, lengthOf, seoAll, stillOf } from "@/lib/server/seo";
 // Sitemap met video-informatie, zodat Google films en series vindt (1 uur gecachet).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { videos, series } = await seoAll();
-  const fixed = ["", "/series", "/films", "/challenge", "/ranglijsten", "/links", "/creators", "/brands"].map((p) => ({
+  const fixed = ["", "/series", "/films", "/challenge", "/ranglijsten", "/links", "/creators", "/brands", "/upload"].map((p) => ({
     url: `${SITE_URL}${p}`,
     changeFrequency: "daily" as const,
     priority: p === "" ? 1 : 0.7,
@@ -34,5 +34,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         : {}),
     };
   });
-  return [...fixed, ...seriesUrls, ...videoUrls];
+  // Makers met minstens één film: hun profiel (/@handle) is ook een goede landingspagina.
+  const makers = new Map<string, string>();
+  for (const v of videos) {
+    const h = v.profiles?.handle;
+    if (h && (!makers.has(h) || makers.get(h)! < v.created_at)) makers.set(h, v.created_at);
+  }
+  const makerUrls = [...makers].map(([h, at]) => ({ url: `${SITE_URL}/@${h}`, lastModified: at, changeFrequency: "weekly" as const, priority: 0.5 }));
+  return [...fixed, ...seriesUrls, ...videoUrls, ...makerUrls];
 }
