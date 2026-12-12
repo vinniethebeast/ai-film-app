@@ -395,7 +395,7 @@ export default function StudioEditor() {
                     {sc.stills.map((u, k) => (
                       <button key={u} onClick={() => setScene(sc.id, { still: u })} className={`relative overflow-hidden rounded ring-2 ${sc.still === u ? "ring-[#C6FF3D]" : "ring-transparent hover:ring-neutral-500"}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={u} alt="" className={`w-full object-cover ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`} />
+                        <img loading="lazy" decoding="async" src={u} alt="" className={`w-full object-cover ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`} />
                         <span className={`absolute left-1 top-1 rounded px-1.5 text-xs font-bold ${sc.still === u ? "bg-[#C6FF3D] text-black" : "bg-black/70 text-white"}`}>{sc.still === u ? "✓ picked" : k + 1}</span>
                       </button>
                     ))}
@@ -536,7 +536,7 @@ export default function StudioEditor() {
             {d.scenes.map((s, i) => (
               <a key={s.id} href={`#scene-${s.id}`} className="relative block overflow-hidden rounded bg-neutral-800">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {s.still ? <img src={s.still} alt="" className={`w-full object-cover ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`} />
+                {s.still ? <img loading="lazy" decoding="async" src={s.still} alt="" className={`w-full object-cover ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`} />
                   : <div className={`flex w-full items-center justify-center text-xs text-neutral-500 ${d.studio.format === "9:16" ? "aspect-[9/16]" : "aspect-video"}`}>no image</div>}
                 <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold">{i + 1} · {s.seconds}s</span>
                 {/^slow zoom/i.test(s.prompt.trim()) && <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px]">zoom</span>}

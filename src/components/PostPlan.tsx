@@ -189,7 +189,7 @@ function PostRow({ s, series, genre, onPosted, winner }: { s: Slot; series: stri
       <div className="flex flex-wrap items-center gap-3">
         <div className="aspect-video w-28 overflow-hidden rounded bg-neutral-700">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {still && <img src={still} alt="" className="h-full w-full object-cover" />}
+          {still && <img loading="lazy" decoding="async" src={still} alt="" className="h-full w-full object-cover" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-[#C6FF3D]">

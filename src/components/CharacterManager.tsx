@@ -121,7 +121,7 @@ export default function CharacterManager({ seriesId, draftId, filmCast, editable
           <div key={c.id} className="w-36 text-xs">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {c.image_url && !c.voice_only ? (
-              <img src={c.image_url} alt={c.name} className="aspect-[3/4] w-full rounded object-cover" />
+              <img loading="lazy" decoding="async" src={c.image_url} alt={c.name} className="aspect-[3/4] w-full rounded object-cover" />
             ) : (
               <div className="flex aspect-[3/4] items-center justify-center rounded bg-neutral-800 text-3xl">🎙</div>
             )}
@@ -149,7 +149,7 @@ export default function CharacterManager({ seriesId, draftId, filmCast, editable
                   onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); setPreview(f ? URL.createObjectURL(f) : ""); }} />
                 <button type="button" onClick={() => pick.current?.click()} className="flex items-center gap-3 rounded border border-dashed border-neutral-600 p-2 text-sm hover:border-rose-500">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {preview ? <img src={preview} alt="" className="h-20 w-16 rounded object-cover" /> : <span className="text-2xl">📷</span>}
+                  {preview ? <img loading="lazy" decoding="async" src={preview} alt="" className="h-20 w-16 rounded object-cover" /> : <span className="text-2xl">📷</span>}
                   <span>{file ? "Pick another photo" : "Pick a photo: one face, sharp, looking at the camera"}</span>
                 </button>
                 <input className={input} maxLength={600} placeholder="Optional: wardrobe or extra details (we describe the face for you)" value={look} onChange={(e) => setLook(e.target.value)} />

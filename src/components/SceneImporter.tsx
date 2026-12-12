@@ -84,7 +84,7 @@ export default function SceneImporter({ draftId, userId, disabled, before, onDon
                         className={`relative w-28 shrink-0 overflow-hidden rounded ring-2 ${on ? "ring-rose-500" : "ring-transparent hover:ring-neutral-600"}`}>
                         {s.still ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={s.still} alt="" className="aspect-video w-full object-cover" />
+                          <img loading="lazy" decoding="async" src={s.still} alt="" className="aspect-video w-full object-cover" />
                         ) : (
                           <video src={`${s.url}#t=1`} preload="metadata" muted className="aspect-video w-full object-cover" />
                         )}
