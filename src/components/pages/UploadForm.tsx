@@ -144,13 +144,16 @@ export default function UploadForm() {
       <h1 className="mt-1 text-3xl font-black md:text-4xl">Post your best AI video</h1>
       <p className="mt-2 text-neutral-300">Made with Sora, Veo, Kling or any other tool. Viewers rate it; the best one becomes <b>{MAIN_LABEL}</b> and gets posted on our TikTok, Instagram and YouTube.</p>
 
-      <label className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-700 p-6 text-center hover:border-[#C6FF3D]">
+      <label
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f && f.type.startsWith("video/")) pick(f); }}
+        className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-700 p-6 text-center hover:border-[#C6FF3D]">
         {info ? (
           <video src={info.preview} controls playsInline className="max-h-72 rounded" />
         ) : (
           <>
             <span className="text-3xl">⬆</span>
-            <span className="mt-2 font-semibold">{step === "reading" ? "Reading video…" : "Choose a video"}</span>
+            <span className="mt-2 font-semibold">{step === "reading" ? "Reading video…" : "Choose a video or drop it here"}</span>
             <span className="text-xs text-neutral-500">MP4, WebM or MOV · max 50 MB · max 15 min</span>
           </>
         )}
