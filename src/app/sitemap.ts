@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { describe, lengthOf, seoAll, stillOf } from "@/lib/server/seo";
+import { GENRES, genreSlug } from "@/lib/genres";
 
 // Sitemap met video-informatie, zodat Google films en series vindt (1 uur gecachet).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -41,5 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (h && (!makers.has(h) || makers.get(h)! < v.created_at)) makers.set(h, v.created_at);
   }
   const makerUrls = [...makers].map(([h, at]) => ({ url: `${SITE_URL}/@${h}`, lastModified: at, changeFrequency: "weekly" as const, priority: 0.5 }));
-  return [...fixed, ...seriesUrls, ...videoUrls, ...makerUrls];
+  const genreUrls = GENRES.filter((g) => videos.some((v) => v.theme === g))
+    .map((g) => ({ url: `${SITE_URL}/genre/${genreSlug(g)}`, changeFrequency: "daily" as const, priority: 0.6 }));
+  return [...fixed, ...genreUrls, ...seriesUrls, ...videoUrls, ...makerUrls];
 }
