@@ -18,6 +18,22 @@ export default function Login() {
   const [agree, setAgree] = useState(false);
   const [remember, setRemember] = useState(true);
 
+  // Inloggen zonder wachtwoord: Supabase mailt een eenmalige link (alleen voor bestaande accounts).
+  async function magic() {
+    const sb = getSupabase();
+    if (!sb) return;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg({ ok: false, text: "Fill in your email address first." });
+    setBusy(true);
+    setMsg(null);
+    const back = localStorage.getItem("sr_after_login");
+    const { error } = await sb.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}${back && back.startsWith("/") ? back : "/profiel"}` },
+    });
+    setBusy(false);
+    setMsg(error ? { ok: false, text: /not found|signups not allowed/i.test(error.message) ? "No account with this email yet. Create one below." : error.message } : { ok: true, text: "Check your email and tap the link to log in." });
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const sb = getSupabase();
@@ -85,6 +101,11 @@ export default function Login() {
           <button disabled={busy || (mode === "up" && !agree)} className="w-full rounded bg-rose-600 py-2 font-bold hover:bg-rose-500 disabled:opacity-50">
             {busy ? "One moment…" : mode === "in" ? "Log in" : mode === "up" ? "Create account" : "Send reset link"}
           </button>
+          {mode === "in" && (
+            <button type="button" disabled={busy} onClick={magic} className="w-full rounded bg-neutral-800 py-2 text-sm font-semibold hover:bg-neutral-700 disabled:opacity-50">
+              ✉️ Email me a login link (no password)
+            </button>
+          )}
           {msg && <p className={`text-sm ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>}
         </form>
       )}
