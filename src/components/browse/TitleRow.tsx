@@ -24,7 +24,7 @@ function Arrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
 }
 
 // Horizontale rij kaarten met "See all" en pijlen op desktop.
-export default function TitleRow({ title, items, href, hint }: { title: string; items: Title[]; href?: string; hint?: ReactNode }) {
+export default function TitleRow({ title, items, href, hint, ranked }: { title: string; items: Title[]; href?: string; hint?: ReactNode; ranked?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
 
@@ -62,9 +62,17 @@ export default function TitleRow({ title, items, href, hint }: { title: string; 
           ref={ref}
           className={`flex snap-x snap-mandatory gap-2 overflow-x-auto py-2 md:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${GUTTER} ${SNAP}`}
         >
-          {items.map((t) => (
-            <TitleCard key={t.key} t={t} />
-          ))}
+          {items.map((t, i) =>
+            ranked ? (
+              // Top 10: groot genummerd cijfer naast de kaart (zoals Netflix).
+              <div key={t.key} className="flex shrink-0 snap-start items-start">
+                <span aria-hidden="true" className="mr-1 mt-4 select-none text-7xl font-black leading-none text-neutral-950 [-webkit-text-stroke:2px_#C6FF3D] md:mt-6 md:text-8xl">{i + 1}</span>
+                <TitleCard t={t} />
+              </div>
+            ) : (
+              <TitleCard key={t.key} t={t} />
+            ),
+          )}
         </div>
         {edge.l && <Arrow dir={-1} onClick={() => scroll(-1)} />}
         {edge.r && <Arrow dir={1} onClick={() => scroll(1)} />}

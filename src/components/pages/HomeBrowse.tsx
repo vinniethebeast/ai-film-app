@@ -53,6 +53,10 @@ export default function HomeBrowse() {
               hint={`Watch the teaser. At ${GREENLIGHT_VOTES} votes it gets the green light.`}
             />
             <TitleRow title="From creators you follow" items={cat.all.filter((t) => t.makerHandle && following.includes(t.makerHandle))} />
+            {(() => {
+              const top = cat.all.filter((t) => !t.demo).sort((a, b) => b.views - a.views).slice(0, 10);
+              return top.length >= 3 ? <TitleRow title="Top 10 on Seedreel" items={top} ranked /> : null;
+            })()}
             <TitleRow title="Popular on Seedreel" items={cat.all.slice(0, 20)} />
             <TitleRow title="New on Seedreel" items={[...cat.all].sort(byNewest).slice(0, 20)} />
             {cat.genres.map(({ genre }) => (
