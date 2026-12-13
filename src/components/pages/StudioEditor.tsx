@@ -326,6 +326,10 @@ export default function StudioEditor() {
               <div className="flex items-center gap-2 text-sm">
                 <button disabled={idx === 0} onClick={() => { const s = [...d.scenes]; [s[idx - 1], s[idx]] = [s[idx], s[idx - 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move up">↑</button>
                 <button disabled={idx === d.scenes.length - 1} onClick={() => { const s = [...d.scenes]; [s[idx + 1], s[idx]] = [s[idx], s[idx + 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move down">↓</button>
+                {d.scenes.length < MAX_STUDIO_SCENES && (
+                  <button onClick={() => { const s = [...d.scenes]; s.splice(idx + 1, 0, { ...newScene(), image_prompt: sc.image_prompt, prompt: sc.prompt, seconds: sc.seconds, engine: sc.engine }); update({ ...d, scenes: s }); }}
+                    className="px-2 text-neutral-400 hover:text-white" title="Duplicate scene (same text, new images), e.g. for another angle">⧉</button>
+                )}
                 {d.scenes.length > 1 && sc.id !== lastReady && (
                   ask === `del-${sc.id}` ? (
                     <span className="flex items-center gap-2 rounded bg-rose-600/15 px-2 py-0.5 text-xs">
