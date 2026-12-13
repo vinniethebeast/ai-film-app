@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TitleCard from "@/components/browse/TitleCard";
 import { byPopular, useCatalog, type Title } from "@/lib/catalog";
+import { genreSlug } from "@/lib/genres";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -52,7 +53,16 @@ export default function SearchView() {
       {!cat ? (
         <p className="mt-6 text-neutral-500">Loading…</p>
       ) : !q.trim() ? (
-        <p className="mt-6 text-neutral-500">Type to search.</p>
+        <div className="mt-6">
+          <p className="text-sm text-neutral-500">Or browse a genre</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {cat.genres.map((g) => (
+              <Link key={g.genre} href={`/genre/${genreSlug(g.genre)}`} className="rounded-full border border-white/25 px-3.5 py-1 text-sm font-semibold hover:border-white/60">
+                {g.genre} <span className="text-xs text-neutral-500">{g.count}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
       ) : results.length ? (
         <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 md:gap-x-3 lg:grid-cols-4 xl:grid-cols-5">
           {results.map((t) => <TitleCard key={t.key} t={t} grid />)}

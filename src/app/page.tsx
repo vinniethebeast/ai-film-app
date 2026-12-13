@@ -5,7 +5,12 @@ import { SITE_URL } from "@/lib/site";
 const LD = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", name: "Seedreel", url: SITE_URL },
+    {
+      "@type": "WebSite",
+      name: "Seedreel",
+      url: SITE_URL,
+      potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+    },
     {
       "@type": "Organization",
       name: "Seedreel",
