@@ -71,8 +71,12 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
       if (Array.isArray(body.scenes)) {
         // Alleen tekstvelden en volgorde overnemen; gegenereerde beelden/video's komen uit de database.
         const old = new Map(row.scenes.map((s) => [s.id, s]));
+        // Nieuwe scène: het id van de browser houden (anders klopt "Make image" pas na herladen), mits geldig en uniek.
+        const seen = new Set<string>();
         const scenes: StudioScene[] = body.scenes.slice(0, MAX_STUDIO_SCENES).map((s: Partial<StudioScene>) => {
-          const prev: StudioScene = (s.id && old.get(s.id)) || { id: sceneId(), image_prompt: "", prompt: "", seconds: 6, engine: "h3", stills: [], status: "leeg" };
+          const fresh = typeof s.id === "string" && /^[a-z0-9]{6,12}$/.test(s.id) && !seen.has(s.id) ? s.id : sceneId();
+          const prev: StudioScene = (s.id && !seen.has(s.id) && old.get(s.id)) || { id: fresh, image_prompt: "", prompt: "", seconds: 6, engine: "h3", stills: [], status: "leeg" };
+          seen.add(prev.id);
           // Een gemaakte clip houdt zijn eigen lengte en model.
           const made = prev.status === "klaar" || prev.status === "bezig";
           return {
