@@ -10,6 +10,7 @@ import CreatorsPitch from "@/components/CreatorsPitch";
 import BuyCredits, { useCredits } from "@/components/BuyCredits";
 import { myVideos, type CommunityVideo } from "@/lib/community";
 import { studioApi } from "@/lib/studio-client";
+import ConfirmButton from "@/components/ConfirmButton";
 import { themes } from "@/lib/data";
 import SeriesPicker, { type SeriesChoice } from "@/components/SeriesPicker";
 
@@ -25,7 +26,7 @@ export default function StudioHome() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (user) myVideos(user.id).then((l) => setDrafts(l.filter((v) => v.status === "concept")));
+    if (user) myVideos(user.id).then((l) => setDrafts(l.filter((v) => v.status === "concept" && !v.studio?.archived)));
   }, [user]);
 
   // Snelstart: één klik = nieuw project met een uitgewerkt idee, de regisseur staat direct klaar.
@@ -69,11 +70,16 @@ export default function StudioHome() {
           <h2 className="text-lg font-bold">Continue editing</h2>
           <ul className="mt-2 space-y-2">
             {drafts.map((d) => (
-              <li key={d.id}>
-                <Link href={`/studio/${d.id}`} className="flex justify-between rounded bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+              <li key={d.id} className="flex items-center gap-3">
+                <Link href={`/studio/${d.id}`} className="flex flex-1 justify-between rounded bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
                   <span className="font-semibold">{d.title}</span>
                   <span className="text-sm text-neutral-400">{d.scenes?.length ?? 0} scenes · ${Number(d.cost_usd ?? 0).toFixed(2)} spent</span>
                 </Link>
+                <ConfirmButton label="Remove" question="Remove this draft?" onConfirm={async () => {
+                  const r = await studioApi(`/${d.id}`, "DELETE");
+                  if (r.error) return r.error;
+                  setDrafts((l) => l.filter((x) => x.id !== d.id));
+                }} />
               </li>
             ))}
           </ul>

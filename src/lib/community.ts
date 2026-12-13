@@ -22,7 +22,7 @@ export type CommunityVideo = {
   scenes?: { id?: string; prompt: string; seconds: number; status: string; url?: string; still?: string }[];
   quality?: string;
   cost_usd?: number;
-  studio?: { music_url?: string; music_prompt?: string; look?: "film" | "schoon"; style?: string };
+  studio?: { music_url?: string; music_prompt?: string; look?: "film" | "schoon"; style?: string; archived?: boolean };
   profiles: { name: string | null; handle: string | null; level: string; socials?: { tiktok?: string; instagram?: string; youtube?: string } | null } | null;
 };
 

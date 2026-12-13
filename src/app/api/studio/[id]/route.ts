@@ -133,3 +133,13 @@ function cleanVoices(v: unknown): Record<string, string> | undefined {
   }
   return Object.keys(out).length ? out : undefined;
 }
+
+// Concept weggooien: niet echt verwijderen (kosten blijven meetellen voor dagbudget en tegoed), alleen archiveren.
+export async function DELETE(req: Request, ctx: RouteContext<"/api/studio/[id]">) {
+  const { id } = await ctx.params;
+  const r = await loadDraft(req, id);
+  if ("error" in r) return r.error;
+  if (r.draft.status !== "concept") return NextResponse.json({ error: "Only drafts can be removed here." }, { status: 400 });
+  await patchDraft(id, (row) => ({ studio: { ...row.studio, archived: true } }));
+  return NextResponse.json({ ok: true });
+}
