@@ -57,6 +57,9 @@ export function MobileNav({ path }: { path: string | null }) {
   );
   return (
     <nav className="flex h-11 items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+      <Link href="/search" aria-label="Search" aria-current={path === "/search" ? "page" : undefined} className={chip(path === "/search")}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="my-0.5"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      </Link>
       {BEFORE.slice(1).map(link)}
       <GenreMenu variant="mobile" current={genreOf(path)} active={Boolean(path?.startsWith("/genre/"))} />
       {AFTER.map(link)}

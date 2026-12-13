@@ -24,6 +24,9 @@ export default function Header() {
           </Suspense>
         </div>
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
+          <Link href="/search" aria-label="Search" title="Search" className="hidden h-8 w-8 items-center justify-center text-neutral-300 hover:text-white md:flex">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          </Link>
           <Link href="/studio" aria-label="Create a video" className="flex h-8 items-center whitespace-nowrap rounded-md bg-[#C6FF3D] w-8 justify-center text-lg font-black text-black sm:w-auto sm:px-2.5 sm:text-sm lg:hidden">
             +<span className="hidden sm:inline">&nbsp;Create</span>
           </Link>
