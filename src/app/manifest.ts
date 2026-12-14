@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Seedreel",
     short_name: "Seedreel",
-    description: "Watch, rate and support AI films from new creators.",
+    description: "Watch AI films and series, or create and post your own. Win Film of the Week.",
     // ref=app: app-gebruik zichtbaar als bron in /groei
     start_url: "/?ref=app",
     scope: "/",
@@ -23,8 +23,9 @@ export default function manifest(): MetadataRoute.Manifest {
       icon("/icons/icon-maskable-512.png", "512x512", "maskable"),
     ],
     shortcuts: [
-      { name: "Studio", url: "/studio", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Episode Challenge", url: "/challenge", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Create a video", short_name: "Create", url: "/studio?ref=app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Post a video", short_name: "Post", url: "/upload?ref=app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Search", url: "/search", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "My list", url: "/mijn-lijst", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
