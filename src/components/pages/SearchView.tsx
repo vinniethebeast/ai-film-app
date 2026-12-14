@@ -35,6 +35,21 @@ export default function SearchView() {
       .map(([t]) => t);
   }, [cat, q]);
 
+  // Makers die bij de zoekterm passen (naam of @handle).
+  const makers = useMemo(() => {
+    const w = norm(q.trim().replace(/^@/, ""));
+    if (!cat || w.length < 2) return [];
+    const m = new Map<string, { name: string; handle: string; n: number }>();
+    for (const t of [...cat.all, ...Object.values(cat.byVideo)]) {
+      if (!t.makerHandle || t.demo) continue;
+      if (!norm(`${t.maker} ${t.makerHandle}`).includes(w)) continue;
+      const x = m.get(t.makerHandle) ?? { name: t.maker, handle: t.makerHandle, n: 0 };
+      x.n += 1;
+      m.set(t.makerHandle, x);
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 8);
+  }, [cat, q]);
+
   return (
     <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 md:px-8">
       <form
@@ -63,10 +78,24 @@ export default function SearchView() {
             ))}
           </div>
         </div>
-      ) : results.length ? (
+      ) : results.length || makers.length ? (
+        <>
+        {makers.length > 0 && (
+          <div className="mt-6">
+            <p className="text-sm text-neutral-500">Creators</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {makers.map((m) => (
+                <Link key={m.handle} href={`/@${m.handle}`} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm font-semibold hover:bg-neutral-800">
+                  {m.name} <span className="text-neutral-500">@{m.handle}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 md:gap-x-3 lg:grid-cols-4 xl:grid-cols-5">
           {results.map((t) => <TitleCard key={t.key} t={t} grid />)}
         </div>
+        </>
       ) : (
         <p className="mt-6 text-neutral-400">
           Nothing found for “{q}”. <Link href="/studio" className="text-[#C6FF3D] underline">Make it yourself?</Link>
