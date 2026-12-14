@@ -8,6 +8,13 @@ import Link from "next/link";
 import PasswordInput from "@/components/PasswordInput";
 import { TERMS_VERSION } from "@/lib/legal";
 
+// Mailfouten van Supabase in gewone taal (standaard-mailserver mag alleen naar teamleden, plus een limiet per uur).
+function friendly(m: string) {
+  if (/not authorized|email_address_not_authorized/i.test(m)) return "We can’t send email to this address yet. Email seedreelstudio@gmail.com and we’ll help you in.";
+  if (/rate limit|too many/i.test(m)) return "Too many emails just now. Try again in an hour, or email seedreelstudio@gmail.com.";
+  return m;
+}
+
 export default function Login() {
   const router = useRouter();
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
@@ -31,7 +38,7 @@ export default function Login() {
       options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}${back && back.startsWith("/") ? back : "/profiel"}` },
     });
     setBusy(false);
-    setMsg(error ? { ok: false, text: /not found|signups not allowed/i.test(error.message) ? "No account with this email yet. Create one below." : error.message } : { ok: true, text: "Check your email and tap the link to log in." });
+    setMsg(error ? { ok: false, text: /not found|signups not allowed/i.test(error.message) ? "No account with this email yet. Create one below." : friendly(error.message) } : { ok: true, text: "Check your email and tap the link to log in." });
   }
 
   async function submit(e: React.FormEvent) {
@@ -42,7 +49,7 @@ export default function Login() {
     setMsg(null);
     if (mode === "forgot") {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` });
-      setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check your email for a link to set a new password." });
+      setMsg(error ? { ok: false, text: friendly(error.message) } : { ok: true, text: "Check your email for a link to set a new password." });
       setBusy(false);
       return;
     }
@@ -58,7 +65,7 @@ export default function Login() {
         localStorage.removeItem("sr_after_login");
         return router.push(back && back.startsWith("/") ? back : "/profiel");
       }
-      setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check your email and click the confirmation link." });
+      setMsg(error ? { ok: false, text: friendly(error.message) } : { ok: true, text: "Check your email and click the confirmation link." });
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) setMsg({ ok: false, text: "Wrong email or password, or your email isn't confirmed yet." });
