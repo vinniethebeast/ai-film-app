@@ -47,11 +47,17 @@ export default function Login() {
       return;
     }
     if (mode === "up") {
-      const { error } = await sb.auth.signUp({
+      const { data: up, error } = await sb.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: `${location.origin}/profiel`, data: { terms_version: TERMS_VERSION, terms_at: new Date().toISOString() } },
       });
+      // Staat e-mailbevestiging uit in Supabase, dan ben je meteen ingelogd.
+      if (!error && up.session) {
+        const back = localStorage.getItem("sr_after_login");
+        localStorage.removeItem("sr_after_login");
+        return router.push(back && back.startsWith("/") ? back : "/profiel");
+      }
       setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Check your email and click the confirmation link." });
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
