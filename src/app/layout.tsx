@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Tracker from "@/components/Tracker";
 import MediaGuard from "@/components/MediaGuard";
 import SessionGuard from "@/components/SessionGuard";
+import KeyShortcuts from "@/components/KeyShortcuts";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Tracker />
           <MediaGuard />
           <SessionGuard />
+          <KeyShortcuts />
         </Suspense>
       </body>
     </html>
