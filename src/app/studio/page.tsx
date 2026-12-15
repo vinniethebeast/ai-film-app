@@ -52,7 +52,7 @@ export default function StudioHome() {
   if (loading || (user && !canCreate(user.id) && !credits)) return null;
   if (!user || (!canCreate(user.id) && (credits?.balance ?? 0) <= 0))
     return (
-      <CreatorsPitch />
+      <CreatorsPitch fromStudio />
     );
 
   return (

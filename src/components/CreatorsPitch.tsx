@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MAIN_LABEL } from "@/lib/awards";
 import { useEffect, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
@@ -21,7 +22,7 @@ const PERKS = [
 
 const STEPS = ["Pitch your idea to the director", "Approve the stills", "Animate, add voices and music", "Publish: we help you get it seen"];
 
-export default function CreatorsPitch() {
+export default function CreatorsPitch({ fromStudio = false }: { fromStudio?: boolean }) {
   const { user, loading } = useUser();
   const mounted = useMounted();
   const [justJoined, setJoined] = useState(false);
@@ -37,6 +38,15 @@ export default function CreatorsPitch() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 pb-20 pt-12 md:px-8">
+      {fromStudio && (
+        <div className="mb-8 rounded-xl border border-[#F5C542]/40 bg-[#F5C542]/10 p-4">
+          <p className="font-bold">🎬 The Seedreel Studio opens step by step.</p>
+          <p className="mt-1 text-sm text-neutral-300">
+            {user ? "Join the waitlist below. " : "Log in to join the waitlist. "}
+            Made a video with another AI tool? <Link href="/upload" className="font-semibold text-[#F5C542] underline">Post it now for free</Link> and compete for {MAIN_LABEL}.
+          </p>
+        </div>
+      )}
       <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#C6FF3D]">For creators</p>
       <h1 className="mt-2 text-4xl font-black md:text-5xl">Make the AI series people binge.</h1>
       <p className="mt-3 max-w-2xl text-lg text-neutral-300">
