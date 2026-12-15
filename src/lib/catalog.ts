@@ -195,7 +195,8 @@ async function build(): Promise<Catalog> {
   const now = Date.now();
   let rows: { vids: Row[]; series: SeriesRow[] } = { vids: [], series: [] };
   try {
-    rows = await fetchRows();
+    // Hangt de database (slecht netwerk), dan na 12 s door met wat er is i.p.v. eindeloos laden.
+    rows = await Promise.race([fetchRows(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 12_000))]);
   } catch {}
 
   const byVideo: Record<string, Title> = {};
@@ -248,7 +249,9 @@ let cache: { at: number; p: Promise<Catalog> } | null = null;
 let ready: Catalog | null = null;
 
 export function loadCatalog() {
-  if (!cache || Date.now() - cache.at > 60_000) {
+  // Lege catalogus (bv. na een time-out) niet een hele minuut vasthouden.
+  const empty = ready && !ready.all.some((t) => !t.demo);
+  if (!cache || Date.now() - cache.at > (empty ? 10_000 : 60_000)) {
     const p = build().then((c) => (ready = c));
     cache = { at: Date.now(), p };
   }
