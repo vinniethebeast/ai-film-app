@@ -6,7 +6,7 @@ import { GENRES, genreSlug } from "@/lib/genres";
 // Sitemap met video-informatie, zodat Google films en series vindt (1 uur gecachet).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { videos, series } = await seoAll();
-  const fixed = ["", "/series", "/films", "/challenge", "/ranglijsten", "/links", "/creators", "/brands", "/upload"].map((p) => ({
+  const fixed = ["", "/series", "/films", "/challenge", "/ranglijsten", "/links", "/creators", "/brands", "/upload", "/studio"].map((p) => ({
     url: `${SITE_URL}${p}`,
     changeFrequency: "daily" as const,
     priority: p === "" ? 1 : 0.7,
