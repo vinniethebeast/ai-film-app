@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AWARD_LABEL, type AwardKind } from "@/lib/awards";
+import { winnerMap } from "@/lib/awards-client";
 import { plural, type Title } from "@/lib/catalog";
 import { clock } from "@/lib/episodes";
 import { formatScore, formatViews } from "@/lib/data";
@@ -26,6 +28,13 @@ function Badge({ t }: { t: Title }) {
 // Kaart in een rij of raster. Desktop: na even hoveren speelt een stil voorproefje.
 export default function TitleCard({ t, grid = false }: { t: Title; grid?: boolean }) {
   const [hover, setHover] = useState(false);
+  const [won, setWon] = useState<AwardKind | null>(null);
+  useEffect(() => {
+    if (t.demo) return;
+    let alive = true;
+    winnerMap().then((m) => alive && setWon(m.get(t.id) ?? null));
+    return () => { alive = false; };
+  }, [t.id, t.demo]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const enter = () => {
     clearTimeout(timer.current);
@@ -68,6 +77,7 @@ export default function TitleCard({ t, grid = false }: { t: Title; grid?: boolea
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
         <Badge t={t} />
+        {won && <span title={AWARD_LABEL[won].label} className="absolute right-1.5 top-1.5 rounded bg-[#F5C542] px-1.5 py-px text-[10px] font-black text-black md:text-[11px]">🏆 {won === "series_month" ? "SERIES OF THE MONTH" : AWARD_LABEL[won].label.toUpperCase()}</span>}
         {corner && <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 text-[11px] font-semibold tabular-nums">{corner}</span>}
       </div>
       <div className="mt-1.5 px-0.5">

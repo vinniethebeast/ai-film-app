@@ -36,3 +36,17 @@ export function hallOfFame() {
   });
   return hof;
 }
+
+// Alle winnaars (video_id → prijs), één keer per bezoek opgehaald: voor een 🏆 op de kaarten.
+let winners: Promise<Map<string, Award["kind"]>> | null = null;
+export function winnerMap() {
+  winners ??= (async () => {
+    const sb = getSupabase();
+    const m = new Map<string, Award["kind"]>();
+    if (!sb) return m;
+    const { data } = await sb.from("awards").select("video_id,kind").not("video_id", "is", null).order("created_at", { ascending: false }).limit(500);
+    for (const a of (data ?? []) as { video_id: string; kind: Award["kind"] }[]) if (!m.has(a.video_id)) m.set(a.video_id, a.kind);
+    return m;
+  })().catch(() => new Map());
+  return winners;
+}
