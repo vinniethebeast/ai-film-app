@@ -44,8 +44,12 @@ export function winnerMap() {
     const sb = getSupabase();
     const m = new Map<string, Award["kind"]>();
     if (!sb) return m;
-    const { data } = await sb.from("awards").select("video_id,kind").not("video_id", "is", null).order("created_at", { ascending: false }).limit(500);
-    for (const a of (data ?? []) as { video_id: string; kind: Award["kind"] }[]) if (!m.has(a.video_id)) m.set(a.video_id, a.kind);
+    const { data } = await sb.from("awards").select("video_id,series_id,kind").order("created_at", { ascending: false }).limit(500);
+    // Sleutel = video-id, of de serie-id voor Series of the Month.
+    for (const a of (data ?? []) as { video_id: string | null; series_id: string | null; kind: Award["kind"] }[]) {
+      const key = a.kind === "series_month" ? a.series_id : a.video_id;
+      if (key && !m.has(key)) m.set(key, a.kind);
+    }
     return m;
   })().catch(() => new Map());
   return winners;
