@@ -93,11 +93,11 @@ export default function LinksView() {
       <div className="mt-6 grid grid-cols-2 gap-2 text-center text-sm font-semibold">
         <Link href="/series" className="rounded-xl bg-[#C6FF3D] py-3 text-black">All series</Link>
         <Link href="/challenge" className="rounded-xl bg-neutral-800 py-3 hover:bg-neutral-700">Episode Challenge</Link>
-        <Link href="/upload" className="col-span-2 rounded-xl bg-[#F5C542] py-3 text-black">
-          🏆 Post your AI video · win {MAIN_LABEL}
+        <Link href="/studio" className="col-span-2 rounded-xl bg-[#F5C542] py-3 text-black">
+          🎬 Create a video · win {MAIN_LABEL}
         </Link>
-        <Link href="/creators" className="col-span-2 rounded-xl border border-[#C6FF3D]/60 py-3 text-[#C6FF3D] hover:bg-[#C6FF3D] hover:text-black">
-          Make your own AI series
+        <Link href="/upload" className="col-span-2 py-1 text-xs font-normal text-neutral-400 underline hover:text-white">
+          or post a video you already made
         </Link>
       </div>
 
