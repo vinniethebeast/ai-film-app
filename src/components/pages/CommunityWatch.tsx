@@ -12,6 +12,8 @@ import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, toPlayItem, type CommunityVideo } from "@/lib/community";
 import EpisodePlayer from "@/components/EpisodePlayer";
+import TitleCard from "@/components/browse/TitleCard";
+import { useCatalog } from "@/lib/catalog";
 import TeaserVote from "@/components/TeaserVote";
 import ShareSheet from "@/components/ShareSheet";
 import NotifyButton from "@/components/NotifyButton";
@@ -267,7 +269,35 @@ export default function CommunityWatch() {
           <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Made with:</span> {v.model}</p>
           <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
         </div>
+        <MoreToWatch v={v} />
       </div>
     </main>
+  );
+}
+
+// Onder de film: meer van deze maker, anders meer uit hetzelfde genre (langer kijken = meer views per bezoek).
+function MoreToWatch({ v }: { v: CommunityVideo }) {
+  const cat = useCatalog();
+  if (!cat) return null;
+  const pool = cat.all.filter((t) => !t.demo && t.id !== v.id && t.id !== v.series_id);
+  const handle = v.profiles?.handle;
+  const mine = handle ? pool.filter((t) => t.makerHandle === handle).slice(0, 4) : [];
+  const genre = pool.filter((t) => t.genre === v.theme && !mine.includes(t)).slice(0, 8 - mine.length);
+  const rows = [
+    { title: `More from ${makerName(v)}`, items: mine },
+    { title: `More ${v.theme ?? "AI films"}`, items: genre },
+  ].filter((r) => r.items.length);
+  if (!rows.length) return null;
+  return (
+    <>
+      {rows.map((r) => (
+        <section key={r.title} className="mt-8">
+          <h2 className="text-lg font-bold">{r.title}</h2>
+          <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 md:gap-x-3 lg:grid-cols-4">
+            {r.items.map((t) => <TitleCard key={t.key} t={t} grid />)}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }
