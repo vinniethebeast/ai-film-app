@@ -23,7 +23,8 @@ export default function HomeBrowse() {
 
   useEffect(() => {
     let alive = true;
-    currentFilmOfTheDay()
+    // Max 6 s wachten op de prijswinnaar; anders de best scorende titel tonen (geen lege billboard).
+    Promise.race([currentFilmOfTheDay(), new Promise<null>((r) => setTimeout(() => r(null), 6000))])
       .then((f) => alive && setFotd(f ? titleOfVideo(f.v) : null))
       .catch(() => alive && setFotd(null));
     return () => {
