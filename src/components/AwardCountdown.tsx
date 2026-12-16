@@ -15,7 +15,7 @@ export default function AwardCountdown() {
   const hours = Math.floor((left % 864e5) / 36e5);
   const mins = Math.floor((left % 36e5) / 6e4);
   return (
-    <span className="ml-2 rounded bg-black/40 px-2 py-0.5 normal-case tracking-normal text-neutral-200">
+    <span className="mt-1 block w-fit whitespace-nowrap rounded bg-black/40 px-2 py-0.5 normal-case tracking-normal text-neutral-200 sm:ml-2 sm:mt-0 sm:inline">
       ⏳ winner picked in {days ? `${days}d ${hours}h` : hours ? `${hours}h ${mins}m` : `${mins}m`}
     </span>
   );
