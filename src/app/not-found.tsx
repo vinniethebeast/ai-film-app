@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="mt-2 text-neutral-400">The film may have been removed, or the link is wrong.</p>
       <div className="mt-6 flex justify-center gap-3">
         <Link href="/" className="rounded-md bg-[#C6FF3D] px-5 py-2.5 font-bold text-black hover:bg-white">Watch films</Link>
-        <Link href="/studio" className="rounded-md bg-neutral-800 px-5 py-2.5 font-bold hover:bg-neutral-700">Create a video</Link>
+        <Link href="/search" className="rounded-md bg-neutral-800 px-5 py-2.5 font-bold hover:bg-neutral-700">Search</Link>
       </div>
     </main>
   );
