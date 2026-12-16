@@ -9,6 +9,8 @@ import SessionGuard from "@/components/SessionGuard";
 import KeyShortcuts from "@/components/KeyShortcuts";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
+import { preconnect } from "react-dom";
+import { SUPABASE_URL } from "@/lib/supabase/config";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -35,6 +37,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Posters, video's en data komen van Supabase: verbinding alvast openen (snellere eerste beelden).
+  preconnect(SUPABASE_URL, { crossOrigin: "anonymous" });
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-neutral-950 text-white">
