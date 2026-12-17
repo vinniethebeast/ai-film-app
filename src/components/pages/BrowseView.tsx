@@ -29,12 +29,12 @@ export function Chips({ items }: { items: { label: string; href: string; on: boo
   );
 }
 
-export function Grid({ items, loading = false }: { items: Title[]; loading?: boolean }) {
+export function Grid({ items, loading = false, onRemove, removeLabel }: { items: Title[]; loading?: boolean; onRemove?: (t: Title) => void; removeLabel?: string }) {
   return (
     <div className="mt-4 grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 md:gap-x-3 lg:grid-cols-4 xl:grid-cols-5">
       {loading
         ? Array.from({ length: 10 }, (_, i) => <div key={i} className="aspect-video animate-pulse rounded-md bg-neutral-800/80" />)
-        : items.map((t) => <TitleCard key={t.key} t={t} grid />)}
+        : items.map((t) => <TitleCard key={t.key} t={t} grid onRemove={onRemove ? () => onRemove(t) : undefined} removeLabel={removeLabel} />)}
     </div>
   );
 }

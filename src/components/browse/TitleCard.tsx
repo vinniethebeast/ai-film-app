@@ -26,7 +26,7 @@ function Badge({ t }: { t: Title }) {
 }
 
 // Kaart in een rij of raster. Desktop: na even hoveren speelt een stil voorproefje.
-export default function TitleCard({ t, grid = false, progress, onRemove }: { t: Title; grid?: boolean; progress?: number; onRemove?: () => void }) {
+export default function TitleCard({ t, grid = false, progress, onRemove, removeLabel = "Remove from Continue watching" }: { t: Title; grid?: boolean; progress?: number; onRemove?: () => void; removeLabel?: string }) {
   const [hover, setHover] = useState(false);
   const [won, setWon] = useState<AwardKind | null>(null);
   useEffect(() => {
@@ -81,8 +81,8 @@ export default function TitleCard({ t, grid = false, progress, onRemove }: { t: 
         {onRemove && (
           <button
             type="button"
-            aria-label="Remove from Continue watching"
-            title="Remove from Continue watching"
+            aria-label={removeLabel}
+            title={removeLabel}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRemove(); }}
             className="absolute left-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-sm text-white opacity-100 hover:bg-black md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100"
           >✕</button>

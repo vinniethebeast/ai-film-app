@@ -4,12 +4,17 @@ import Link from "next/link";
 import TitleRow from "@/components/browse/TitleRow";
 import { Grid } from "@/components/pages/BrowseView";
 import { useCatalog, type Title } from "@/lib/catalog";
-import { useStore } from "@/lib/store";
+import { actions, useStore } from "@/lib/store";
 
 export default function MijnLijst() {
   const s = useStore();
   const cat = useCatalog();
-  const saved = cat ? s.saved.map((id) => cat.byVideo[id]).filter((t): t is Title => Boolean(t)).reverse() : [];
+  const pairs = cat ? s.saved.map((id) => ({ id, t: cat.byVideo[id] })).filter((x): x is { id: string; t: Title } => Boolean(x.t)).reverse() : [];
+  const saved = pairs.map((x) => x.t);
+  const remove = (t: Title) => {
+    const hit = pairs.find((x) => x.t.key === t.key);
+    if (hit) actions.toggleSave(hit.id);
+  };
   const followed = cat ? cat.all.filter((t) => t.makerHandle && s.following.includes(t.makerHandle)) : [];
 
   return (
@@ -19,7 +24,7 @@ export default function MijnLijst() {
         {!cat ? (
           <Grid items={[]} loading />
         ) : saved.length ? (
-          <Grid items={saved} />
+          <Grid items={saved} onRemove={remove} removeLabel="Remove from My list" />
         ) : (
           <p className="mt-4 text-neutral-400">
             Nothing saved yet. Click <b>+ My list</b> on a film. <Link href="/" className="underline">Go to Home</Link>
