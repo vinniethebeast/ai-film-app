@@ -1,11 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useMounted } from "@/lib/progress";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TitleCard from "@/components/browse/TitleCard";
 import { byPopular, useCatalog, type Title } from "@/lib/catalog";
 import { genreSlug } from "@/lib/genres";
+
+const RECENT = "sr_recent_search";
+const recent = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+const remember = (q: string) => {
+  const v = q.trim();
+  if (v.length < 2) return;
+  try {
+    localStorage.setItem(RECENT, JSON.stringify([v, ...recent().filter((x) => x.toLowerCase() !== v.toLowerCase())].slice(0, 6)));
+  } catch {}
+};
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -15,6 +32,18 @@ export default function SearchView() {
   const router = useRouter();
   const q0 = useSearchParams().get("q") ?? "";
   const [q, setQ] = useState(q0);
+  const mounted = useMounted();
+  const [, bump] = useState(0);
+
+  // Zoekterm in de adresbalk (terugknop/delen werkt) en onthouden na even stilstaan.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const v = q.trim();
+      window.history.replaceState(window.history.state, "", v ? `/search?q=${encodeURIComponent(v)}` : "/search");
+      remember(v);
+    }, 800);
+    return () => clearTimeout(t);
+  }, [q]);
 
   const results = useMemo(() => {
     const words = norm(q).split(/\s+/).filter(Boolean);
@@ -53,7 +82,7 @@ export default function SearchView() {
   return (
     <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 md:px-8">
       <form
-        onSubmit={(e) => { e.preventDefault(); router.replace(`/search?q=${encodeURIComponent(q.trim())}`, { scroll: false }); }}
+        onSubmit={(e) => { e.preventDefault(); remember(q); router.replace(`/search?q=${encodeURIComponent(q.trim())}`, { scroll: false }); }}
         className="flex gap-2"
       >
         <input
@@ -69,6 +98,19 @@ export default function SearchView() {
         <p className="mt-6 text-neutral-500">Loading…</p>
       ) : !q.trim() ? (
         <div className="mt-6">
+          {mounted && recent().length > 0 && (
+            <div className="mb-6">
+              <p className="text-sm text-neutral-500">
+                Recent searches
+                <button type="button" onClick={() => { localStorage.removeItem(RECENT); bump((n) => n + 1); }} className="ml-3 text-xs underline hover:text-white">Clear</button>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {recent().map((r) => (
+                  <button key={r} type="button" onClick={() => setQ(r)} className="rounded-full bg-neutral-900 px-3.5 py-1 text-sm hover:bg-neutral-800">🕘 {r}</button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="text-sm text-neutral-500">Or browse a genre</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {cat.genres.map((g) => (
