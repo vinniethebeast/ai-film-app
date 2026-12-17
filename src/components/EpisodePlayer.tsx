@@ -437,6 +437,48 @@ export default function EpisodePlayer({
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Vergrendelscherm / koptelefoon / meldingenbalk: titel, poster en knoppen (Media Session).
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const it = itemOf(cur.id);
+    if (!it || !started) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: it.title,
+        artist: it.label ? `${it.label} · Seedreel` : "Seedreel",
+        artwork: it.poster ? [{ src: it.poster }] : [{ src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" }],
+      });
+    } catch {}
+  }, [cur.id, started]);
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = !started ? "none" : paused ? "paused" : "playing";
+  }, [paused, started]);
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (a: MediaSessionAction, h: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(a, h);
+      } catch {}
+    };
+    set("play", () => play());
+    set("pause", () => pause());
+    set("nexttrack", () => nextItem());
+    set("seekforward", () => skip(1));
+    set("seekbackward", () => skip(-1));
+    set("previoustrack", () => skip(-1));
+    return () => {
+      for (const a of ["play", "pause", "nexttrack", "seekforward", "seekbackward", "previoustrack"] as MediaSessionAction[]) set(a, null);
+    };
+  });
+  useEffect(
+    () => () => {
+      if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
+    },
+    [],
+  );
+
   const idx = items.findIndex((x) => x.id === cur.id);
   const item = items[idx];
   const scenes = item?.scenes ?? [];
