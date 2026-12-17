@@ -11,7 +11,7 @@ import { MAIN_LABEL } from "@/lib/awards";
 import { GREENLIGHT_VOTES } from "@/lib/episodes";
 import { genreSlug } from "@/lib/genres";
 import { useStore } from "@/lib/store";
-import { inProgress, useMounted } from "@/lib/progress";
+import { forgetProgress, inProgress, useMounted } from "@/lib/progress";
 
 // Homepage: billboard (Film of the Day), dan rijen: series, films, stemmen, gevolgd, populair, nieuw en per genre.
 export default function HomeBrowse() {
@@ -19,7 +19,9 @@ export default function HomeBrowse() {
   const { following } = useStore();
   const [fotd, setFotd] = useState<Title | null | undefined>(undefined);
   const mounted = useMounted();
-  const resumeIds = useMemo(() => (mounted ? inProgress().map((p) => p.id) : []), [mounted]);
+  const [forgot, setForgot] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const resume = useMemo(() => (mounted ? inProgress() : []), [mounted, forgot]);
 
   useEffect(() => {
     let alive = true;
@@ -44,7 +46,21 @@ export default function HomeBrowse() {
           <RowSkeleton rows={3} />
         ) : (
           <>
-            <TitleRow title="Continue watching" items={resumeIds.map((id) => cat.byVideo[id]).filter((t): t is Title => Boolean(t) && !t.demo)} />
+            {(() => {
+              const list = resume.map((p) => ({ p, t: cat.byVideo[p.id] })).filter((x): x is { p: (typeof resume)[number]; t: Title } => Boolean(x.t) && !x.t.demo);
+              return (
+                <TitleRow
+                  title="Continue watching"
+                  items={list.map((x) => x.t)}
+                  progress={Object.fromEntries(list.map((x) => [x.t.key, x.p.t / Math.max(1, x.p.total)]))}
+                  onRemove={(t) => {
+                    const hit = list.find((x) => x.t.key === t.key);
+                    if (hit) forgetProgress(hit.p.id);
+                    setForgot((n) => n + 1);
+                  }}
+                />
+              );
+            })()}
             <TitleRow title="Series" items={cat.series} href="/series" />
             <TitleRow title="Films" items={cat.films} href="/films" />
             <ChallengeBanner />

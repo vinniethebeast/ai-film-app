@@ -27,6 +27,13 @@ export function saveProgress(id: string, t: number, total: number) {
   localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(keep)));
 }
 
+export function forgetProgress(id: string) {
+  const m = all();
+  if (!m[id]) return;
+  delete m[id];
+  localStorage.setItem(KEY, JSON.stringify(m));
+}
+
 export const progressOf = (id: string) => all()[id] ?? null;
 
 // Nieuwste eerst.

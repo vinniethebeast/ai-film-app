@@ -26,7 +26,7 @@ function Badge({ t }: { t: Title }) {
 }
 
 // Kaart in een rij of raster. Desktop: na even hoveren speelt een stil voorproefje.
-export default function TitleCard({ t, grid = false }: { t: Title; grid?: boolean }) {
+export default function TitleCard({ t, grid = false, progress, onRemove }: { t: Title; grid?: boolean; progress?: number; onRemove?: () => void }) {
   const [hover, setHover] = useState(false);
   const [won, setWon] = useState<AwardKind | null>(null);
   useEffect(() => {
@@ -78,6 +78,20 @@ export default function TitleCard({ t, grid = false }: { t: Title; grid?: boolea
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
         <Badge t={t} />
         {won && <span title={AWARD_LABEL[won].label} className="absolute right-1.5 top-1.5 rounded bg-[#F5C542] px-1.5 py-px text-[10px] font-black text-black md:text-[11px]">🏆 {won === "series_month" ? "SERIES OF THE MONTH" : AWARD_LABEL[won].label.toUpperCase()}</span>}
+        {onRemove && (
+          <button
+            type="button"
+            aria-label="Remove from Continue watching"
+            title="Remove from Continue watching"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRemove(); }}
+            className="absolute left-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-sm text-white opacity-100 hover:bg-black md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100"
+          >✕</button>
+        )}
+        {progress !== undefined && (
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
+            <div className="h-full bg-[#C6FF3D]" style={{ width: `${Math.round(Math.min(1, Math.max(0.03, progress)) * 100)}%` }} />
+          </div>
+        )}
         {corner && <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 text-[11px] font-semibold tabular-nums">{corner}</span>}
       </div>
       <div className="mt-1.5 px-0.5">

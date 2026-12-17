@@ -24,7 +24,15 @@ function Arrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
 }
 
 // Horizontale rij kaarten met "See all" en pijlen op desktop.
-export default function TitleRow({ title, items, href, hint, ranked }: { title: string; items: Title[]; href?: string; hint?: ReactNode; ranked?: boolean }) {
+export default function TitleRow({ title, items, href, hint, ranked, progress, onRemove }: {
+  title: string;
+  items: Title[];
+  href?: string;
+  hint?: ReactNode;
+  ranked?: boolean;
+  progress?: Record<string, number>; // per t.key: 0-1 gekeken
+  onRemove?: (t: Title) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
 
@@ -70,7 +78,7 @@ export default function TitleRow({ title, items, href, hint, ranked }: { title: 
                 <TitleCard t={t} />
               </div>
             ) : (
-              <TitleCard key={t.key} t={t} />
+              <TitleCard key={t.key} t={t} progress={progress?.[t.key]} onRemove={onRemove ? () => onRemove(t) : undefined} />
             ),
           )}
         </div>
