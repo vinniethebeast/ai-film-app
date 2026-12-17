@@ -21,10 +21,12 @@ import { useUser } from "@/lib/supabase/useUser";
 import { canCreate } from "@/lib/creators";
 import { statsForVideos } from "@/lib/stats";
 import { useStore } from "@/lib/store";
+import { progressOf, useMounted } from "@/lib/progress";
 import { clock, countsAsEpisode, EPISODE_MIN_SECONDS, readyScenes, runtime, TEASERS_ON } from "@/lib/episodes";
 
 export default function SeriesView() {
   const { id } = useParams<{ id: string }>();
+  const mounted = useMounted();
   const [serie, setSerie] = useState<Awaited<ReturnType<typeof getSeries>> | undefined>(undefined);
   const [eps, setEps] = useState<CommunityVideo[]>([]);
   const [season, setSeason] = useState<number | null>(null);
@@ -164,10 +166,17 @@ export default function SeriesView() {
               <li key={e.id}>
                 <Link href={`/v/${e.id}`} className="flex items-center gap-4 rounded-lg bg-neutral-900 p-3 hover:bg-neutral-800">
                   <span className="w-8 text-center text-2xl font-black text-neutral-500">{e.episode}</span>
-                  {thumb(e) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumb(e)} alt="" loading="lazy" className="aspect-video w-36 rounded object-cover" />
-                  ) : e.video_url && <video src={`${e.video_url}#t=1`} preload="metadata" muted className="aspect-video w-36 rounded object-cover" />}
+                  <div className="relative w-36 shrink-0 overflow-hidden rounded">
+                    {thumb(e) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={thumb(e)} alt="" loading="lazy" className="aspect-video w-36 object-cover" />
+                    ) : e.video_url && <video src={`${e.video_url}#t=1`} preload="metadata" muted className="aspect-video w-36 object-cover" />}
+                    {mounted && progressOf(e.id) && (
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25" title="Continue watching">
+                        <div className="h-full bg-[#C6FF3D]" style={{ width: `${Math.min(100, (100 * progressOf(e.id)!.t) / Math.max(1, progressOf(e.id)!.total))}%` }} />
+                      </div>
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{e.title}</p>
                     {e.challenge_id && <p className="text-xs text-amber-300">🏆 Episode Challenge winner · by {makerName(e)}</p>}
