@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
@@ -75,6 +75,17 @@ export default function UploadForm() {
   const [step, setStep] = useState<"" | "reading" | "uploading" | "checking">("");
   const [err, setErr] = useState("");
   const [pct, setPct] = useState(0);
+  // Niet per ongeluk wegklikken tijdens het uploaden.
+  const busy = step === "uploading" || step === "checking";
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
   const [done, setDone] = useState<{ id: string; published: boolean } | null>(null);
 
   const pick = async (f: File | undefined) => {
@@ -221,6 +232,7 @@ export default function UploadForm() {
             <div className="h-full bg-[#C6FF3D] transition-[width]" style={{ width: `${pct}%` }} />
           </div>
         )}
+        {busy && <p className="text-center text-xs text-neutral-400">Keep this page open until it’s done.</p>}
         <p className="text-center text-xs text-neutral-500">Want to make a whole series? <Link href="/creators" className="underline">Seedreel Studio</Link></p>
       </div>
     </main>
