@@ -13,7 +13,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { getCommunityVideo, getSeries, videosOfSeries, makerName, epLabel, toPlayItem, type CommunityVideo } from "@/lib/community";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import TitleCard from "@/components/browse/TitleCard";
-import { useCatalog } from "@/lib/catalog";
+import { useCatalog, type Title } from "@/lib/catalog";
 import TeaserVote from "@/components/TeaserVote";
 import ShareSheet from "@/components/ShareSheet";
 import NotifyButton from "@/components/NotifyButton";
@@ -54,6 +54,7 @@ export default function CommunityWatch() {
   const [ch, setCh] = useState<{ id: string; month: string; episode: number; starts_at: string; submit_until: string; vote_until: string; closed_at: string | null; winner_video_id: string | null; series: { title: string } | null } | null>(null);
   const now = useNow(60000);
   const router = useRouter();
+  const cat = useCatalog();
   const challengeId = v?.challenge_id ?? null;
   useEffect(() => {
     if (!challengeId) return;
@@ -110,6 +111,7 @@ export default function CommunityWatch() {
 
   if (v === undefined) return null;
   if (v === null) return <main className="p-10 text-center text-neutral-400">This film doesn’t exist (anymore).</main>;
+  const watchNext = cat ? suggestions(cat.all, v)[0] ?? null : null;
 
   const full = countsAsEpisode(v);
   const teaser = Boolean(v.series_id) && !full;
@@ -166,6 +168,19 @@ export default function CommunityWatch() {
                 <Link href="/upload" onClick={() => track("end_cta", { target: `upload:${v.id}` }).catch(() => {})}
                   className="text-xs text-neutral-300 underline hover:text-white">or post one you already made</Link>
               </div>
+              {watchNext && (
+                <Link href={watchNext.href} onClick={() => track("end_next", { target: v.id }).catch(() => {})}
+                  className="mt-4 flex items-center gap-3 rounded-md bg-white/10 p-2 text-left hover:bg-white/20">
+                  {watchNext.poster && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={watchNext.poster} alt="" className="aspect-video w-20 shrink-0 rounded object-cover" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-widest text-neutral-400">▶ Watch next</span>
+                    <span className="block truncate text-sm font-bold">{watchNext.title}</span>
+                  </span>
+                </Link>
+              )}
             </div>
           )} />
         </>
@@ -275,14 +290,24 @@ export default function CommunityWatch() {
   );
 }
 
+function moreFor(all: Title[], v: CommunityVideo) {
+  const pool = all.filter((t) => !t.demo && t.id !== v.id && t.id !== v.series_id);
+  const handle = v.profiles?.handle;
+  const mine = handle ? pool.filter((t) => t.makerHandle === handle).slice(0, 4) : [];
+  const genre = pool.filter((t) => t.genre === v.theme && !mine.includes(t)).slice(0, 8 - mine.length);
+  return { mine, genre, pool };
+}
+// Eindscherm: één titel om meteen door te kijken (maker, dan genre, dan populairste).
+const suggestions = (all: Title[], v: CommunityVideo) => {
+  const { mine, genre, pool } = moreFor(all, v);
+  return [...mine, ...genre, ...pool];
+};
+
 // Onder de film: meer van deze maker, anders meer uit hetzelfde genre (langer kijken = meer views per bezoek).
 function MoreToWatch({ v }: { v: CommunityVideo }) {
   const cat = useCatalog();
   if (!cat) return null;
-  const pool = cat.all.filter((t) => !t.demo && t.id !== v.id && t.id !== v.series_id);
-  const handle = v.profiles?.handle;
-  const mine = handle ? pool.filter((t) => t.makerHandle === handle).slice(0, 4) : [];
-  const genre = pool.filter((t) => t.genre === v.theme && !mine.includes(t)).slice(0, 8 - mine.length);
+  const { mine, genre } = moreFor(cat.all, v);
   const rows = [
     { title: `More from ${makerName(v)}`, items: mine },
     { title: `More ${v.theme ?? "AI films"}`, items: genre },

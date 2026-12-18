@@ -94,6 +94,7 @@ export default function Groei() {
         <Tile label="Film views (all)" value={views} />
         <Tile label="Creator waitlist" value={new Set(waitlist.map((w) => w.user_id)).size} />
         <Tile label="End-screen → Create (7d)" value={ev.filter((x) => x.type === "end_cta" && +new Date(x.created_at) > week).length} />
+        <Tile label="End-screen → Watch next (7d)" value={ev.filter((x) => x.type === "end_next" && +new Date(x.created_at) > week).length} />
       </div>
 
       <UploadReview />
