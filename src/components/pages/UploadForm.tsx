@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { GENRES } from "@/lib/genres";
 import { MAIN_LABEL } from "@/lib/awards";
 import { track } from "@/lib/track";
@@ -46,6 +47,23 @@ async function readVideo(file: File): Promise<Info> {
   return { file, seconds, stills, preview: url };
 }
 
+// Upload naar de ondertekende URL met voortgang (XHR); lukt dat niet, dan de gewone Supabase-upload.
+function putWithProgress(path: string, token: string, file: File, onPct: (n: number) => void) {
+  return new Promise<boolean>((done) => {
+    const x = new XMLHttpRequest();
+    const url = `${SUPABASE_URL}/storage/v1/object/upload/sign/videos/${path.split("/").map(encodeURIComponent).join("/")}?token=${encodeURIComponent(token)}`;
+    x.open("PUT", url);
+    x.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+    x.setRequestHeader("x-upsert", "false");
+    x.setRequestHeader("cache-control", "max-age=3600");
+    x.setRequestHeader("content-type", file.type || "video/mp4");
+    x.upload.onprogress = (e) => e.lengthComputable && onPct(Math.round((100 * e.loaded) / e.total));
+    x.onload = () => done(x.status >= 200 && x.status < 300);
+    x.onerror = () => done(false);
+    x.send(file);
+  });
+}
+
 export default function UploadForm() {
   const { user, loading } = useUser();
   const [info, setInfo] = useState<Info | null>(null);
@@ -56,6 +74,7 @@ export default function UploadForm() {
   const [confirm, setConfirm] = useState(false);
   const [step, setStep] = useState<"" | "reading" | "uploading" | "checking">("");
   const [err, setErr] = useState("");
+  const [pct, setPct] = useState(0);
   const [done, setDone] = useState<{ id: string; published: boolean } | null>(null);
 
   const pick = async (f: File | undefined) => {
@@ -89,8 +108,12 @@ export default function UploadForm() {
         body: JSON.stringify({ title, description, theme, tool, seconds: info.seconds, size: info.file.size, type: info.file.type, confirm }),
       }).then((x) => x.json());
       if (r.error) throw new Error(r.error);
-      const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });
-      if (up.error) throw new Error("Upload failed. Check your connection and try again.");
+      setPct(0);
+      if (!(await putWithProgress(r.path, r.token, info.file, setPct))) {
+        setPct(0);
+        const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });
+        if (up.error) throw new Error("Upload failed. Check your connection and try again.");
+      }
       setStep("checking");
       const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: info.stills }) }).then((x) => x.json());
       if (f.error) throw new Error(f.error);
@@ -191,8 +214,13 @@ export default function UploadForm() {
         {err && <p className="rounded bg-rose-500/10 p-3 text-sm text-rose-300">{err}</p>}
         <button onClick={submit} disabled={!info || !title.trim() || !tool || !confirm || step !== ""}
           className="w-full rounded-md bg-[#C6FF3D] py-3 font-bold text-black disabled:opacity-40">
-          {step === "uploading" ? "Uploading…" : step === "checking" ? "Checking…" : "Post video"}
+          {step === "uploading" ? (pct ? `Uploading… ${pct}%` : "Uploading…") : step === "checking" ? "Checking…" : "Post video"}
         </button>
+        {step === "uploading" && pct > 0 && (
+          <div className="h-1.5 overflow-hidden rounded bg-neutral-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full bg-[#C6FF3D] transition-[width]" style={{ width: `${pct}%` }} />
+          </div>
+        )}
         <p className="text-center text-xs text-neutral-500">Want to make a whole series? <Link href="/creators" className="underline">Seedreel Studio</Link></p>
       </div>
     </main>
