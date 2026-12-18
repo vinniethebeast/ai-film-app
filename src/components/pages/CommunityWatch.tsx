@@ -104,6 +104,12 @@ export default function CommunityWatch() {
   }, [v, serie]);
   const playerId = items.some((i) => i.id === id) ? id : items[0]?.id;
 
+  // Speler ging zelf door naar de volgende aflevering: tabtitel meenemen.
+  const vTitle = v?.title;
+  useEffect(() => {
+    if (playing && vTitle) document.title = `${vTitle} – Seedreel`;
+  }, [playing, vTitle]);
+
   function go(next: string) {
     setPlaying(next);
     window.history.replaceState(null, "", `/v/${next}`);
