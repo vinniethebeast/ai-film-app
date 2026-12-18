@@ -75,6 +75,7 @@ export default function UploadForm() {
   const [step, setStep] = useState<"" | "reading" | "uploading" | "checking">("");
   const [err, setErr] = useState("");
   const [pct, setPct] = useState(0);
+  const [cover, setCover] = useState(0);
   // Niet per ongeluk wegklikken tijdens het uploaden.
   const busy = step === "uploading" || step === "checking";
   useEffect(() => {
@@ -98,6 +99,7 @@ export default function UploadForm() {
       const i = await readVideo(f);
       if (i.seconds > 15 * 60) throw new Error("Max 15 minutes.");
       setInfo(i);
+      setCover(0);
       if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 80));
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not read this video.");
@@ -126,7 +128,7 @@ export default function UploadForm() {
         if (up.error) throw new Error("Upload failed. Check your connection and try again.");
       }
       setStep("checking");
-      const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: info.stills }) }).then((x) => x.json());
+      const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: [info.stills[cover], ...info.stills.filter((_, k) => k !== cover)].filter(Boolean) }) }).then((x) => x.json());
       if (f.error) throw new Error(f.error);
       track("upload", { target: r.id });
       setDone({ id: r.id, published: f.published });
@@ -195,6 +197,21 @@ export default function UploadForm() {
       </label>
 
       <div className="mt-6 space-y-4">
+        {info && info.stills.length > 1 && (
+          <div>
+            <p className="mb-1 text-sm text-neutral-400">Cover image</p>
+            <div className="grid grid-cols-3 gap-2">
+              {info.stills.map((src, k) => (
+                <button key={k} type="button" onClick={() => setCover(k)} aria-pressed={cover === k}
+                  className={`relative overflow-hidden rounded ring-2 ${cover === k ? "ring-[#C6FF3D]" : "ring-transparent hover:ring-white/40"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt={`Cover option ${k + 1}`} className="aspect-video w-full object-cover" />
+                  {cover === k && <span className="absolute left-1 top-1 rounded bg-[#C6FF3D] px-1.5 text-[10px] font-black text-black">✓ COVER</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div>
           <p className="mb-1 text-sm text-neutral-400">Title</p>
           <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className={input} placeholder="The Last Signal" />
