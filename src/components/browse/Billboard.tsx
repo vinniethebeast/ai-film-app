@@ -29,8 +29,10 @@ export default function Billboard({
   heading = "h1",
   secondary,
   extra,
+  play,
 }: {
   t: Title | null;
+  play?: { href: string; label: string }; // bv. "Continue E3" op de seriepagina
   eyebrow?: string;
   heading?: "h1" | "h2";
   secondary?: ReactNode; // vervangt de tweede knop (bv. delen op de seriepagina)
@@ -120,8 +122,8 @@ export default function Billboard({
             </p>
             {extra}
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Link href={t.playHref} className="flex items-center gap-2 rounded-md bg-white px-5 py-2.5 font-bold text-black hover:bg-white/85 md:px-7 md:text-lg">
-                <Icon d={PLAY} className="h-5 w-5 md:h-6 md:w-6" /> {soon ? "Watch teaser" : "Watch"}
+              <Link href={play?.href ?? t.playHref} className="flex items-center gap-2 rounded-md bg-white px-5 py-2.5 font-bold text-black hover:bg-white/85 md:px-7 md:text-lg">
+                <Icon d={PLAY} className="h-5 w-5 md:h-6 md:w-6" /> {play?.label ?? (soon ? "Watch teaser" : "Watch")}
               </Link>
               {secondary !== undefined ? (
                 secondary

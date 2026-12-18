@@ -21,7 +21,7 @@ import { useUser } from "@/lib/supabase/useUser";
 import { canCreate } from "@/lib/creators";
 import { statsForVideos } from "@/lib/stats";
 import { useStore } from "@/lib/store";
-import { progressOf, useMounted } from "@/lib/progress";
+import { inProgress, progressOf, useMounted } from "@/lib/progress";
 import { clock, countsAsEpisode, EPISODE_MIN_SECONDS, readyScenes, runtime, TEASERS_ON } from "@/lib/episodes";
 
 export default function SeriesView() {
@@ -77,11 +77,17 @@ export default function SeriesView() {
   const openTeasers = teasers.filter((t) => !madeOf(t)).sort((a, b) => total(b) - total(a));
   const madeTeasers = teasers.filter((t) => madeOf(t));
 
+  // Verder kijken: laatst gestarte aflevering van deze serie (op dit apparaat).
+  const epLabel = (e: CommunityVideo) => (seasons.length > 1 ? `S${e.season ?? 1}:E${e.episode ?? "?"}` : `E${e.episode ?? "?"}`);
+  const resumeEp = mounted ? inProgress().map((p) => full.find((e) => e.id === p.id)).find(Boolean) : undefined;
+  const play = resumeEp ? { href: `/v/${resumeEp.id}`, label: `Continue ${epLabel(resumeEp)}` } : undefined;
+
   return (
     <main className="pb-16">
       {card ? (
         <Billboard
           t={card}
+          play={play}
           eyebrow={seasons.length > 1 ? `${seasons.length} seasons` : undefined}
           extra={
             <>
