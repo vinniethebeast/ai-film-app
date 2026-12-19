@@ -35,11 +35,14 @@ export default function HomeBrowse() {
   }, []);
 
   const hero = !cat || fotd === undefined ? null : (fotd && (cat.byVideo[fotd.id] ?? fotd)) || cat.series[0] || cat.films[0] || null;
+  // Serie in de billboard waar je al aan begon: "Continue S1 · E3" in plaats van opnieuw bij E1.
+  const heroResume = hero?.kind === "series" && cat ? resume.map((p) => cat.byVideo[p.id]).find((t) => t?.seriesId === hero.id) : undefined;
+  const heroPlay = heroResume ? { href: heroResume.playHref, label: heroResume.label ? `Continue ${heroResume.label.replace(/ · /, ":")}` : "Continue" } : undefined;
   const eyebrow = fotd ? `🏆 ${MAIN_LABEL}` : hero?.kind === "series" ? "Featured series" : "Featured";
 
   return (
     <main className="pb-20">
-      <Billboard t={hero} eyebrow={eyebrow} />
+      <Billboard t={hero} eyebrow={eyebrow} play={heroPlay} />
       <div className="relative z-10 md:-mt-[5vw]">
         <PostBanner />
         {!cat ? (
