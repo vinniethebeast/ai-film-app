@@ -4,6 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Seedreel for Brands – product placement in AI series",
   description: "Put your product inside AI series that people binge. Pick creators by reach, followers and ratings.",
+  alternates: { canonical: "/brands" },
 };
 
 // Seedreel for Brands: eerste versie = uitleg + contact. Later: eigen omgeving met makers zoeken en boeken.
