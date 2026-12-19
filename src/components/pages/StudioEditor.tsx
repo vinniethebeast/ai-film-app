@@ -72,6 +72,17 @@ export default function StudioEditor() {
     return () => clearInterval(t);
   }, [anyBusy, load]);
 
+  // Nog niet opgeslagen (typen < 1 s geleden): niet zomaar het tabblad sluiten.
+  useEffect(() => {
+    if (saved) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saved]);
+
   // Automatisch opslaan van teksten
   function update(next: Draft) {
     setD(next);
