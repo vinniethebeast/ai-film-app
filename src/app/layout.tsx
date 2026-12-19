@@ -42,8 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-neutral-950 text-white">
+        <a href="#content" className="sr-only z-[100] rounded bg-[#C6FF3D] px-4 py-2 font-bold text-black focus:not-sr-only focus:fixed focus:px-4 focus:py-2 focus:left-3 focus:top-3">Skip to content</a>
         <Header />
-        {children}
+        <div id="content" tabIndex={-1} className="outline-none">{children}</div>
         <footer className="mt-16 border-t border-neutral-900 px-4 py-6 text-center text-xs text-neutral-500">
           <Link href="/ranglijsten" className="hover:text-neutral-300">Rankings</Link> · <Link href="/challenge" className="hover:text-neutral-300">Challenge</Link> · <Link href="/creators" className="hover:text-neutral-300">For creators</Link> · <Link href="/brands" className="hover:text-neutral-300">For brands</Link> · <Link href="/terms" className="hover:text-neutral-300">Terms</Link> · <Link href="/privacy" className="hover:text-neutral-300">Privacy</Link> · <a href="mailto:seedreelstudio@gmail.com" className="hover:text-neutral-300">Report or contact</a> · All films are made with AI
         </footer>
