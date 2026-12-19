@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCalm } from "@/lib/useCalm";
 import { useEffect, useRef, useState } from "react";
 import { AWARD_LABEL, type AwardKind } from "@/lib/awards";
 import { winnerMap } from "@/lib/awards-client";
@@ -28,6 +29,7 @@ function Badge({ t }: { t: Title }) {
 // Kaart in een rij of raster. Desktop: na even hoveren speelt een stil voorproefje.
 export default function TitleCard({ t, grid = false, progress, onRemove, removeLabel = "Remove from Continue watching" }: { t: Title; grid?: boolean; progress?: number; onRemove?: () => void; removeLabel?: string }) {
   const [hover, setHover] = useState(false);
+  const calm = useCalm();
   const [won, setWon] = useState<AwardKind | null>(null);
   useEffect(() => {
     if (t.demo) return;
@@ -63,7 +65,7 @@ export default function TitleCard({ t, grid = false, progress, onRemove, removeL
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-neutral-500">No preview</div>
         )}
-        {hover && t.preview && (
+        {hover && !calm && t.preview && (
           <video
             src={t.preview}
             autoPlay

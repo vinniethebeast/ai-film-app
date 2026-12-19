@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCalm } from "@/lib/useCalm";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { plural, type Title } from "@/lib/catalog";
 import { clock } from "@/lib/episodes";
@@ -42,7 +43,8 @@ export default function Billboard({
   const video = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState<string | null>(null); // voorproefje waarvan het geluid aan staat
   const { saved } = useStore();
-  const preview = t?.preview;
+  const calm = useCalm();
+  const preview = calm ? undefined : t?.preview;
 
   // Verborgen door Next.js (andere pagina open): stil en op pauze. Terug: weer (stil) afspelen.
   useLayoutEffect(() => {
@@ -87,11 +89,11 @@ export default function Billboard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={t.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
-        {t.preview && (
+        {preview && (
           <video
-            key={t.preview}
+            key={preview}
             ref={video}
-            src={t.preview}
+            src={preview}
             poster={t.poster}
             autoPlay
             muted
@@ -141,7 +143,7 @@ export default function Billboard({
               ) : null}
             </div>
           </div>
-          {t.preview && (
+          {preview && (
             <button
               onClick={toggleSound}
               aria-label={muted ? "Sound on" : "Sound off"}
