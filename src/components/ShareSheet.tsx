@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { shareUrl, track } from "@/lib/track";
-import { SITE_HOST } from "@/lib/site";
+import { SITE_HOST, SITE_URL } from "@/lib/site";
 import { renderVertical, type Clip } from "@/lib/vertical";
 import { badgeFor } from "@/lib/parts";
 import { caption as makeCaption, type Socials } from "@/components/SocialLinks";
@@ -62,6 +62,18 @@ export default function ShareSheet(p: Props) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
     track("share", { platform, target: p.target, by: p.handle });
+  };
+
+  // Insluitcode voor een eigen website (iframe 16:9).
+  const [embedded, setEmbedded] = useState(false);
+  const copyEmbed = async () => {
+    const src = `${SITE_URL}${p.path.replace(/^\/v\//, "/embed/")}`;
+    await navigator.clipboard.writeText(
+      `<div style="position:relative;padding-top:56.25%"><iframe src="${src}" title="${p.title.replace(/"/g, "&quot;")} on Seedreel" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`,
+    );
+    setEmbedded(true);
+    setTimeout(() => setEmbedded(false), 2000);
+    track("share", { platform: "embed", target: p.target, by: p.handle });
   };
 
   const make = async () => {
@@ -141,6 +153,11 @@ export default function ShareSheet(p: Props) {
               <button onClick={() => copy()} className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700">
                 {copied ? "Copied ✓" : "Copy link"}
               </button>
+              {/^\/v\/[^/?]+$/.test(p.path) && (
+                <button onClick={copyEmbed} className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700" title="Put this film on your own website">
+                  {embedded ? "Copied ✓" : "</> Embed"}
+                </button>
+              )}
             </div>
 
             <p className="mt-5 text-xs font-semibold uppercase text-neutral-500">TikTok · Reels · Shorts (9:16 video)</p>
