@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import { getCommunityVideo, toPlayItem, type CommunityVideo } from "@/lib/community";
@@ -10,6 +10,7 @@ import { getSupabase } from "@/lib/supabase/client";
 // Vult het hele iframe (ligt over kopbalk en footer heen).
 export default function EmbedPlayer() {
   const { id } = useParams<{ id: string }>();
+  const start = Math.max(0, Number(useSearchParams().get("t")) || 0); // ?t=90: begin op 1:30
   const [v, setV] = useState<CommunityVideo | null | undefined>(undefined);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export default function EmbedPlayer() {
         <a href="/" target="_blank" rel="noopener" className="text-sm text-neutral-400 underline">This film isn’t available. Watch AI films on Seedreel</a>
       ) : (
         <div className="relative w-full">
-          <EpisodePlayer items={items} currentId={items[0].id}
+          <EpisodePlayer items={items} currentId={items[0].id} start={start}
             end={
               <div className="max-w-xs text-center">
                 <p className="text-lg font-bold">More AI films on Seedreel</p>
