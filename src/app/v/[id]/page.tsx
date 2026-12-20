@@ -16,7 +16,10 @@ export async function generateMetadata(props: PageProps<"/v/[id]">): Promise<Met
   return {
     title,
     description,
-    alternates: { canonical: `/v/${v.id}` },
+    alternates: {
+      canonical: `/v/${v.id}`,
+      types: { "application/json+oembed": `/api/oembed?url=${encodeURIComponent(`${SITE_URL}/v/${v.id}`)}&format=json` },
+    },
     openGraph: {
       type: "video.episode",
       title,
