@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import { getCommunityVideo, toPlayItem, type CommunityVideo } from "@/lib/community";
 import { track } from "@/lib/track";
+import { getSupabase } from "@/lib/supabase/client";
 
 // Vult het hele iframe (ligt over kopbalk en footer heen).
 export default function EmbedPlayer() {
@@ -13,7 +14,12 @@ export default function EmbedPlayer() {
 
   useEffect(() => {
     let alive = true;
-    Promise.race([getCommunityVideo(id), new Promise<null>((r) => setTimeout(() => r(null), 12000))]).then((x) => alive && setV(x)).catch(() => alive && setV(null));
+    Promise.race([getCommunityVideo(id), new Promise<null>((r) => setTimeout(() => r(null), 12000))]).then((x) => {
+      if (!alive) return;
+      setV(x);
+      // Ook kijken via een insluiting telt als weergave.
+      if (x?.status === "klaar") getSupabase()?.rpc("add_view", { vid: x.id });
+    }).catch(() => alive && setV(null));
     track("embed", { target: id, ref: document.referrer ? new URL(document.referrer).hostname : null }).catch(() => {});
     return () => {
       alive = false;
