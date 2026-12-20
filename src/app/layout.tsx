@@ -16,6 +16,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: { types: { "application/rss+xml": [{ url: "/feed.xml", title: "Seedreel – new AI films" }] } },
   title: "Seedreel – AI films by creators, for viewers",
   description: "Watch, rate and support AI films from new creators.",
   openGraph: {
