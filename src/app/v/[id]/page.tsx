@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import CommunityWatch from "@/components/pages/CommunityWatch";
-import { describe, firstClip, lengthOf, seoVideo, stillOf } from "@/lib/server/seo";
+import { describe, firstClip, lengthOf, seoSeries, seoVideo, stillOf } from "@/lib/server/seo";
 import { SITE_URL } from "@/lib/site";
 
 // Titel, beschrijving en beeld voor Google en link-previews.
@@ -48,7 +48,20 @@ async function VideoLd({ params }: { params: Promise<{ id: string }> }) {
     interactionStatistic: { "@type": "InteractionCounter", interactionType: { "@type": "WatchAction" }, userInteractionCount: v.views ?? 0 },
     ...(v.profiles?.handle ? { creator: { "@type": "Person", name: v.profiles.name || v.profiles.handle, url: `${SITE_URL}/@${v.profiles.handle}` } } : {}),
   };
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />;
+  // Kruimelpad (Seedreel › Serie › Aflevering) voor afleveringen.
+  const serie = v.series_id ? await seoSeries(v.series_id) : null;
+  const crumbs = serie
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Series", item: `${SITE_URL}/series` },
+          { "@type": "ListItem", position: 2, name: serie.title, item: `${SITE_URL}/serie/${serie.id}` },
+          { "@type": "ListItem", position: 3, name: v.title, item: `${SITE_URL}/v/${v.id}` },
+        ],
+      }
+    : null;
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs ? [ld, crumbs] : ld).replace(/</g, "\\u003c") }} />;
 }
 
 export default function Page(props: PageProps<"/v/[id]">) {
