@@ -17,7 +17,7 @@ export async function generateMetadata(props: PageProps<"/m/[handle]">): Promise
   return {
     title,
     description,
-    alternates: { canonical: `/@${m.handle}` },
+    alternates: { canonical: `/@${m.handle}`, types: { "application/rss+xml": [{ url: `/feed.xml?maker=${encodeURIComponent(m.handle)}`, title: `${name} on Seedreel` }] } },
     openGraph: { type: "profile", title, description, url: `/@${m.handle}`, ...(image ? { images: [{ url: image }] } : {}) },
     twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) },
   };
