@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { shareUrl, track } from "@/lib/track";
 import { SITE_HOST, SITE_URL } from "@/lib/site";
 import { renderVertical, type Clip } from "@/lib/vertical";
@@ -39,6 +39,13 @@ const uploads: { id: string; name: string; url: string }[] = [
 export default function ShareSheet(p: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Esc sluit het venster.
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open]);
   const [progress, setProgress] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [err, setErr] = useState("");
@@ -136,11 +143,11 @@ export default function ShareSheet(p: Props) {
         </button>
       )}
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 md:items-center" onClick={() => setOpen(false)}>
+        <div role="dialog" aria-modal="true" aria-label={`Share ${p.title}`} className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 md:items-center" onClick={() => setOpen(false)}>
           <div className="w-full max-w-md rounded-xl bg-neutral-900 p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">Share “{p.title}”</h3>
-              <button onClick={() => setOpen(false)} className="text-neutral-400">✕</button>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="text-neutral-400">✕</button>
             </div>
 
             <p className="mt-4 text-xs font-semibold uppercase text-neutral-500">Link</p>
