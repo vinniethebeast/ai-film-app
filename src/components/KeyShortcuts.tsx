@@ -9,6 +9,7 @@ const KEYS: [string, string][] = [
   ["F", "Fullscreen"],
   ["M", "Mute"],
   ["← →", "Previous / next scene"],
+  ["0 – 9", "Jump to 0–90%"],
   ["?", "Show these shortcuts"],
 ];
 

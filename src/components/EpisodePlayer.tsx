@@ -314,11 +314,15 @@ export default function EpisodePlayer({
     timers.current.hide = setTimeout(() => playingRef.current && setControls(false), 2500);
   }
   function seek(e: React.MouseEvent<HTMLDivElement>) {
-    const it = itemOf(curRef.current.id);
     const r = bar.current?.getBoundingClientRect();
-    if (!it || !r) return;
+    if (r) seekFrac((e.clientX - r.left) / r.width);
+  }
+  // Naar een plek in het hele item (0 = begin, 1 = einde), over scènes heen.
+  function seekFrac(frac: number) {
+    const it = itemOf(curRef.current.id);
+    if (!it) return;
     const total = it.scenes.reduce((t, x) => t + x.seconds, 0);
-    let target = (Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))) * total;
+    let target = (Math.min(1, Math.max(0, frac))) * total;
     for (let i = 0; i < it.scenes.length; i++) {
       const d = it.scenes[i].seconds;
       if (target < d || i === it.scenes.length - 1) {
@@ -431,7 +435,8 @@ export default function EpisodePlayer({
       } else if (k === "arrowleft") {
         e.preventDefault();
         skip(-1);
-      } else if (k === "escape" && pseudo) setPseudo(false);
+      } else if (/^[0-9]$/.test(k)) seekFrac(Number(k) / 10); // 0-9: naar 0-90% (zoals YouTube)
+      else if (k === "escape" && pseudo) setPseudo(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
