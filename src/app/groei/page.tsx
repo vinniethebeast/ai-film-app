@@ -114,6 +114,21 @@ export default function Groei() {
           </section>
         );
       })()}
+      {(() => {
+        // Waar staat Seedreel ingesloten? (websites met de </> Embed-code)
+        const n: Record<string, number> = {};
+        ev.filter((x) => x.type === "embed").forEach((x) => (n[x.ref || "(unknown)"] = (n[x.ref || "(unknown)"] ?? 0) + 1));
+        const top = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        if (!top.length) return null;
+        return (
+          <section className="mt-8 rounded-lg bg-neutral-900 p-4">
+            <h2 className="font-bold">Embedded on</h2>
+            <ul className="mt-2 space-y-1 text-sm">
+              {top.map(([site, c]) => <li key={site} className="flex justify-between text-neutral-300"><span>{site}</span><span className="tabular-nums text-neutral-500">{c} views</span></li>)}
+            </ul>
+          </section>
+        );
+      })()}
       <SocialAccounts />
       <div className="mt-8"><BuyCredits back="/groei" /></div>
       <PostPlan />
