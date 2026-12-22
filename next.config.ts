@@ -18,6 +18,20 @@ const nextConfig: NextConfig = {
   // Service worker (app): altijd de nieuwste versie ophalen.
   async headers() {
     return [
+      // Basisbeveiliging voor alle pagina's.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      // Niet in een iframe van een andere site (tegen clickjacking), behalve de insluitbare speler.
+      {
+        source: "/((?!embed/).*)",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
       {
         source: "/sw.js",
         headers: [
