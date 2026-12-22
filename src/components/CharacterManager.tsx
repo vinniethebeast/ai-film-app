@@ -119,8 +119,8 @@ export default function CharacterManager({ seriesId, draftId, filmCast, editable
       <div className="mt-3 flex flex-wrap gap-3">
         {list.map((c) => (
           <div key={c.id} className="w-36 text-xs">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             {c.image_url && !c.voice_only ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img loading="lazy" decoding="async" src={c.image_url} alt={c.name} className="aspect-[3/4] w-full rounded object-cover" />
             ) : (
               <div className="flex aspect-[3/4] items-center justify-center rounded bg-neutral-800 text-3xl">🎙</div>

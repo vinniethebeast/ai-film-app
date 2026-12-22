@@ -15,6 +15,8 @@ export default function SessionGuard() {
       return;
     }
     const { data } = sb.auth.onAuthStateChange((event) => {
+      // Volledige navigatie (geen router): de herstel-sessie moet op de nieuwe pagina vers worden ingelezen.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       if (event === "PASSWORD_RECOVERY" && location.pathname !== "/reset-password") location.assign("/reset-password");
     });
     // Andere open tabbladen van Seedreel antwoorden op een ping: een nieuw tabblad (bv. link openen) blijft dan ingelogd.
