@@ -21,13 +21,20 @@ export default function TrailerPlayer({ clips, title, onClose }: { clips: Clip[]
     else v.onloadedmetadata = start;
   }, [i, clips, done]);
 
+  // Esc sluit de trailer.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+
   const onTime = () => {
     const v = ref.current;
     if (v && !done && v.currentTime >= clips[i].start + clips[i].dur) setI(i + 1);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label={`Trailer: ${title}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={onClose}>
       <div className="relative aspect-[9/16] h-[85vh] max-w-full overflow-hidden rounded-xl bg-black" onClick={(e) => e.stopPropagation()}>
         {!done ? (
           <video ref={ref} key={clips[i].url} src={clips[i].url} playsInline autoPlay onTimeUpdate={onTime} onEnded={() => setI(i + 1)}
@@ -43,7 +50,7 @@ export default function TrailerPlayer({ clips, title, onClose }: { clips: Clip[]
           <p className="text-xs font-bold uppercase tracking-widest text-rose-400">Trailer</p>
           <p className="text-xl font-black">{title}</p>
         </div>
-        <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1">✕</button>
+        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1">✕</button>
       </div>
     </div>
   );
