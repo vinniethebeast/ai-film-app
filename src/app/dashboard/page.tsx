@@ -9,7 +9,7 @@ import SeriesAssign from "@/components/SeriesAssign";
 import { canCreate } from "@/lib/creators";
 import ProfileLink from "@/components/ProfileLink";
 import { creatorStats, type VideoStats } from "@/lib/stats";
-import { deepreelScore, levelFor, levels, milestones, type CreatorStats } from "@/lib/levels";
+import { seedreelScore, levelFor, levels, milestones, type CreatorStats } from "@/lib/levels";
 import { formatScore } from "@/lib/data";
 
 const nl = (n: number) => n.toLocaleString("en-US");
@@ -57,7 +57,7 @@ export default function Dashboard() {
   if (!stats) return <main className="p-10 text-center text-neutral-400">Loading…</main>;
 
   const { current, next } = levelFor(stats);
-  const score = deepreelScore(stats);
+  const score = seedreelScore(stats);
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8">

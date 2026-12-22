@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
 import { SITE_URL } from "@/lib/site";
 
-// Persoonlijke profiellink (deepreel/@handle) om in je bio op TikTok/Insta te zetten.
+// Persoonlijke profiellink (seedreel/@handle) om in je bio op TikTok/Insta te zetten.
 // Met `stats` zie je ook hoeveel bezoekers en aanmeldingen via jouw links kwamen.
 export default function ProfileLink({ handle, stats = false }: { handle: string; stats?: boolean }) {
   const [copied, setCopied] = useState(false);

@@ -15,7 +15,7 @@ import { CommunityCard } from "@/components/CommunityRow";
 import { formatViews, formatScore } from "@/lib/data";
 import SortToggle, { type SortMode } from "@/components/SortToggle";
 import { statsForVideos, followerCount, type VideoStats } from "@/lib/stats";
-import { deepreelScore, levelFor } from "@/lib/levels";
+import { seedreelScore, levelFor } from "@/lib/levels";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import { SITE_URL } from "@/lib/site";
 import { canCreate } from "@/lib/creators";
@@ -54,7 +54,7 @@ export default function MakerProfile() {
   const avg = n ? rated.reduce((t, x) => t + x.publiek * x.stemmen, 0) / n : 0;
   const cs = { films: list.length, views, followers, avg, ratings: n, likes: Object.values(stats).reduce((t, x) => t + x.likes, 0) };
   const level = levelFor(cs).current.name;
-  const score = deepreelScore(cs);
+  const score = seedreelScore(cs);
   // Merken: maker benaderen via Seedreel (wij bemiddelen; geen privégegevens van de maker zichtbaar).
   const brandMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Brand collaboration with @${p.handle}`)}&body=${encodeURIComponent(`Creator: ${SITE_URL}/@${p.handle}\nBrand:\nProduct:\nBudget (approx.):\n`)}`;
   // Films zonder eigen serie (ook gewonnen challenge-afleveringen in andermans serie).

@@ -6,7 +6,7 @@ import { rankedFilms, type Ranked } from "@/lib/featured";
 import { getSupabase } from "@/lib/supabase/client";
 import { makerName } from "@/lib/community";
 import { formatScore, formatViews } from "@/lib/data";
-import { deepreelScore, levelFor, type CreatorStats } from "@/lib/levels";
+import { seedreelScore, levelFor, type CreatorStats } from "@/lib/levels";
 import { GENRES } from "@/lib/genres";
 
 // Ranglijsten met echte films en makers. Makers met Seedreel-score: ook voor merken die makers zoeken.
@@ -49,7 +49,7 @@ export default function Ranglijsten() {
         ratings,
         avg: ratings ? rs.reduce((t, r) => t + r.s.publiek * r.s.stemmen, 0) / ratings : 0,
       };
-      return { id, handle, name: makerName(rs[0].v), stats, score: deepreelScore(stats), top: rs[0] };
+      return { id, handle, name: makerName(rs[0].v), stats, score: seedreelScore(stats), top: rs[0] };
     });
     const key = { score: (x: Maker) => x.score, followers: (x: Maker) => x.stats.followers, views: (x: Maker) => x.stats.views, avg: (x: Maker) => x.stats.avg }[sortMakers];
     return list.sort((a, b) => key(b) - key(a)).slice(0, 30);

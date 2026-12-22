@@ -38,7 +38,7 @@ export const milestones: { label: string; icon: string; done: (s: CreatorStats) 
 ];
 
 // Eén score van 0-100 die adverteerders straks kunnen gebruiken om makers te vergelijken.
-export function deepreelScore(s: CreatorStats) {
+export function seedreelScore(s: CreatorStats) {
   const bereik = Math.min(1, Math.log10(1 + s.views) / 6); // 1M weergaven = max
   const fans = Math.min(1, Math.log10(1 + s.followers) / 5); // 100K volgers = max
   const kwaliteit = s.ratings >= 3 ? s.avg / 5 : 0.5;
