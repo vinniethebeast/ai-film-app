@@ -22,6 +22,13 @@ export default function manifest(): MetadataRoute.Manifest {
       icon("/icons/icon-maskable-192.png", "192x192", "maskable"),
       icon("/icons/icon-maskable-512.png", "512x512", "maskable"),
     ],
+    // Delen vanuit de galerij/CapCut op je telefoon: "Seedreel" verschijnt in het deelmenu (sw.js vangt dit op).
+    share_target: {
+      action: "/share-target",
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: { title: "title", files: [{ name: "video", accept: ["video/*"] }] },
+    },
     shortcuts: [
       { name: "Create a video", short_name: "Create", url: "/studio?ref=app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Post a video", short_name: "Post", url: "/upload?ref=app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },

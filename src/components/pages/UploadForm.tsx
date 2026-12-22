@@ -108,6 +108,21 @@ export default function UploadForm() {
     }
   };
 
+  // Via het deelmenu van de telefoon binnengekomen video (sw.js zette hem in de cache).
+  useEffect(() => {
+    if (!user || !new URLSearchParams(location.search).has("shared") || !("caches" in window)) return;
+    (async () => {
+      const c = await caches.open("seedreel-share");
+      const r = await c.match("/shared-video");
+      if (!r) return;
+      await c.delete("/shared-video");
+      const blob = await r.blob();
+      const name = decodeURIComponent(r.headers.get("X-Name") ?? "video.mp4");
+      pick(new File([blob], name, { type: blob.type || "video/mp4" }));
+    })().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   const submit = async () => {
     if (!info) return;
     setErr("");
@@ -147,7 +162,7 @@ export default function UploadForm() {
       <main className="mx-auto max-w-lg px-4 pt-16 text-center">
         <h1 className="text-3xl font-black">Post your best AI video</h1>
         <p className="mt-3 text-neutral-300">Free. Made with any AI tool. The best one becomes {MAIN_LABEL}.</p>
-        <Link href="/login" onClick={() => localStorage.setItem("sr_after_login", "/upload")} className="mt-6 inline-block rounded-md bg-[#C6FF3D] px-6 py-3 font-bold text-black">
+        <Link href="/login" onClick={() => localStorage.setItem("sr_after_login", `/upload${location.search.includes("shared") ? "?shared=1" : ""}`)} className="mt-6 inline-block rounded-md bg-[#C6FF3D] px-6 py-3 font-bold text-black">
           Sign up to post
         </Link>
       </main>

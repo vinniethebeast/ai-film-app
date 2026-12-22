@@ -1,6 +1,6 @@
 // Seedreel service worker: maakt de app installeerbaar en toont een offline-scherm zonder internet.
 // Bewust minimaal: alleen hele-pagina-navigaties (eerst netwerk), nooit video's, API's of inlog cachen.
-const CACHE = "seedreel-v2";
+const CACHE = "seedreel-v3";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -15,12 +15,30 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== CACHE && k !== SHARED).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
 
+// Gedeelde video (deelmenu telefoon): bestand even in de cache zetten en de uploadpagina openen.
+const SHARED = "seedreel-share";
 self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method === "POST" && url.pathname === "/share-target") {
+    event.respondWith((async () => {
+      try {
+        const form = await event.request.formData();
+        const file = form.get("video");
+        if (file && typeof file !== "string") {
+          const c = await caches.open(SHARED);
+          await c.put("/shared-video", new Response(file, { headers: { "Content-Type": file.type || "video/mp4", "X-Name": encodeURIComponent(file.name || "video.mp4") } }));
+          return Response.redirect("/upload?shared=1", 303);
+        }
+      } catch {}
+      return Response.redirect("/upload", 303);
+    })());
+    return;
+  }
   if (event.request.mode !== "navigate") return;
   event.respondWith((async () => {
     try {
