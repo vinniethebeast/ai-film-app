@@ -87,7 +87,7 @@ export default function Billboard({
       <div className={`relative ${SIZE} w-full overflow-hidden bg-neutral-900`}>
         {t.poster && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={t.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={t.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
         )}
         {preview && (
           <video

@@ -16,7 +16,7 @@ export default function Header() {
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:h-16 md:px-8">
         <div className="flex min-w-0 items-center gap-6 lg:gap-9">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Seedreel home">
-            <img src="/brand/mark-wide.svg" alt="" aria-hidden="true" className="h-7 w-auto" />
+            <img src="/brand/mark-wide.svg" width={48} height={28} alt="" aria-hidden="true" className="h-7 w-auto" />
             <span className={`${grotesk.className} text-2xl font-bold tracking-tight text-neutral-100`}><span className="text-[#C6FF3D]">seed</span>reel</span>
           </Link>
           <Suspense fallback={<DesktopNav path={null} />}>
