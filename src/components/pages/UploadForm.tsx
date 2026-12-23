@@ -70,8 +70,9 @@ export default function UploadForm() {
   const [info, setInfo] = useState<Info | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [theme, setTheme] = useState<string>("Sci-fi");
-  const [tool, setTool] = useState("");
+  const [theme, setTheme] = useState<string>(() => (typeof window === "undefined" ? "Sci-fi" : localStorage.getItem("sr_upload_genre") ?? "Sci-fi"));
+  // Laatst gekozen AI-tool en genre onthouden (makers posten vaak met hetzelfde).
+  const [tool, setTool] = useState(() => (typeof window === "undefined" ? "" : localStorage.getItem("sr_upload_tool") ?? ""));
   const [confirm, setConfirm] = useState(false);
   const [step, setStep] = useState<"" | "reading" | "uploading" | "checking">("");
   const [err, setErr] = useState("");
@@ -263,7 +264,7 @@ export default function UploadForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <p className="mb-1 text-sm text-neutral-400">Genre</p>
-            <select value={theme} onChange={(e) => setTheme(e.target.value)} className={input}>
+            <select value={theme} onChange={(e) => { setTheme(e.target.value); localStorage.setItem("sr_upload_genre", e.target.value); }} className={input}>
               {GENRES.map((g) => <option key={g}>{g}</option>)}
             </select>
           </div>
@@ -280,7 +281,7 @@ export default function UploadForm() {
           </div>
           <div>
             <p className="mb-1 text-sm text-neutral-400">Made with</p>
-            <select value={tool} onChange={(e) => setTool(e.target.value)} className={input}>
+            <select value={tool} onChange={(e) => { setTool(e.target.value); localStorage.setItem("sr_upload_tool", e.target.value); }} className={input}>
               <option value="">Pick the AI tool…</option>
               {TOOLS.map((t) => <option key={t}>{t}</option>)}
             </select>
