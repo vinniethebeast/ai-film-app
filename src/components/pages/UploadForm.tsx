@@ -10,6 +10,7 @@ import { MAIN_LABEL } from "@/lib/awards";
 import { track } from "@/lib/track";
 import TermsGate from "@/components/TermsGate";
 import ShareSheet from "@/components/ShareSheet";
+import { moveToSeries, seriesOfUser, videosOfSeries, type Series } from "@/lib/community";
 
 // Gratis je eigen AI-video posten (gemaakt met elke tool). Kans op Film of the Week.
 const MAX = 50 * 1024 * 1024;
@@ -76,6 +77,8 @@ export default function UploadForm() {
   const [err, setErr] = useState("");
   const [pct, setPct] = useState(0);
   const [cover, setCover] = useState(0);
+  const [mySeries, setMySeries] = useState<Series[]>([]);
+  const [seriesId, setSeriesId] = useState("");
   // Niet per ongeluk wegklikken tijdens het uploaden.
   const busy = step === "uploading" || step === "checking";
   useEffect(() => {
@@ -123,6 +126,12 @@ export default function UploadForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // Eigen series: een upload kan meteen de volgende aflevering worden.
+  const uid = user?.id;
+  useEffect(() => {
+    if (uid) seriesOfUser(uid).then(setMySeries).catch(() => {});
+  }, [uid]);
+
   const submit = async () => {
     if (!info) return;
     setErr("");
@@ -146,6 +155,12 @@ export default function UploadForm() {
       const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: [info.stills[cover], ...info.stills.filter((_, k) => k !== cover)].filter(Boolean) }) }).then((x) => x.json());
       if (f.error) throw new Error(f.error);
       track("upload", { target: r.id });
+      if (seriesId) {
+        const eps = await videosOfSeries(seriesId).catch(() => []);
+        const season = Math.max(1, ...eps.map((e) => e.season ?? 1));
+        const ep = Math.max(0, ...eps.filter((e) => (e.season ?? 1) === season).map((e) => e.episode ?? 0)) + 1;
+        await moveToSeries(r.id, seriesId, season, ep);
+      }
       setDone({ id: r.id, published: f.published });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");
@@ -185,9 +200,9 @@ export default function UploadForm() {
           )}
           <button onClick={() => { setDone(null); setInfo(null); setTitle(""); setDescription(""); setConfirm(false); }} className="rounded-md bg-neutral-800 px-5 py-2.5 font-semibold">Post another</button>
         </div>
-        <p className="mt-5 text-sm text-neutral-400">
+        {!seriesId && <p className="mt-5 text-sm text-neutral-400">
           Part of a series? <Link href="/dashboard" className="text-[#C6FF3D] underline">Add it to a series</Link> in your dashboard.
-        </p>
+        </p>}
       </main>
     );
 
@@ -245,6 +260,15 @@ export default function UploadForm() {
               {GENRES.map((g) => <option key={g}>{g}</option>)}
             </select>
           </div>
+          {mySeries.length > 0 && (
+            <div className="sm:col-span-2">
+              <p className="mb-1 text-sm text-neutral-400">Series (optional)</p>
+              <select value={seriesId} onChange={(e) => setSeriesId(e.target.value)} className={input}>
+                <option value="">Standalone film</option>
+                {mySeries.map((x) => <option key={x.id} value={x.id}>{x.title} · next episode</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <p className="mb-1 text-sm text-neutral-400">Made with</p>
             <select value={tool} onChange={(e) => setTool(e.target.value)} className={input}>
