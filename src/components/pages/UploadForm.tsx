@@ -10,7 +10,7 @@ import { MAIN_LABEL } from "@/lib/awards";
 import { track } from "@/lib/track";
 import TermsGate from "@/components/TermsGate";
 import ShareSheet from "@/components/ShareSheet";
-import { moveToSeries, seriesOfUser, videosOfSeries, type Series } from "@/lib/community";
+import { createSeries, moveToSeries, seriesOfUser, videosOfSeries, type Series } from "@/lib/community";
 
 // Gratis je eigen AI-video posten (gemaakt met elke tool). Kans op Film of the Week.
 const MAX = 50 * 1024 * 1024;
@@ -78,7 +78,8 @@ export default function UploadForm() {
   const [pct, setPct] = useState(0);
   const [cover, setCover] = useState(0);
   const [mySeries, setMySeries] = useState<Series[]>([]);
-  const [seriesId, setSeriesId] = useState("");
+  const [seriesId, setSeriesId] = useState(""); // "" = los, "new" = nieuwe serie
+  const [newSeries, setNewSeries] = useState("");
   // Niet per ongeluk wegklikken tijdens het uploaden.
   const busy = step === "uploading" || step === "checking";
   useEffect(() => {
@@ -155,11 +156,17 @@ export default function UploadForm() {
       const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: [info.stills[cover], ...info.stills.filter((_, k) => k !== cover)].filter(Boolean) }) }).then((x) => x.json());
       if (f.error) throw new Error(f.error);
       track("upload", { target: r.id });
-      if (seriesId) {
-        const eps = await videosOfSeries(seriesId).catch(() => []);
+      let sid = seriesId;
+      if (sid === "new") {
+        const c = newSeries.trim() ? await createSeries(newSeries.trim().slice(0, 80)) : null;
+        sid = c && "data" in c && c.data ? c.data.id : "";
+        if (c && "data" in c && c.data) { setMySeries((l) => [...l, c.data!]); setSeriesId(c.data.id); }
+      }
+      if (sid) {
+        const eps = await videosOfSeries(sid).catch(() => []);
         const season = Math.max(1, ...eps.map((e) => e.season ?? 1));
         const ep = Math.max(0, ...eps.filter((e) => (e.season ?? 1) === season).map((e) => e.episode ?? 0)) + 1;
-        await moveToSeries(r.id, seriesId, season, ep);
+        await moveToSeries(r.id, sid, season, ep);
       }
       setDone({ id: r.id, published: f.published });
     } catch (e) {
@@ -260,15 +267,17 @@ export default function UploadForm() {
               {GENRES.map((g) => <option key={g}>{g}</option>)}
             </select>
           </div>
-          {mySeries.length > 0 && (
-            <div className="sm:col-span-2">
-              <p className="mb-1 text-sm text-neutral-400">Series (optional)</p>
-              <select value={seriesId} onChange={(e) => setSeriesId(e.target.value)} className={input}>
-                <option value="">Standalone film</option>
-                {mySeries.map((x) => <option key={x.id} value={x.id}>{x.title} · next episode</option>)}
-              </select>
-            </div>
-          )}
+          <div className="sm:col-span-2">
+            <p className="mb-1 text-sm text-neutral-400">Series (optional)</p>
+            <select value={seriesId} onChange={(e) => setSeriesId(e.target.value)} className={input}>
+              <option value="">Standalone film</option>
+              {mySeries.map((x) => <option key={x.id} value={x.id}>{x.title} · next episode</option>)}
+              <option value="new">+ New series…</option>
+            </select>
+            {seriesId === "new" && (
+              <input value={newSeries} onChange={(e) => setNewSeries(e.target.value.slice(0, 80))} placeholder="Series title" className={`${input} mt-2`} />
+            )}
+          </div>
           <div>
             <p className="mb-1 text-sm text-neutral-400">Made with</p>
             <select value={tool} onChange={(e) => setTool(e.target.value)} className={input}>
