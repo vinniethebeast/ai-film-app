@@ -22,6 +22,7 @@ type Props = {
   featured?: boolean;
   award?: string | null; // bv. "Film of the Day"
   icon?: boolean; // alleen een rond deel-icoon
+  at?: () => number; // huidige plek in de film: "Start at 1:23" aanbieden
 };
 
 const links: { id: string; name: string; href: (u: string, t: string) => string }[] = [
@@ -39,6 +40,15 @@ const uploads: { id: string; name: string; url: string }[] = [
 export default function ShareSheet(p: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [at, setAt] = useState(0); // plek bij openen (seconden)
+  const [fromAt, setFromAt] = useState(false);
+  const show = () => {
+    const t = Math.floor(p.at?.() ?? 0);
+    setAt(t >= 5 ? t : 0);
+    setFromAt(false);
+    setOpen(true);
+  };
+  const path = fromAt && at ? `${p.path}${p.path.includes("?") ? "&" : "?"}t=${at}` : p.path;
   // Esc sluit het venster.
   useEffect(() => {
     if (!open) return;
@@ -58,14 +68,14 @@ export default function ShareSheet(p: Props) {
       maker: p.maker,
       studio: (platform === "tiktok" ? p.studio?.tiktok : platform === "instagram" ? p.studio?.instagram : platform === "youtube" ? p.studio?.youtube : null)
         ?? p.studio?.tiktok ?? p.studio?.instagram ?? p.studio?.youtube ?? null,
-      link: shareUrl(p.path, platform, p.handle),
+      link: shareUrl(path, platform, p.handle),
       theme: p.theme,
       featured: p.featured,
       award: p.award,
     });
 
   const copy = async (platform = "link") => {
-    await navigator.clipboard.writeText(platform === "link" ? shareUrl(p.path, "link", p.handle) : caption(platform));
+    await navigator.clipboard.writeText(platform === "link" ? shareUrl(path, "link", p.handle) : caption(platform));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
     track("share", { platform, target: p.target, by: p.handle });
@@ -128,7 +138,7 @@ export default function ShareSheet(p: Props) {
     <>
       {p.icon ? (
         <button
-          onClick={() => setOpen(true)}
+          onClick={show}
           aria-label={p.label ?? "Share"}
           title={p.label ?? "Share"}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/30 text-white hover:border-white hover:bg-black/50 md:h-12 md:w-12"
@@ -138,7 +148,7 @@ export default function ShareSheet(p: Props) {
           </svg>
         </button>
       ) : (
-        <button onClick={() => setOpen(true)} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">
+        <button onClick={show} className="rounded bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700">
           ↗ {p.label ?? "Share"}
         </button>
       )}
@@ -151,9 +161,15 @@ export default function ShareSheet(p: Props) {
             </div>
 
             <p className="mt-4 text-xs font-semibold uppercase text-neutral-500">Link</p>
+            {at > 0 && (
+              <label className="mt-2 flex items-center gap-2 text-sm text-neutral-300">
+                <input type="checkbox" checked={fromAt} onChange={(e) => setFromAt(e.target.checked)} />
+                Start at {Math.floor(at / 60)}:{String(at % 60).padStart(2, "0")}
+              </label>
+            )}
             <div className="mt-2 flex flex-wrap gap-2">
               {links.map((l) => (
-                <a key={l.id} href={l.href(shareUrl(p.path, l.id, p.handle), text)} target="_blank" rel="noopener noreferrer"
+                <a key={l.id} href={l.href(shareUrl(path, l.id, p.handle), text)} target="_blank" rel="noopener noreferrer"
                   onClick={() => track("share", { platform: l.id, target: p.target, by: p.handle })}
                   className="rounded bg-neutral-800 px-3 py-1.5 text-sm hover:bg-neutral-700">{l.name}</a>
               ))}

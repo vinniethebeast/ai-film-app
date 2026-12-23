@@ -28,7 +28,7 @@ type FsEl = HTMLDivElement & { webkitRequestFullscreen?: () => void };
 // Speler zonder gaten tussen scènes: twee video's om en om (de volgende clip staat al klaar),
 // eigen fullscreen op de hele speler zodat die blijft staan bij elke scène én elke volgende aflevering.
 export default function EpisodePlayer({
-  items, currentId, onChange, autoPlay = false, end, start = 0,
+  items, currentId, onChange, autoPlay = false, end, start = 0, timeRef,
 }: {
   items: PlayItem[];
   currentId: string;
@@ -36,6 +36,7 @@ export default function EpisodePlayer({
   autoPlay?: boolean;
   end?: ReactNode; // getoond als alles is afgespeeld
   start?: number; // beginpunt in seconden binnen het huidige item (bv. ?t= vanaf een social clip)
+  timeRef?: { current: number }; // huidige plek (seconden) voor "delen vanaf hier"
 }) {
   const box = useRef<HTMLDivElement>(null);
   const vA = useRef<HTMLVideoElement>(null);
@@ -489,6 +490,9 @@ export default function EpisodePlayer({
   const scenes = item?.scenes ?? [];
   const total = scenes.reduce((t, s) => t + s.seconds, 0);
   const elapsed = scenes.slice(0, cur.scene).reduce((t, s) => t + s.seconds, 0) + Math.min(time, scenes[cur.scene]?.seconds ?? 0);
+  useEffect(() => {
+    if (timeRef) timeRef.current = elapsed;
+  }, [timeRef, elapsed]);
   const hasNext = items.slice(idx + 1).some((x) => x.scenes.length);
   const nextUp = upNext ? items.find((x) => x.id === upNext.id) : undefined;
   const film = item?.look === "film";

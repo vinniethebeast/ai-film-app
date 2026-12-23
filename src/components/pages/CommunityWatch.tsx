@@ -48,6 +48,7 @@ export default function CommunityWatch() {
   const id = playing ?? routeId;
   const [v, setV] = useState<CommunityVideo | null | undefined>(undefined);
   const counted = useRef(new Set<string>());
+  const timeRef = useRef(0);
   const { user } = useUser();
   const [likes, setLikes] = useState(0);
   const [awardLabels, setAwardLabels] = useState<string[]>([]);
@@ -142,13 +143,13 @@ export default function CommunityWatch() {
             <p className="font-bold">🎉 Your film is live!</p>
             <p className="text-sm text-neutral-300">Share it now: the best rated film of the week becomes {MAIN_LABEL} and is featured on our socials.</p>
             <div className="mt-3">
-              <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme}
+              <ShareSheet at={() => timeRef.current} path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme}
                 studio={v.profiles?.socials} label="Share for votes" kicker="Vote for my film" clips={clips} />
             </div>
           </div>
         )}
         {fromClip && playerId === routeId && (
-          <p className="mb-2 text-sm font-semibold text-[#C6FF3D]">▶ Continuing where the clip stopped</p>
+          <p className="mb-2 text-sm font-semibold text-[#C6FF3D]">▶ Starting at {clock(startAt)}</p>
         )}
         {!fromClip && resume > 0 && playerId === routeId && restart === 0 && (
           <p className="mb-2 text-sm text-neutral-300">
@@ -156,7 +157,7 @@ export default function CommunityWatch() {
             <button onClick={() => setRestart(1)} className="font-semibold text-[#C6FF3D] hover:underline">Start over</button>
           </p>
         )}
-        <EpisodePlayer key={`${routeId}:${restart}`} items={items} currentId={playerId} onChange={go} autoPlay start={playerId === routeId ? startAt : 0}
+        <EpisodePlayer key={`${routeId}:${restart}`} timeRef={timeRef} items={items} currentId={playerId} onChange={go} autoPlay start={playerId === routeId ? startAt : 0}
           end={teaser && !made ? (
             <div className="max-w-sm">
               <p className="text-xs font-bold uppercase tracking-widest text-rose-400">Teaser · {serie?.title ?? "Series"}</p>
@@ -275,7 +276,7 @@ export default function CommunityWatch() {
               </div>
             )}
             <div className="mt-3">
-              <ShareSheet path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} award={awardLabels[0]}
+              <ShareSheet at={() => timeRef.current} path={`/v/${v.id}`} title={v.title} handle={v.profiles?.handle} target={`video:${v.id}`} maker={makerName(v)} theme={v.theme} studio={v.profiles?.socials} award={awardLabels[0]}
                 kicker={serie ? `${serie.title} · ${teaser ? `Teaser E${v.episode}` : epLabel(v)}` : undefined}
                 clips={clips} />
             </div>
