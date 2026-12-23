@@ -185,6 +185,9 @@ export default function UploadForm() {
           )}
           <button onClick={() => { setDone(null); setInfo(null); setTitle(""); setDescription(""); setConfirm(false); }} className="rounded-md bg-neutral-800 px-5 py-2.5 font-semibold">Post another</button>
         </div>
+        <p className="mt-5 text-sm text-neutral-400">
+          Part of a series? <Link href="/dashboard" className="text-[#C6FF3D] underline">Add it to a series</Link> in your dashboard.
+        </p>
       </main>
     );
 
