@@ -43,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-neutral-950 text-white">
+        <link rel="search" type="application/opensearchdescription+xml" title="Seedreel" href="/opensearch.xml" />
         <a href="#content" className="sr-only z-[100] rounded bg-[#C6FF3D] px-4 py-2 font-bold text-black focus:not-sr-only focus:fixed focus:px-4 focus:py-2 focus:left-3 focus:top-3">Skip to content</a>
         <Header />
         <div id="content" tabIndex={-1} className="outline-none">{children}</div>
