@@ -139,9 +139,20 @@ export default function SearchView() {
         </div>
         </>
       ) : (
-        <p className="mt-6 text-neutral-400">
-          Nothing found for “{q}”. <Link href="/studio" className="text-[#C6FF3D] underline">Make it yourself?</Link>
-        </p>
+        <>
+          <p className="mt-6 text-neutral-400">
+            Nothing found for “{q}”. <Link href="/studio" className="text-[#C6FF3D] underline">Make it yourself?</Link>
+          </p>
+          {/* Geen doodlopende pagina: populaire titels als alternatief. */}
+          {cat.all.some((t) => !t.demo) && (
+            <>
+              <p className="mt-6 text-sm text-neutral-500">Popular on Seedreel</p>
+              <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 md:gap-x-3 lg:grid-cols-4 xl:grid-cols-5">
+                {[...cat.all].filter((t) => !t.demo).sort(byPopular).slice(0, 10).map((t) => <TitleCard key={t.key} t={t} grid />)}
+              </div>
+            </>
+          )}
+        </>
       )}
     </main>
   );
