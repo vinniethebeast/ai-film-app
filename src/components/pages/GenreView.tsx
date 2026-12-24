@@ -43,6 +43,7 @@ export default function GenreView() {
           {cat && !series.length && !films.length && (
             <p className="mt-6 text-neutral-400">
               Nothing in {genre} yet. <Link href="/films" className="underline">Browse all films</Link>
+              {" "}or <Link href="/upload" className="font-semibold text-[#C6FF3D] underline">post the first {genre} video</Link>.
             </p>
           )}
         </section>
