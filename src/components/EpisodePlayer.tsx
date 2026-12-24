@@ -56,6 +56,7 @@ export default function EpisodePlayer({
   const lastSave = useRef(0);
   const armed = useRef(false);
   const lastTap = useRef<{ t: number; side: number } | null>(null);
+  const [flash, setFlash] = useState<1 | -1 | null>(null); // korte ⏪/⏩ na dubbel tikken
   const timers = useRef<{ hide?: ReturnType<typeof setTimeout>; click?: ReturnType<typeof setTimeout>; next?: ReturnType<typeof setInterval> }>({});
 
   const [cur, setCur] = useState<Slot>({ id: currentId, scene: 0 });
@@ -585,6 +586,8 @@ export default function EpisodePlayer({
               clearTimeout(timers.current.click);
               lastTap.current = null;
               skip(side as 1 | -1);
+              setFlash(side as 1 | -1);
+              setTimeout(() => setFlash(null), 600);
               return;
             }
             lastTap.current = { t: now, side };
@@ -597,6 +600,11 @@ export default function EpisodePlayer({
           }}
         />
 
+        {flash && (
+          <div className={`pointer-events-none absolute inset-y-0 z-[4] flex w-1/3 items-center justify-center ${flash < 0 ? "left-0" : "right-0"}`}>
+            <span className="rounded-full bg-black/50 px-4 py-3 text-2xl">{flash < 0 ? "⏪" : "⏩"}</span>
+          </div>
+        )}
         {waiting && !paused && (
           <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
             <span className="h-10 w-10 animate-spin rounded-full border-4 border-white/20 border-t-white" />
