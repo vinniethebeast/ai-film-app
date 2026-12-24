@@ -427,6 +427,7 @@ export default function EpisodePlayer({
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable='true']")) return;
       const k = e.key.toLowerCase();
+      if ((k === "arrowleft" || k === "arrowright") && t?.closest("[role='slider']")) return; // de tijdlijn zelf verschuift 5 s
       if ((k === " " && !t?.closest("button, a")) || k === "k") {
         e.preventDefault();
         toggle();
@@ -645,7 +646,15 @@ export default function EpisodePlayer({
         )}
 
         <div className={`absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-black/85 to-transparent px-3 pb-1.5 pt-10 transition-opacity duration-300 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-          <div ref={bar} onClick={seek} className="group flex h-4 cursor-pointer items-center gap-[2px]" title={scenes.length > 1 ? `${scenes.length} scenes` : undefined}>
+          <div ref={bar} onClick={seek} role="slider" tabIndex={0} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(elapsed)} aria-valuetext={`${clock(elapsed)} of ${clock(total)}`}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                e.stopPropagation();
+                seekFrac((elapsed + (e.key === "ArrowRight" ? 5 : -5)) / Math.max(1, total));
+              }
+            }}
+            className="group flex h-4 cursor-pointer items-center gap-[2px] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF3D]" title={scenes.length > 1 ? `${scenes.length} scenes` : undefined}>
             {scenes.map((s, i) => (
               <div key={i} className="relative h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover:h-1.5" style={{ flexGrow: s.seconds, flexBasis: 0 }}>
                 <div className="absolute inset-y-0 left-0 bg-rose-500"
