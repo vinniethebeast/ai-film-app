@@ -55,6 +55,7 @@ export default function EpisodePlayer({
   const unlocked = useRef(false);
   const lastSave = useRef(0);
   const armed = useRef(false);
+  const lastTap = useRef<{ t: number; side: number } | null>(null);
   const timers = useRef<{ hide?: ReturnType<typeof setTimeout>; click?: ReturnType<typeof setTimeout>; next?: ReturnType<typeof setInterval> }>({});
 
   const [cur, setCur] = useState<Slot>({ id: currentId, scene: 0 });
@@ -572,8 +573,23 @@ export default function EpisodePlayer({
             if (e.pointerType === "mouse") {
               clearTimeout(timers.current.click);
               timers.current.click = setTimeout(toggle, 220);
-            } else if (!show) poke();
-            else if (started) toggle();
+              return;
+            }
+            // Telefoon: dubbel tikken links/rechts = vorige/volgende scène (zoals YouTube).
+            const r = e.currentTarget.getBoundingClientRect();
+            const side = e.clientX < r.left + r.width / 3 ? -1 : e.clientX > r.right - r.width / 3 ? 1 : 0;
+            const single = () => (!show ? poke() : started ? toggle() : undefined);
+            if (!side || !started) return single();
+            const now = Date.now();
+            if (lastTap.current && now - lastTap.current.t < 300 && lastTap.current.side === side) {
+              clearTimeout(timers.current.click);
+              lastTap.current = null;
+              skip(side as 1 | -1);
+              return;
+            }
+            lastTap.current = { t: now, side };
+            clearTimeout(timers.current.click);
+            timers.current.click = setTimeout(single, 260);
           }}
           onDoubleClick={() => {
             clearTimeout(timers.current.click);
