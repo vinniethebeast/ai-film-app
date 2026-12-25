@@ -35,6 +35,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0B0B0E",
+  colorScheme: "dark", // donkere scrollbalken, keuzelijsten en vinkjes van de browser
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
