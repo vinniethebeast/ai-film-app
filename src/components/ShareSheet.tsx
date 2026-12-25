@@ -157,6 +157,7 @@ export default function ShareSheet(p: Props) {
           <div className="w-full max-w-md rounded-xl bg-neutral-900 p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">Share “{p.title}”</h3>
+              <span role="status" aria-live="polite" className="sr-only">{copied || embedded ? "Copied to clipboard" : ""}</span>
               <button onClick={() => setOpen(false)} aria-label="Close" className="text-neutral-400">✕</button>
             </div>
 
