@@ -3,7 +3,7 @@ import { admin, userFromRequest } from "@/lib/server/admin";
 import { imagesSexual, issueStrike } from "@/lib/server/moderate";
 import { notifyNewVideo } from "@/lib/server/push";
 import { ADMIN_ID } from "@/lib/creators";
-import { TRUSTED_AFTER, approvedUploads } from "@/lib/server/uploads";
+import { TRUSTED_AFTER, UPLOAD_MAX_BYTES, approvedUploads } from "@/lib/server/uploads";
 
 // Stap 2: bestand staat in de opslag. Beeldcheck op 3 stills uit de video, dan online of naar de beheerder.
 export async function POST(req: Request, ctx: RouteContext<"/api/upload/[id]">) {
@@ -18,6 +18,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/upload/[id]">) 
   const url = db.storage.from("videos").getPublicUrl(path).data.publicUrl;
   const head = await fetch(url, { method: "HEAD" }).catch(() => null);
   if (!head?.ok) return NextResponse.json({ error: "The video didn’t arrive. Try again." }, { status: 400 });
+  // De browser gaf de grootte zelf op: hier echt controleren (de upload-link heeft geen limiet).
+  const bytes = Number(head.headers.get("content-length") || 0);
+  if (bytes > UPLOAD_MAX_BYTES * 1.02) {
+    await db.storage.from("videos").remove([path]);
+    await db.from("videos").delete().eq("id", id);
+    return NextResponse.json({ error: "Video too big (max 50 MB). Export at 1080p or shorter." }, { status: 400 });
+  }
 
   // Stills (JPEG data-URL's) uit de browser opslaan.
   const b = await req.json().catch(() => ({}));
