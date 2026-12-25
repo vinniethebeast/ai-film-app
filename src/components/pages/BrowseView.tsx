@@ -108,6 +108,7 @@ export default function BrowseView({ kind }: { kind: "series" | "films" }) {
               <Link href={base} className="underline">
                 See all {name.toLowerCase()}
               </Link>
+              {" "}or <Link href="/upload" className="font-semibold text-[#C6FF3D] underline">post yours</Link>.
             </p>
           )}
         </section>
