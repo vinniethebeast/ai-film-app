@@ -140,7 +140,7 @@ export default function Dashboard() {
           ))}
           <div className="flex gap-2">
             <input value={newSerie} onChange={(e) => setNewSerie(e.target.value)} maxLength={80} placeholder="New series…" className="rounded bg-neutral-800 px-3 py-1.5 text-sm" />
-            <button onClick={addSerie} className="rounded bg-white px-3 text-sm font-bold text-black">+</button>
+            <button onClick={addSerie} aria-label="Add series" className="rounded bg-white px-3 text-sm font-bold text-black">+</button>
           </div>
         </div>
         <p className="mt-2 text-xs text-neutral-500">Below, set the series and season for each film.</p>

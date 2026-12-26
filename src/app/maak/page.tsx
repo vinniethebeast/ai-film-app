@@ -201,7 +201,7 @@ export default function Maak() {
                       {m.durations.map((d) => <option key={d} value={d}>{d} sec</option>)}
                     </select>
                     {scenes.length > 1 && (
-                      <button type="button" onClick={() => setScenes(scenes.filter((_, n) => n !== i))} className="text-neutral-400 hover:text-rose-400">✕</button>
+                      <button type="button" onClick={() => setScenes(scenes.filter((_, n) => n !== i))} aria-label="Remove scene" className="text-neutral-400 hover:text-rose-400">✕</button>
                     )}
                   </div>
                 </div>

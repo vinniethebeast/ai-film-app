@@ -34,7 +34,7 @@ export default function ReportButton({ videoId }: { videoId: string }) {
     <div className="mt-3 w-full rounded-lg border border-neutral-800 bg-neutral-900 p-4 text-sm">
       <div className="flex items-center justify-between">
         <p className="font-bold">Report this film</p>
-        <button onClick={() => setOpen(false)} className="text-neutral-400">✕</button>
+        <button onClick={() => setOpen(false)} aria-label="Close" className="text-neutral-400">✕</button>
       </div>
       {msg && !reason ? <p className="mt-2 text-emerald-400">{msg}</p> : (
         <>

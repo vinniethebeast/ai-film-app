@@ -365,7 +365,7 @@ export default function StudioEditor() {
                     </span>
                   ) : (
                     <button onClick={() => (sc.url || sc.stills.length ? setAsk(`del-${sc.id}`) : update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) }))}
-                      className="px-2 text-neutral-400 hover:text-rose-400" title="Delete scene">✕</button>
+                      className="px-2 text-neutral-400 hover:text-rose-400" title="Delete scene" aria-label="Delete scene">✕</button>
                   )
                 )}
               </div>
