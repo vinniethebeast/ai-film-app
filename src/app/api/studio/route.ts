@@ -51,6 +51,20 @@ export async function POST(req: Request) {
     }
   }
 
+  // Kopie van een eigen concept (andere versie proberen): alle scènes met hun beelden en clips gaan mee.
+  // Kosten blijven bij het origineel (al betaald), de kopie begint op $0.
+  if (body.copy_of) {
+    const { data: src } = await db.from("videos").select("*").eq("id", body.copy_of).eq("user_id", user.id).maybeSingle();
+    if (!src) return NextResponse.json({ error: "Draft not found." }, { status: 404 });
+    const scenes = ((src.scenes ?? []) as Record<string, unknown>[]).map(normScene)
+      .map((s) => ({ ...s, id: sceneId(), request_id: undefined, endpoint: undefined, status: s.status === "bezig" ? (s.url ? "klaar" : "leeg") : s.status }));
+    const st = { ...((src.studio ?? {}) as Record<string, unknown>) };
+    delete st.archived;
+    delete st.rev;
+    delete st.review;
+    start = { scenes, studio: st, description: src.description };
+  }
+
   const { data, error } = await db.from("videos").insert({
     user_id: user.id, title, theme, description: String(body.description ?? "").slice(0, 500),
     prompt: "Studio", model: "Studio (Nano Banana Pro + Veo 3.1 / Kling 3 Pro)", quality: "studio", status: "concept",

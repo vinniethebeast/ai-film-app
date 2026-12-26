@@ -75,6 +75,14 @@ export default function StudioHome() {
                   <span className="font-semibold">{d.title}</span>
                   <span className="text-sm text-neutral-400">{d.scenes?.length ?? 0} scenes · ${Number(d.cost_usd ?? 0).toFixed(2)} spent</span>
                 </Link>
+                <button disabled={busy} title="Make a copy to try another version"
+                  onClick={async () => {
+                    setBusy(true);
+                    const r = await studioApi<{ id: string }>("", "POST", { title: `${d.title} (copy)`.slice(0, 80), theme: d.theme, copy_of: d.id });
+                    setBusy(false);
+                    if (!r.error && r.data) router.push(`/studio/${r.data.id}`);
+                  }}
+                  className="rounded bg-neutral-800 px-3 py-2 text-sm hover:bg-neutral-700 disabled:opacity-50">⧉ Copy</button>
                 <ConfirmButton label="Remove" question="Remove this draft?" onConfirm={async () => {
                   const r = await studioApi(`/${d.id}`, "DELETE");
                   if (r.error) return r.error;
