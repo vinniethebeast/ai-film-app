@@ -104,6 +104,21 @@ export default function StudioEditor() {
     if (r.error) setError(r.error);
     setSaved(true);
   }
+  // Ctrl/Cmd+S: direct opslaan in plaats van de browser "pagina opslaan".
+  const flushRef = useRef(flush);
+  useEffect(() => {
+    flushRef.current = flush;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        flushRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const setScene = (sid: string, patch: Partial<StudioScene>) =>
     d && update({ ...d, scenes: d.scenes.map((s) => (s.id === sid ? { ...s, ...patch } : s)) });
 
