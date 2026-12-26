@@ -86,7 +86,7 @@ export default function SceneImporter({ draftId, userId, disabled, before, onDon
                           // eslint-disable-next-line @next/next/no-img-element
                           <img loading="lazy" decoding="async" src={s.still} alt="" className="aspect-video w-full object-cover" />
                         ) : (
-                          <video src={`${s.url}#t=1`} preload="metadata" muted className="aspect-video w-full object-cover" />
+                          <video playsInline src={`${s.url}#t=1`} preload="metadata" muted className="aspect-video w-full object-cover" />
                         )}
                         <span className="absolute bottom-0.5 right-1 rounded bg-black/70 px-1 text-[10px]">{s.seconds}s</span>
                         {on && <span className="absolute left-1 top-0.5 text-sm">✓</span>}

@@ -32,7 +32,7 @@ export default function UploadReview() {
       <ul className="mt-3 space-y-3">
         {list.map((u) => (
           <li key={u.id} className="flex flex-wrap gap-4 rounded-lg bg-neutral-800 p-3">
-            {u.video_url && <video src={u.video_url} controls preload="metadata" className="aspect-video w-72 rounded bg-black" />}
+            {u.video_url && <video playsInline src={u.video_url} controls preload="metadata" className="aspect-video w-72 rounded bg-black" />}
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{u.title}</p>
               <p className="text-xs text-neutral-400">

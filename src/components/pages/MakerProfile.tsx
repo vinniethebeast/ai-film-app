@@ -118,7 +118,7 @@ export default function MakerProfile() {
           <ul className="mt-3 divide-y divide-neutral-800">
             {[...list].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((v) => (
               <li key={v.id} className="flex items-center gap-3 py-2">
-                {v.video_url && <video src={`${v.video_url}#t=1`} preload="metadata" muted className="aspect-video w-24 shrink-0 rounded object-cover" />}
+                {v.video_url && <video playsInline src={`${v.video_url}#t=1`} preload="metadata" muted className="aspect-video w-24 shrink-0 rounded object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{v.title}</p>
                   <p className="text-xs text-neutral-500">
@@ -143,7 +143,7 @@ export default function MakerProfile() {
               return (
                 <Link key={se.id} href={`/serie/${se.id}`} className="group block w-64 md:w-72">
                   <div className="relative aspect-video overflow-hidden rounded-md bg-neutral-800 ring-rose-500 group-hover:ring-2">
-                    {cover && <video src={`${cover.video_url}#t=1`} preload="metadata" muted className="h-full w-full object-cover" />}
+                    {cover && <video playsInline src={`${cover.video_url}#t=1`} preload="metadata" muted className="h-full w-full object-cover" />}
                     <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 text-xs font-black text-black">SERIES</span>
                   </div>
                   <h3 className="mt-2 truncate font-semibold">{se.title}</h3>

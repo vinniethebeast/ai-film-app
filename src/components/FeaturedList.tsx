@@ -18,7 +18,7 @@ function Row({ r, fotd }: { r: Ranked; fotd?: boolean }) {
   const { v, s } = r;
   return (
     <li className={`flex flex-wrap items-center gap-4 rounded-lg p-3 ${fotd ? "border border-amber-400/40 bg-amber-500/10" : "bg-neutral-800"}`}>
-      {v.video_url && <video src={`${v.video_url}#t=1`} preload="metadata" muted className="aspect-video w-32 rounded object-cover" />}
+      {v.video_url && <video playsInline src={`${v.video_url}#t=1`} preload="metadata" muted className="aspect-video w-32 rounded object-cover" />}
       <div className="min-w-0 flex-1">
         {fotd && <p className="text-xs font-bold uppercase tracking-widest text-amber-400">🏆 {MAIN_LABEL}</p>}
         <Link href={`/v/${v.id}`} className="font-semibold hover:underline">{v.title}</Link>
