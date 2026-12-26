@@ -72,7 +72,18 @@ export default function StudioHome() {
             {drafts.map((d) => (
               <li key={d.id} className="flex items-center gap-3">
                 <Link href={`/studio/${d.id}`} className="flex flex-1 justify-between rounded bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
-                  <span className="font-semibold">{d.title}</span>
+                  <span className="flex min-w-0 items-center gap-3">
+                    {(() => {
+                      const sc = (d.scenes ?? []) as { still?: string; stills?: string[] }[];
+                      const img = sc.map((x) => x.still ?? x.stills?.[0]).find(Boolean);
+                      // eslint-disable-next-line @next/next/no-img-element
+                      return img ? <img src={img} alt="" loading="lazy" className="h-9 w-16 shrink-0 rounded object-cover" /> : <span className="h-9 w-16 shrink-0 rounded bg-neutral-800" />;
+                    })()}
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{d.title}</span>
+                      <span className="block text-xs text-neutral-500">Started {new Date(d.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
+                    </span>
+                  </span>
                   <span className="text-sm text-neutral-400">{d.scenes?.length ?? 0} scenes · ${Number(d.cost_usd ?? 0).toFixed(2)} spent</span>
                 </Link>
                 <button disabled={busy} title="Make a copy to try another version"
