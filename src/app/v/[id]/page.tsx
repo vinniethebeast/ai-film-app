@@ -47,7 +47,8 @@ async function VideoLd({ params }: { params: Promise<{ id: string }> }) {
     ...(image ? { thumbnailUrl: [image] } : {}),
     uploadDate: v.created_at,
     duration: `PT${lengthOf(v)}S`,
-    embedUrl: `${SITE_URL}/v/${v.id}`,
+    embedUrl: `${SITE_URL}/embed/${v.id}`,
+    ...(v.video_url ? { contentUrl: v.video_url } : {}),
     interactionStatistic: { "@type": "InteractionCounter", interactionType: { "@type": "WatchAction" }, userInteractionCount: v.views ?? 0 },
     ...(v.profiles?.handle ? { creator: { "@type": "Person", name: v.profiles.name || v.profiles.handle, url: `${SITE_URL}/@${v.profiles.handle}` } } : {}),
   };
