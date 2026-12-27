@@ -76,6 +76,7 @@ export default function UploadForm() {
   const [confirm, setConfirm] = useState(false);
   const [step, setStep] = useState<"" | "reading" | "uploading" | "checking">("");
   const [err, setErr] = useState("");
+  const [drag, setDrag] = useState(false);
   const [pct, setPct] = useState(0);
   const [cover, setCover] = useState(0);
   const [mySeries, setMySeries] = useState<Series[]>([]);
@@ -222,9 +223,16 @@ export default function UploadForm() {
       <p className="mt-2 text-neutral-300">Made with Sora, Veo, Kling or any other tool. Viewers rate it; the best one becomes <b>{MAIN_LABEL}</b> and gets posted on our TikTok, Instagram and YouTube.</p>
 
       <label
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f && f.type.startsWith("video/")) pick(f); }}
-        className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-700 p-6 text-center hover:border-[#C6FF3D]">
+        onDragOver={(e) => { e.preventDefault(); if (!drag) setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f && f.type.startsWith("video/")) pick(f);
+          else if (f) setErr("That’s not a video. Drop an MP4, WebM or MOV file.");
+        }}
+        className={`mt-6 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center hover:border-[#C6FF3D] ${drag ? "border-[#C6FF3D] bg-[#C6FF3D]/5" : "border-neutral-700"}`}>
         {info ? (
           <video src={info.preview} controls playsInline className="max-h-72 rounded" />
         ) : (
