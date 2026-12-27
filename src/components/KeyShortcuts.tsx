@@ -9,6 +9,7 @@ const KEYS: [string, string][] = [
   ["F", "Fullscreen"],
   ["M", "Mute"],
   ["← →", "Previous / next scene"],
+  ["J / L", "Back / forward 10 s"],
   ["0 – 9", "Jump to 0–90%"],
   ["Ctrl/⌘ + S", "Save (Studio)"],
   ["?", "Show these shortcuts"],

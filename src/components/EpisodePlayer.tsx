@@ -419,7 +419,8 @@ export default function EpisodePlayer({
     };
   }, [pseudo]);
 
-  // Toetsen: spatie/k, f, m, pijltjes (alleen als je met de speler bezig bent).
+  const jumpRef = useRef<(d: number) => void>(() => {});
+  // Toetsen: spatie/k, f, m, j/l, pijltjes (alleen als je met de speler bezig bent).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!armed.current && !fs && !pseudo) return;
@@ -439,7 +440,8 @@ export default function EpisodePlayer({
       } else if (k === "arrowleft") {
         e.preventDefault();
         skip(-1);
-      } else if (/^[0-9]$/.test(k)) seekFrac(Number(k) / 10); // 0-9: naar 0-90% (zoals YouTube)
+      } else if (k === "j" || k === "l") jumpRef.current(k === "l" ? 10 : -10); // 10 s, zoals YouTube
+      else if (/^[0-9]$/.test(k)) seekFrac(Number(k) / 10); // 0-9: naar 0-90% (zoals YouTube)
       else if (k === "escape" && pseudo) setPseudo(false);
     };
     window.addEventListener("keydown", onKey);
@@ -493,6 +495,9 @@ export default function EpisodePlayer({
   const scenes = item?.scenes ?? [];
   const total = scenes.reduce((t, s) => t + s.seconds, 0);
   const elapsed = scenes.slice(0, cur.scene).reduce((t, s) => t + s.seconds, 0) + Math.min(time, scenes[cur.scene]?.seconds ?? 0);
+  useEffect(() => {
+    jumpRef.current = (d: number) => seekFrac((elapsed + d) / Math.max(1, total));
+  });
   useEffect(() => {
     if (timeRef) timeRef.current = elapsed;
   }, [timeRef, elapsed]);
