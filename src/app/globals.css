@@ -16,7 +16,9 @@ body {
 }
 
 /* Toetsenbordgebruikers: duidelijke focusrand in merkgroen (muisklikken tonen niets). */
-:focus-visible {
-  outline: 2px solid #C6FF3D;
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid #C6FF3D;
+    outline-offset: 2px;
+  }
 }
