@@ -168,6 +168,11 @@ export default function CommunityWatch() {
             // Einde van de film: kijkers omzetten in makers (meer content + Studio-inkomsten).
             <div className="max-w-sm">
               <p className="text-xs font-bold uppercase tracking-widest text-[#F5C542]">🏆 {MAIN_LABEL}</p>
+              <button onClick={async () => {
+                track("end_rate", { target: v.id }).catch(() => {});
+                if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+                setTimeout(() => document.getElementById("rate")?.scrollIntoView({ behavior: "smooth" }), 150);
+              }} className="mb-3 rounded-md bg-white/10 px-4 py-1.5 text-sm font-bold hover:bg-white/20">⭐ Rate this film</button>
               <p className="mt-1 text-lg font-bold">Liked it? Make your own AI video.</p>
               <div className="mt-3 flex flex-col items-center gap-2">
                 <Link href="/studio" onClick={() => track("end_cta", { target: v.id }).catch(() => {})}
@@ -281,7 +286,7 @@ export default function CommunityWatch() {
                 clips={clips} />
             </div>
             <div className="mt-3"><ReportButton videoId={v.id} /></div>
-            <div className="mt-4">
+            <div id="rate" className="mt-4 scroll-mt-20">
               <ReviewPanel video={{ id: v.id, publiek: 0, kenner: 0, stemmen: 0 }} />
             </div>
           </>
