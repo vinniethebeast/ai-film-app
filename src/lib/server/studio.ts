@@ -29,6 +29,7 @@ export type StudioMeta = {
   look_line?: string; voices?: Record<string, string>; storyboard_ok?: boolean;
   cast?: (Character & { id?: string; consent_at?: string; from_photo?: boolean })[]; // eigen personages van een losse film (geen serie)
   archived?: boolean; // concept weggegooid door de maker (blijft bestaan voor kosten)
+  trash?: StudioScene[]; // laatst verwijderde scènes met beelden/clip (ongedaan maken, max 3)
   props?: { name: string; image_url: string }[]; // vaste objecten/locaties (bv. hetzelfde schip): een beeld uit dit project als referentie
 };
 

@@ -62,6 +62,7 @@ export async function POST(req: Request) {
     delete st.archived;
     delete st.rev;
     delete st.review;
+    delete st.trash;
     start = { scenes, studio: st, description: src.description };
   }
 

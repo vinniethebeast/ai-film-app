@@ -36,6 +36,7 @@ export default function StudioEditor() {
   const [castKey, setCastKey] = useState(0);
   const [batch, setBatch] = useState<{ label: string; done: number; total: number } | null>(null);
   const [ask, setAsk] = useState<string | null>(null); // welke bevestiging open staat
+  const [undo, setUndo] = useState<{ scene: StudioScene; idx: number } | null>(null); // laatst verwijderde scène
   const stop = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -119,6 +120,16 @@ export default function StudioEditor() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  function delScene(sc: StudioScene, idx: number) {
+    if (!d) return;
+    update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) });
+    setUndo({ scene: sc, idx });
+  }
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 10000);
+    return () => clearTimeout(t);
+  }, [undo]);
   const setScene = (sid: string, patch: Partial<StudioScene>) =>
     d && update({ ...d, scenes: d.scenes.map((s) => (s.id === sid ? { ...s, ...patch } : s)) });
 
@@ -209,6 +220,19 @@ export default function StudioEditor() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 md:px-8">
       <TermsGate />
+      {undo && (
+        <div role="status" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-neutral-800 px-4 py-2 text-sm shadow-lg">
+          Scene deleted
+          <button className="font-bold text-[#C6FF3D]" onClick={() => {
+            if (d && d.scenes.length < MAX_STUDIO_SCENES) {
+              const s = [...d.scenes];
+              s.splice(Math.min(undo.idx, s.length), 0, undo.scene);
+              update({ ...d, scenes: s });
+            }
+            setUndo(null);
+          }}>Undo</button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex-1">
           <Link href="/studio" className="text-sm text-neutral-400 hover:underline">← Studio</Link>
@@ -350,21 +374,21 @@ export default function StudioEditor() {
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">Scene {idx + 1}</h2>
               <div className="flex items-center gap-2 text-sm">
-                <button disabled={idx === 0} onClick={() => { const s = [...d.scenes]; [s[idx - 1], s[idx]] = [s[idx], s[idx - 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move up">↑</button>
-                <button disabled={idx === d.scenes.length - 1} onClick={() => { const s = [...d.scenes]; [s[idx + 1], s[idx]] = [s[idx], s[idx + 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move down">↓</button>
+                <button disabled={idx === 0} onClick={() => { const s = [...d.scenes]; [s[idx - 1], s[idx]] = [s[idx], s[idx - 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move up" aria-label="Move scene up">↑</button>
+                <button disabled={idx === d.scenes.length - 1} onClick={() => { const s = [...d.scenes]; [s[idx + 1], s[idx]] = [s[idx], s[idx + 1]]; update({ ...d, scenes: s }); }} className="px-2 disabled:opacity-30" title="Move down" aria-label="Move scene down">↓</button>
                 {d.scenes.length < MAX_STUDIO_SCENES && (
                   <button onClick={() => { const s = [...d.scenes]; s.splice(idx + 1, 0, { ...newScene(), image_prompt: sc.image_prompt, prompt: sc.prompt, seconds: sc.seconds, engine: sc.engine }); update({ ...d, scenes: s }); }}
-                    className="px-2 text-neutral-400 hover:text-white" title="Duplicate scene (same text, new images), e.g. for another angle">⧉</button>
+                    className="px-2 text-neutral-400 hover:text-white" title="Duplicate scene (same text, new images), e.g. for another angle" aria-label="Duplicate scene">⧉</button>
                 )}
                 {d.scenes.length > 1 && sc.id !== lastReady && (
                   ask === `del-${sc.id}` ? (
                     <span className="flex items-center gap-2 rounded bg-rose-600/15 px-2 py-0.5 text-xs">
                       Delete this scene{sc.url ? " and its clip" : ""}?
-                      <button onClick={() => { setAsk(null); update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) }); }} className="font-bold text-rose-300">Delete</button>
+                      <button onClick={() => { setAsk(null); delScene(sc, idx); }} className="font-bold text-rose-300">Delete</button>
                       <button onClick={() => setAsk(null)} className="text-neutral-400">Cancel</button>
                     </span>
                   ) : (
-                    <button onClick={() => (sc.url || sc.stills.length ? setAsk(`del-${sc.id}`) : update({ ...d, scenes: d.scenes.filter((s) => s.id !== sc.id) }))}
+                    <button onClick={() => (sc.url || sc.stills.length ? setAsk(`del-${sc.id}`) : delScene(sc, idx))}
                       className="px-2 text-neutral-400 hover:text-rose-400" title="Delete scene" aria-label="Delete scene">✕</button>
                   )
                 )}

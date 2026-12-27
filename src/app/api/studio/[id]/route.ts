@@ -70,7 +70,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
       const out: Record<string, unknown> = { ...patch };
       if (Array.isArray(body.scenes)) {
         // Alleen tekstvelden en volgorde overnemen; gegenereerde beelden/video's komen uit de database.
-        const old = new Map(row.scenes.map((s) => [s.id, s]));
+        // Ook recent verwijderde scènes, zodat "Undo" beelden en clip terugzet.
+        const trash = row.studio.trash ?? [];
+        const old = new Map([...trash, ...row.scenes].map((s) => [s.id, s]));
         // Nieuwe scène: het id van de browser houden (anders klopt "Make image" pas na herladen), mits geldig en uniek.
         const seen = new Set<string>();
         const scenes: StudioScene[] = body.scenes.slice(0, MAX_STUDIO_SCENES).map((s: Partial<StudioScene>) => {
@@ -94,10 +96,14 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/studio/[id]">)
         }
         out.scenes = scenes;
         Object.assign(out, syncPublished(row.status, scenes));
+        const kept = new Set(scenes.map((s) => s.id));
+        const gone = [...trash, ...row.scenes].filter((s) => !kept.has(s.id) && (s.url || s.stills?.length));
+        const nextTrash = [...new Map(gone.map((s) => [s.id, s])).values()].slice(-3);
+        if (nextTrash.length || trash.length) out.studio = { ...row.studio, trash: nextTrash.length ? nextTrash : undefined };
       }
       if (body.studio && typeof body.studio === "object") {
         out.studio = {
-          ...row.studio,
+          ...((out.studio as StudioMeta | undefined) ?? row.studio),
           music_prompt: String(body.studio.music_prompt ?? row.studio.music_prompt ?? "").slice(0, 500),
           look: body.studio.look === "schoon" ? "schoon" : "film",
           style: styleOf(body.studio.style ?? row.studio.style),
