@@ -14,3 +14,9 @@ body {
   66% { transform: translate(2%, -3%); }
   100% { transform: translate(0, 0); }
 }
+
+/* Toetsenbordgebruikers: duidelijke focusrand in merkgroen (muisklikken tonen niets). */
+:focus-visible {
+  outline: 2px solid #C6FF3D;
+  outline-offset: 2px;
+}
