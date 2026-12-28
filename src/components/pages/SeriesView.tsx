@@ -67,7 +67,9 @@ export default function SeriesView() {
   if (!serie) return <main className="p-10 text-center text-neutral-400">This series doesn’t exist.</main>;
 
   const seasons = Array.from(new Set(full.map((e) => e.season ?? 1))).sort((a, b) => a - b);
-  const active = season ?? seasons[0] ?? 1;
+  // Standaard het seizoen waar je gebleven was (anders seizoen 1).
+  const resumeSeason = mounted ? inProgress().map((p) => full.find((e) => e.id === p.id)).find(Boolean)?.season ?? null : null;
+  const active = season ?? (resumeSeason && seasons.includes(resumeSeason) ? resumeSeason : seasons[0] ?? 1);
   const list = full.filter((e) => (e.season ?? 1) === active);
   const card = seriesCard(serie as unknown as SeriesRow, eps as unknown as Row[])?.card ?? null;
   const thumb = (e: CommunityVideo) => readyScenes(e.scenes).find((x) => x.still)?.still;
