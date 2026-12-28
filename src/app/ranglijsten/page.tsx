@@ -33,6 +33,7 @@ function Rankings() {
   // Genre en periode staan in de link (?genre=…&period=week), zodat een ranglijst te delen is.
   const [genre, setGenre] = useState<string | undefined>(() => GENRES.find((g) => g === params.get("genre")));
   const [period, setPeriod] = useState<Period>(() => (params.get("period") as Period) in PERIODS ? (params.get("period") as Period) : "all");
+  const [copied, setCopied] = useState(false);
   const [since, setSince] = useState(() => (PERIODS[period] ? Date.now() - PERIODS[period] * 86400000 : 0));
   useEffect(() => {
     const u = new URL(window.location.href);
@@ -87,7 +88,17 @@ function Rankings() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 pb-16 pt-8 md:px-8">
-      <h1 className="text-3xl font-black">Rankings</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-black">Rankings</h1>
+        <button onClick={async () => {
+          const url = window.location.href;
+          const title = `Seedreel rankings${genre ? ` · ${genre}` : ""}`;
+          if (navigator.share) await navigator.share({ title, url }).catch(() => {});
+          else { await navigator.clipboard.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }
+        }} className="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-semibold hover:bg-neutral-700" aria-live="polite">
+          {copied ? "Link copied" : "↗ Share"}
+        </button>
+      </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {chip("All", !genre, () => setGenre(undefined))}
         {genres.map((g) => chip(g, genre === g, () => setGenre(g)))}
