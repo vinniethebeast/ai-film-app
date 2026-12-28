@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { rankedFilms, type Ranked } from "@/lib/featured";
 import { getSupabase } from "@/lib/supabase/client";
@@ -15,11 +16,30 @@ type Maker = { id: string; handle: string | null; name: string; stats: CreatorSt
 const still = (r: Ranked) => (r.v.scenes ?? []).find((s) => s.status === "klaar" && s.still)?.still;
 
 export default function Ranglijsten() {
+  return (
+    <Suspense>
+      <Rankings />
+    </Suspense>
+  );
+}
+
+const PERIODS = { week: 7, month: 30, all: 0 } as const;
+type Period = keyof typeof PERIODS;
+
+function Rankings() {
+  const params = useSearchParams();
   const [films, setFilms] = useState<Ranked[] | null>(null);
   const [followers, setFollowers] = useState<Record<string, number>>({});
-  const [genre, setGenre] = useState<string | undefined>();
-  const [period, setPeriod] = useState<"week" | "month" | "all">("all");
-  const [since, setSince] = useState(0);
+  // Genre en periode staan in de link (?genre=…&period=week), zodat een ranglijst te delen is.
+  const [genre, setGenre] = useState<string | undefined>(() => GENRES.find((g) => g === params.get("genre")));
+  const [period, setPeriod] = useState<Period>(() => (params.get("period") as Period) in PERIODS ? (params.get("period") as Period) : "all");
+  const [since, setSince] = useState(() => (PERIODS[period] ? Date.now() - PERIODS[period] * 86400000 : 0));
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (genre) u.searchParams.set("genre", genre); else u.searchParams.delete("genre");
+    if (period !== "all") u.searchParams.set("period", period); else u.searchParams.delete("period");
+    window.history.replaceState(window.history.state, "", u);
+  }, [genre, period]);
   const [sortMakers, setSortMakers] = useState<"score" | "followers" | "views" | "avg">("score");
 
   useEffect(() => {
@@ -73,8 +93,8 @@ export default function Ranglijsten() {
         {genres.map((g) => chip(g, genre === g, () => setGenre(g)))}
       </div>
       <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Period">
-        {([["week", "This week", 7], ["month", "This month", 30], ["all", "All time", 0]] as const).map(([k, l, days]) =>
-          chip(l, period === k, () => { setPeriod(k); setSince(days ? Date.now() - days * 86400000 : 0); }))}
+        {([["week", "This week"], ["month", "This month"], ["all", "All time"]] as const).map(([k, l]) =>
+          chip(l, period === k, () => { setPeriod(k); setSince(PERIODS[k] ? Date.now() - PERIODS[k] * 86400000 : 0); }))}
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr]">
