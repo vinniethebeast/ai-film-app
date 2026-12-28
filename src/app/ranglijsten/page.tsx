@@ -18,6 +18,8 @@ export default function Ranglijsten() {
   const [films, setFilms] = useState<Ranked[] | null>(null);
   const [followers, setFollowers] = useState<Record<string, number>>({});
   const [genre, setGenre] = useState<string | undefined>();
+  const [period, setPeriod] = useState<"week" | "month" | "all">("all");
+  const [since, setSince] = useState(0);
   const [sortMakers, setSortMakers] = useState<"score" | "followers" | "views" | "avg">("score");
 
   useEffect(() => {
@@ -32,12 +34,13 @@ export default function Ranglijsten() {
     });
   }, []);
 
-  const shown = useMemo(() => (films ?? []).filter((r) => !genre || r.v.theme === genre).slice(0, 50), [films, genre]);
+  const pick = useMemo(() => (films ?? []).filter((r) => (!genre || r.v.theme === genre) && (!since || Date.parse(r.v.created_at) >= since)), [films, genre, since]);
+  const shown = useMemo(() => pick.slice(0, 50), [pick]);
   const genres = useMemo(() => GENRES.filter((g) => (films ?? []).some((r) => r.v.theme === g)), [films]);
 
   const makers = useMemo(() => {
     const m = new Map<string, Ranked[]>();
-    (films ?? []).filter((r) => !genre || r.v.theme === genre).forEach((r) => m.set(r.v.user_id, [...(m.get(r.v.user_id) ?? []), r]));
+    pick.forEach((r) => m.set(r.v.user_id, [...(m.get(r.v.user_id) ?? []), r]));
     const list: Maker[] = [...m.entries()].map(([id, rs]) => {
       const ratings = rs.reduce((t, r) => t + r.s.stemmen, 0);
       const handle = rs[0].v.profiles?.handle ?? null;
@@ -53,7 +56,7 @@ export default function Ranglijsten() {
     });
     const key = { score: (x: Maker) => x.score, followers: (x: Maker) => x.stats.followers, views: (x: Maker) => x.stats.views, avg: (x: Maker) => x.stats.avg }[sortMakers];
     return list.sort((a, b) => key(b) - key(a)).slice(0, 30);
-  }, [films, followers, genre, sortMakers]);
+  }, [pick, followers, sortMakers]);
 
   const chip = (label: string, active: boolean, onClick: () => void) => (
     <button key={label} onClick={onClick}
@@ -68,6 +71,10 @@ export default function Ranglijsten() {
       <div className="mt-4 flex flex-wrap gap-2">
         {chip("All", !genre, () => setGenre(undefined))}
         {genres.map((g) => chip(g, genre === g, () => setGenre(g)))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Period">
+        {([["week", "This week", 7], ["month", "This month", 30], ["all", "All time", 0]] as const).map(([k, l, days]) =>
+          chip(l, period === k, () => { setPeriod(k); setSince(days ? Date.now() - days * 86400000 : 0); }))}
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr]">
