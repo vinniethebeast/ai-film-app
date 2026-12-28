@@ -60,6 +60,8 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
   const s = useStore();
   const mine = s.ratings[video.id];
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [sort, setSort] = useState<"new" | "high" | "low">("new");
+  const [all, setAll] = useState(false);
   const [kenner, setKenner] = useState(video.kenner);
   const [open, setOpen] = useState(false);
   const [cijfer, setCijfer] = useState(-1);
@@ -177,12 +179,25 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
       )}
 
       <div className="mt-6 border-t border-neutral-800 pt-4">
-        <h3 className="font-bold">Reviews</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold">Reviews{reviews.length > 0 && <span className="ml-1 text-neutral-500">({reviews.length})</span>}</h3>
+          {reviews.length >= 3 && (
+            <div className="flex gap-1 text-xs" role="group" aria-label="Sort reviews">
+              {([["new", "Newest"], ["high", "Highest"], ["low", "Lowest"]] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k}
+                  className={`rounded px-2 py-1 ${sort === k ? "bg-white text-black" : "bg-neutral-800 hover:bg-neutral-700"}`}>{l}</button>
+              ))}
+            </div>
+          )}
+        </div>
         {reviews.length === 0 ? (
           <p className="mt-2 text-sm text-neutral-500">No reviews yet. Be the first!</p>
         ) : (
           <ul className="mt-3 space-y-4">
-            {reviews.map((r) => (
+            {[...reviews]
+              .sort((a, b) => sort === "high" ? b.cijfer - a.cijfer : sort === "low" ? a.cijfer - b.cijfer : Date.parse(b.created_at) - Date.parse(a.created_at))
+              .slice(0, all ? undefined : 5)
+              .map((r) => (
               <li key={r.user_id} className="text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   {r.profiles?.handle ? (
@@ -216,6 +231,11 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
               </li>
             ))}
           </ul>
+        )}
+        {!all && reviews.length > 5 && (
+          <button onClick={() => setAll(true)} className="mt-4 text-sm font-semibold text-neutral-300 underline hover:text-white">
+            Show all {reviews.length} reviews
+          </button>
         )}
       </div>
     </div>
