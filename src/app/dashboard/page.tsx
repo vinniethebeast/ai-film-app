@@ -18,6 +18,7 @@ export default function Dashboard() {
   const { user, loading } = useUser();
   const [handle, setHandle] = useState<string | null | undefined>(undefined);
   const [films, setFilms] = useState<CommunityVideo[]>([]);
+  const [sortBy, setSortBy] = useState<"date" | "views" | "likes" | "stars" | "reviews">("date");
   const [stats, setStats] = useState<CreatorStats | null>(null);
   const [per, setPer] = useState<Record<string, VideoStats>>({});
   const [series, setSeries] = useState<Series[]>([]);
@@ -149,15 +150,27 @@ export default function Dashboard() {
       <section className="mt-6">
         <h2 className="text-lg font-bold">My films</h2>
         {films.length === 0 ? (
-          <p className="mt-2 text-neutral-400">No films yet. <Link href="/maak" className="underline">Make your first film</Link>.</p>
+          <p className="mt-2 text-neutral-400">No films yet. <Link href="/studio" className="underline">Create your first video</Link> or <Link href="/upload" className="underline">post one you already made</Link>.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-neutral-400">
-                <tr><th className="py-2">Film</th><th>Date</th><th className="text-right">Views</th><th className="text-right">👍</th><th className="text-right">Stars</th><th className="text-right">Reviews</th><th className="pl-4">Series / season</th></tr>
+                <tr>
+                  <th className="py-2">Film</th>
+                  {([["date", "Date", ""], ["views", "Views", "text-right"], ["likes", "👍", "text-right"], ["stars", "Stars", "text-right"], ["reviews", "Reviews", "text-right"]] as const).map(([k, l, c]) => (
+                    <th key={k} className={c} aria-sort={sortBy === k ? "descending" : undefined}>
+                      <button onClick={() => setSortBy(k)} className={`hover:text-white ${sortBy === k ? "text-white" : ""}`}>{l}{sortBy === k ? " ↓" : ""}</button>
+                    </th>
+                  ))}
+                  <th className="pl-4">Series / season</th>
+                </tr>
               </thead>
               <tbody>
-                {films.map((v) => (
+                {[...films].sort((a, b) => {
+                  const k = (v: typeof a) => sortBy === "date" ? Date.parse(v.created_at) : sortBy === "views" ? v.views : sortBy === "likes" ? per[v.id]?.likes ?? 0
+                    : sortBy === "stars" ? per[v.id]?.publiek ?? 0 : per[v.id]?.stemmen ?? 0;
+                  return k(b) - k(a);
+                }).map((v) => (
                   <tr key={v.id} className="border-t border-neutral-800">
                     <td className="py-2">
                       <Link href={`/v/${v.id}`} className="hover:underline">{v.title}</Link>
