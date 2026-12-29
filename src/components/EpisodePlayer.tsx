@@ -441,6 +441,7 @@ export default function EpisodePlayer({
         e.preventDefault();
         skip(-1);
       } else if (k === "j" || k === "l") jumpRef.current(k === "l" ? 10 : -10); // 10 s, zoals YouTube
+      else if (k === "n" && e.shiftKey) nextItem(); // Shift+N: volgende aflevering, zoals YouTube
       else if (/^[0-9]$/.test(k)) seekFrac(Number(k) / 10); // 0-9: naar 0-90% (zoals YouTube)
       else if (k === "escape" && pseudo) setPseudo(false);
     };
