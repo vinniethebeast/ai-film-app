@@ -67,7 +67,12 @@ export default function Dashboard() {
           <p className="text-sm uppercase tracking-widest text-neutral-400">Creator dashboard</p>
           <h1 className="text-3xl font-black">Level: <span className="text-rose-400">{current.name}</span></h1>
         </div>
-        <Link href="/maak" className="rounded bg-rose-600 px-5 py-2 font-bold hover:bg-rose-500">+ New film</Link>
+        <div className="flex flex-col items-end gap-1">
+          <Link href="/studio" className="rounded-md bg-[#C6FF3D] px-5 py-2 font-black text-black hover:bg-white">Create a video</Link>
+          <span className="text-xs text-neutral-400">
+            <Link href="/upload" className="underline hover:text-white">or post a video</Link> · <Link href="/maak" className="underline hover:text-white">quick generator</Link>
+          </span>
+        </div>
       </div>
 
       {!handle && handle !== undefined && (
