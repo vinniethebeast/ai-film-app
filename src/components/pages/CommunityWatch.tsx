@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarColor } from "@/lib/avatar";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import ConfirmButton from "@/components/ConfirmButton";
 import { isAdminId, modAction } from "@/lib/mod-client";
@@ -247,7 +248,7 @@ export default function CommunityWatch() {
         </p>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-neutral-900 p-4">
           <Link href={v.profiles?.handle ? `/m/${v.profiles.handle}` : "#"} className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-lg font-bold">{makerName(v)[0]}</div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold" style={{ background: avatarColor(v.profiles?.handle ?? makerName(v)) }}>{makerName(v)[0]}</div>
           <div>
             <p className="font-semibold">{makerName(v)}</p>
             <p className="text-xs text-neutral-400">{v.profiles?.level ?? "Rookie"}</p>

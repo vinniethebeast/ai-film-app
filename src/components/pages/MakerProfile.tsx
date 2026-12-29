@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarColor } from "@/lib/avatar";
 import { ShareProfileButton } from "@/components/ProfileLink";
 import SocialLinks from "@/components/SocialLinks";
 import AwardBadges from "@/components/AwardBadges";
@@ -67,7 +68,7 @@ export default function MakerProfile() {
   return (
     <main className="mx-auto max-w-7xl px-4 pb-16 pt-10 md:px-8">
       <div className="flex flex-col items-start gap-6 md:flex-row md:items-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-rose-600 text-4xl font-black">{name[0].toUpperCase()}</div>
+        <div className="flex h-24 w-24 items-center justify-center rounded-full text-4xl font-black" style={{ background: avatarColor(p.handle) }}>{name[0].toUpperCase()}</div>
         <div>
           <h1 className="text-3xl font-black">{name}</h1>
           <p className="text-neutral-400">@{p.handle}</p>
