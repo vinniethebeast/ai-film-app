@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SITE_URL } from "@/lib/site";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/supabase/useUser";
@@ -153,7 +154,24 @@ export default function Dashboard() {
       </section>
 
       <section className="mt-6">
-        <h2 className="text-lg font-bold">My films</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">My films</h2>
+          {films.length > 0 && (
+            <button onClick={() => {
+              // Statistieken als CSV (Excel/Sheets), bv. om aan een merk te sturen.
+              const q = (x: string | number) => `"${String(x).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`; // geen Excel-formules uit titels
+              const rows = [["Film", "Date", "Views", "Likes", "Stars", "Reviews", "Link"],
+                ...films.map((v) => [v.title, v.created_at.slice(0, 10), v.views, per[v.id]?.likes ?? 0,
+                  per[v.id]?.stemmen ? per[v.id].publiek.toFixed(2) : "", per[v.id]?.stemmen ?? 0, `${SITE_URL}/v/${v.id}`])];
+              const blob = new Blob([rows.map((r) => r.map(q).join(",")).join("\n")], { type: "text/csv" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = "seedreel-stats.csv";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }} className="rounded bg-neutral-800 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-700">⬇ Export CSV</button>
+          )}
+        </div>
         {films.length === 0 ? (
           <p className="mt-2 text-neutral-400">No films yet. <Link href="/studio" className="underline">Create your first video</Link> or <Link href="/upload" className="underline">post one you already made</Link>.</p>
         ) : (
