@@ -187,6 +187,7 @@ export default function ShareSheet(p: Props) {
               )}
             </div>
 
+            {p.clips.length > 0 && (<>
             <p className="mt-5 text-xs font-semibold uppercase text-neutral-500">TikTok · Reels · Shorts (9:16 video)</p>
             {!file ? (
               <button onClick={make} disabled={progress !== null || !p.clips.length}
@@ -212,6 +213,7 @@ export default function ShareSheet(p: Props) {
               </div>
             )}
             {progress !== null && <p className="mt-1 text-xs text-neutral-500">Keep this tab open while the video is made.</p>}
+            </>)}
             {err && <p className="mt-2 text-sm text-rose-400">{err}</p>}
             {profile && <p className="mt-4 text-xs text-neutral-500">Your video shows your profile link: {profile}</p>}
           </div>

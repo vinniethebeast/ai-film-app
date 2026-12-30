@@ -12,6 +12,7 @@ import { myVideos, type CommunityVideo } from "@/lib/community";
 import { studioApi } from "@/lib/studio-client";
 import CharacterManager from "@/components/CharacterManager";
 import { formatScore } from "@/lib/data";
+import ShareSheet from "@/components/ShareSheet";
 
 function EntryCard({ e, rank, winner }: { e: Entry; rank?: number; winner?: boolean }) {
   return (
@@ -86,7 +87,11 @@ export default function ChallengePage() {
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8">
       <section className="rounded-xl border border-rose-500/40 bg-gradient-to-br from-rose-600/20 to-neutral-900 p-6">
         <p className="text-xs font-bold uppercase tracking-widest text-rose-400">🎬 Episode Challenge · {monthLabel(c.month)}</p>
-        <h1 className="mt-1 text-3xl font-black md:text-4xl">{view.series?.title ?? "Series"}</h1>
+        <div className="mt-1 flex items-start justify-between gap-3">
+          <h1 className="text-3xl font-black md:text-4xl">{view.series?.title ?? "Series"}</h1>
+          <ShareSheet icon path={`/challenge?id=${c.id}`} title={`Episode Challenge: make the next episode of ${view.series?.title ?? "this series"}`}
+            target={`challenge:${c.id}`} clips={[]} label="Share challenge" />
+        </div>
         <p className="text-lg font-semibold text-neutral-200">Season {c.season}, Episode {c.episode}</p>
         {view.series?.description && <p className="mt-2 max-w-2xl text-neutral-300">{view.series.description}</p>}
         <div className="mt-4 rounded-lg bg-black/30 p-4">
