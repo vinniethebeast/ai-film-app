@@ -146,7 +146,7 @@ export function seriesCard(s: SeriesRow, list: Row[], now = Date.now()) {
     episodes: full.length,
     teasers: open.length,
     label: full.length ? undefined : labelOf(cover),
-    saveId: undefined,
+    saveId: `s:${s.id}`, // series in Mijn lijst (saves.video_id is vrije tekst)
   };
   return { card, full, open };
 }
@@ -216,6 +216,7 @@ async function build(): Promise<Catalog> {
     if (!c) continue;
     eps.forEach((e) => (byVideo[e.id] = videoTitle(e, now, s)));
     series.push(c.card);
+    byVideo[`s:${s.id}`] = c.card;
     c.open.forEach((e) => teasers.push(byVideo[e.id]));
   }
   // Video's van een serie die niet (meer) zichtbaar is: wel vindbaar voor Mijn lijst
