@@ -164,7 +164,7 @@ export default function DirectorPanel({
         </div>
       )}
       <p className="mt-3 text-sm text-neutral-300">1. What {kind === "film" ? "film" : kind === "teaser" && !TEASERS_ON ? "episode" : kind} do you want to make? Write it like you’d tell a friend.</p>
-      <textarea className={`${input} mt-2`} rows={3} maxLength={2000} value={idea} onChange={(e) => setIdea(e.target.value)}
+      <textarea className={`${input} mt-2 min-h-20 max-h-80 [field-sizing:content]`} rows={3} maxLength={2000} value={idea} onChange={(e) => setIdea(e.target.value)}
         placeholder="E.g. an astronaut wakes up on an abandoned space station and realises someone else is on board" />
       {!qs && (
         <button onClick={questions} disabled={busy !== null || idea.trim().length < 10}

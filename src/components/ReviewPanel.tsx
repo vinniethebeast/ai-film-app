@@ -141,7 +141,7 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
           </div>
           <div>
             <p className="mb-2 font-semibold">
-              Waarom? <span className="text-sm font-normal text-neutral-400">(required, min. {MIN} characters)</span>
+              Why? <span className="text-sm font-normal text-neutral-400">(required, min. {MIN} characters)</span>
             </p>
             <textarea
               rows={3}
@@ -149,7 +149,7 @@ export default function ReviewPanel({ video }: { video: Rateable }) {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="What did you like or dislike about the story, visuals or sound?"
-              className="w-full rounded bg-neutral-800 px-3 py-2 outline-none ring-rose-500 focus:ring-2"
+              className="w-full rounded bg-neutral-800 px-3 py-2 outline-none ring-rose-500 focus:ring-2 min-h-20 max-h-80 [field-sizing:content]"
             />
             <p className={`text-xs ${comment.trim().length >= MIN ? "text-emerald-400" : "text-neutral-500"}`}>
               {comment.trim().length}/{MIN}
