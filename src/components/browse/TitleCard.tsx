@@ -33,6 +33,12 @@ export default function TitleCard({ t, grid = false, progress, onRemove, removeL
   const calm = useCalm();
   const { saved } = useStore();
   const isSaved = Boolean(t.saveId && saved.includes(t.saveId));
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const x = setTimeout(() => setFlash(null), 1400);
+    return () => clearTimeout(x);
+  }, [flash]);
   const [won, setWon] = useState<AwardKind | null>(null);
   useEffect(() => {
     if (t.demo) return;
@@ -98,10 +104,11 @@ export default function TitleCard({ t, grid = false, progress, onRemove, removeL
             aria-label={isSaved ? "Remove from My list" : "Add to My list"}
             aria-pressed={isSaved}
             title={isSaved ? "In My list" : "Add to My list"}
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); actions.toggleSave(t.saveId!); }}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFlash(isSaved ? "Removed from My list" : "Added to My list"); actions.toggleSave(t.saveId!); }}
             className={`absolute bottom-2 right-2 z-10 hidden h-7 w-7 items-center justify-center rounded-full border text-sm font-bold md:flex md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100 ${isSaved ? "border-white bg-white text-black" : "border-white/70 bg-black/60 text-white hover:border-white"}`}
           >{isSaved ? "✓" : "+"}</button>
         )}
+        <span role="status" className={`pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 rounded bg-black/80 py-1 text-center text-xs font-bold transition-opacity ${flash ? "opacity-100" : "opacity-0"}`}>{flash}</span>
         {progress !== undefined && (
           <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
             <div className="h-full bg-[#C6FF3D]" style={{ width: `${Math.round(Math.min(1, Math.max(0.03, progress)) * 100)}%` }} />
