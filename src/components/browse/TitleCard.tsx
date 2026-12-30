@@ -8,6 +8,7 @@ import { winnerMap } from "@/lib/awards-client";
 import { plural, type Title } from "@/lib/catalog";
 import { clock } from "@/lib/episodes";
 import { formatScore, formatViews } from "@/lib/data";
+import { actions, useStore } from "@/lib/store";
 
 export const ROW_CARD = "w-[44vw] sm:w-56 md:w-60 lg:w-64 xl:w-72";
 
@@ -30,6 +31,8 @@ function Badge({ t }: { t: Title }) {
 export default function TitleCard({ t, grid = false, progress, onRemove, removeLabel = "Remove from Continue watching" }: { t: Title; grid?: boolean; progress?: number; onRemove?: () => void; removeLabel?: string }) {
   const [hover, setHover] = useState(false);
   const calm = useCalm();
+  const { saved } = useStore();
+  const isSaved = Boolean(t.saveId && saved.includes(t.saveId));
   const [won, setWon] = useState<AwardKind | null>(null);
   useEffect(() => {
     if (t.demo) return;
@@ -88,6 +91,16 @@ export default function TitleCard({ t, grid = false, progress, onRemove, removeL
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRemove(); }}
             className="absolute left-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-sm text-white opacity-100 hover:bg-black md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100"
           >✕</button>
+        )}
+        {t.saveId && !onRemove && (
+          <button
+            type="button"
+            aria-label={isSaved ? "Remove from My list" : "Add to My list"}
+            aria-pressed={isSaved}
+            title={isSaved ? "In My list" : "Add to My list"}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); actions.toggleSave(t.saveId!); }}
+            className={`absolute bottom-2 right-2 z-10 hidden h-7 w-7 items-center justify-center rounded-full border text-sm font-bold md:flex md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100 ${isSaved ? "border-white bg-white text-black" : "border-white/70 bg-black/60 text-white hover:border-white"}`}
+          >{isSaved ? "✓" : "+"}</button>
         )}
         {progress !== undefined && (
           <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
