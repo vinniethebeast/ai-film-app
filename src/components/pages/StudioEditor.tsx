@@ -400,7 +400,7 @@ export default function StudioEditor() {
               <div>
                 <p className="mb-1 text-sm font-semibold"><span className="text-rose-400">1</span> Image: what do you see?</p>
                 <textarea
-                  className={input}
+                  className={`${input} min-h-24 max-h-96 [field-sizing:content]`}
                   rows={4}
                   maxLength={1500}
                   value={sc.image_prompt}
@@ -470,7 +470,7 @@ export default function StudioEditor() {
               <div>
                 <p className="mb-1 text-sm font-semibold"><span className="text-rose-400">2</span> Motion, dialogue and sound</p>
                 <textarea
-                  className={input}
+                  className={`${input} min-h-24 max-h-96 [field-sizing:content]`}
                   rows={4}
                   maxLength={1500}
                   value={sc.prompt}
