@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AWARD_LABEL, type Award } from "@/lib/awards";
+import { AWARD_LABEL, prettyPeriod, type Award } from "@/lib/awards";
 import { awardsWhere, hallOfFame } from "@/lib/awards-client";
 
 // Prijzen als badges. Op profiel (user), film (video) of serie (series).
@@ -44,7 +44,7 @@ export default function AwardBadges({ by, id, onLoad }: { by: "user_id" | "video
       )}
       {awards.map((a) => (
         <span key={a.id} className="rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-sm text-amber-200">
-          {AWARD_LABEL[a.kind].icon} {AWARD_LABEL[a.kind].label} · {a.period}
+          {AWARD_LABEL[a.kind].icon} {AWARD_LABEL[a.kind].label} · {prettyPeriod(a.period)}
         </span>
       ))}
     </div>

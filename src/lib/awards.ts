@@ -26,4 +26,13 @@ export function weekKey(d: Date) {
   const w = Math.ceil(((t.getTime() - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
   return `${y}-W${pad(w)}`;
 }
-export const periodLabel = (a: Pick<Award, "kind" | "period">) => `${AWARD_LABEL[a.kind].label} · ${a.period}`;
+// Leesbare periode: "2026-W53" → "Week 53, 2026", "2026-12" → "December 2026", "2026-12-31" → "Dec 31, 2026".
+export function prettyPeriod(p: string) {
+  const w = /^(\d{4})-W(\d{2})$/.exec(p);
+  if (w) return `Week ${Number(w[2])}, ${w[1]}`;
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(p);
+  if (!m) return p;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3] ?? 1)));
+  return d.toLocaleDateString("en-US", m[3] ? { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" } : { month: "long", year: "numeric", timeZone: "UTC" });
+}
+export const periodLabel = (a: Pick<Award, "kind" | "period">) => `${AWARD_LABEL[a.kind].label} · ${prettyPeriod(a.period)}`;
