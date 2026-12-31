@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { track } from "@/lib/track";
+import { CONTACT_EMAIL } from "@/lib/legal";
 
 // Vangt fouten op een pagina af: nette melding + opnieuw proberen i.p.v. een witte/vastgelopen pagina.
 // Elke fout wordt gelogd als event "error" (zichtbaar in /groei).
@@ -22,6 +23,9 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
         <button onClick={() => retry()} className="rounded-md bg-[#C6FF3D] px-5 py-2.5 font-bold text-black hover:bg-white">Try again</button>
         <Link href="/" className="rounded-md bg-neutral-800 px-5 py-2.5 font-bold hover:bg-neutral-700">Home</Link>
       </div>
+      <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Problem on Seedreel")}`}
+        onClick={(e) => { e.currentTarget.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Problem on Seedreel")}&body=${encodeURIComponent(`Page: ${window.location.href}\nWhat were you doing?\n`)}`; }}
+        className="mt-6 inline-block text-sm text-neutral-400 underline hover:text-white">Keeps happening? Tell us</a>
     </main>
   );
 }
