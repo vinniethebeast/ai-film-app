@@ -127,7 +127,7 @@ export default function StudioHome() {
         <select className={input} value={theme} onChange={(e) => setTheme(e.target.value)}>
           {themes.map((t) => <option key={t}>{t}</option>)}
         </select>
-        <button disabled={busy} className="w-full rounded bg-rose-600 py-3 font-bold hover:bg-rose-500 disabled:opacity-50">
+        <button disabled={busy} className="w-full rounded bg-[#C6FF3D] py-3 font-black text-black hover:bg-white disabled:opacity-50">
           {busy ? "One moment…" : "Start project (free)"}
         </button>
         {error && <p className="text-sm text-rose-400">{error}</p>}
@@ -144,4 +144,8 @@ const STARTERS = [
   { title: "Wrong Taxi", theme: "Thriller", idea: "A businessman in a rainy neon city gets into a taxi and the driver knows his name, his secret and where he's really going. End on the driver showing a photo the businessman thought was destroyed." },
   { title: "Grandma's Robot", theme: "Comedy", idea: "A grumpy grandmother gets a helper robot from her grandson and does everything to get rid of it, until it learns to cheat at cards better than her. End on the robot winning her weekly bingo." },
   { title: "Silent Forest", theme: "Nature", idea: "One day in an ancient misty forest from sunrise to night, told through a fox, an owl and a falling oak, with no words. End on the first sprout growing from the fallen tree." },
+  { title: "The Map in the Attic", theme: "Mystery", idea: "Two siblings clearing out their late uncle's attic find a hand-drawn map of their own street, with a red cross on their house dated tomorrow. They dig in the garden at night. End on the shovel hitting a metal box with their names on it." },
+  { title: "Last Train Home", theme: "Romance", idea: "Two strangers miss the last train on a snowy platform and have to wait until dawn in a tiny station café. Over one night they tell each other the truth they never told anyone. End on the first train arriving and only one of them getting on." },
+  { title: "Rooftop Run", theme: "Action", idea: "A courier in a near-future city has to deliver a small glowing case across the rooftops before midnight while drones chase her. End on her opening the case and finding it is counting down." },
+  { title: "Paper Kingdom", theme: "Animation", idea: "In a world made entirely of folded paper, a small paper crane is the only one who can't fly. When rain threatens to soak the kingdom, she finds another way to save everyone. End on her folding herself into a boat." },
 ] as const;
