@@ -65,6 +65,16 @@ export default function EpisodePlayer({
   const [waiting, setWaiting] = useState(false);
   const [time, setTime] = useState(0);
   const [muted, setMuted] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("sr_muted") !== "1") return;
+    } catch {
+      return;
+    }
+    mutedRef.current = true;
+    [vA.current, vB.current, music.current].forEach((v) => v && (v.muted = true));
+    setMuted(true); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
   const [controls, setControls] = useState(true);
   const [upNext, setUpNext] = useState<Slot | null>(null);
   const [count, setCount] = useState(UP_NEXT);
@@ -278,6 +288,9 @@ export default function EpisodePlayer({
     setMuted(m);
     els().forEach((v) => v && (v.muted = m));
     if (music.current) music.current.muted = m;
+    try {
+      localStorage.setItem("sr_muted", m ? "1" : "0"); // keuze onthouden voor de volgende film
+    } catch {}
   }
   function skip(dir: 1 | -1) {
     const v = els()[frontRef.current];
