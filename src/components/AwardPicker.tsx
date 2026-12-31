@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase/client";
-import { AWARD_LABEL, type Award, type AwardKind, MAIN_AWARD } from "@/lib/awards";
+import { AWARD_LABEL, prettyPeriod, type Award, type AwardKind, MAIN_AWARD } from "@/lib/awards";
 
 type Film = { video_id: string; title: string; maker: string; score: number; votes: number; avg: number; expert: number; views: number; wonThisWeek?: boolean };
 type Ser = { series_id: string; title: string; maker: string; score: number; votes: number; n: number };
@@ -50,7 +50,7 @@ export default function AwardPicker() {
     const w = winner(k);
     return (
       <div key={k} className="rounded-lg bg-neutral-800 p-4">
-        <p className="font-bold">{AWARD_LABEL[k].icon} {AWARD_LABEL[k].label} <span className="text-sm font-normal text-neutral-400">· {d.periods[k]}</span></p>
+        <p className="font-bold">{AWARD_LABEL[k].icon} {AWARD_LABEL[k].label} <span className="text-sm font-normal text-neutral-400">· {prettyPeriod(d.periods[k])}</span></p>
         {rows.length === 0 ? <p className="mt-2 text-sm text-neutral-500">No rated candidates yet.</p> : (
           <ol className="mt-2 space-y-2">
             {rows.map((r, i) => {
