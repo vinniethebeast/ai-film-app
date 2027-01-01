@@ -24,6 +24,7 @@ export default function StudioHome() {
   const [serie, setSerie] = useState<SeriesChoice>({ series_id: null, season: 1 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [copyErr, setCopyErr] = useState("");
 
   useEffect(() => {
     if (user) myVideos(user.id).then((l) => setDrafts(l.filter((v) => v.status === "concept" && !v.studio?.archived)));
@@ -91,7 +92,8 @@ export default function StudioHome() {
                     setBusy(true);
                     const r = await studioApi<{ id: string }>("", "POST", { title: `${d.title} (copy)`.slice(0, 80), theme: d.theme, copy_of: d.id });
                     setBusy(false);
-                    if (!r.error && r.data) router.push(`/studio/${r.data.id}`);
+                    if (r.error) setCopyErr(r.error);
+                    else if (r.data) router.push(`/studio/${r.data.id}`);
                   }}
                   className="rounded bg-neutral-800 px-3 py-2 text-sm hover:bg-neutral-700 disabled:opacity-50">⧉ Copy</button>
                 <ConfirmButton label="Remove" question="Remove this draft?" onConfirm={async () => {
@@ -102,6 +104,7 @@ export default function StudioHome() {
               </li>
             ))}
           </ul>
+          {copyErr && <p className="mt-2 text-sm text-rose-400">{copyErr}</p>}
         </section>
       )}
 
