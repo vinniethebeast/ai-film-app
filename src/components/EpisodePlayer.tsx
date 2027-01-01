@@ -43,6 +43,7 @@ export default function EpisodePlayer({
   const vB = useRef<HTMLVideoElement>(null);
   const music = useRef<HTMLAudioElement>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const [hoverFrac, setHoverFrac] = useState<number | null>(null); // tijd onder de muis op de tijdlijn
 
   const itemsRef = useRef(items);
   const onChangeRef = useRef(onChange);
@@ -665,7 +666,9 @@ export default function EpisodePlayer({
         )}
 
         <div className={`absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-black/85 to-transparent px-3 pb-1.5 pt-10 transition-opacity duration-300 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-          <div ref={bar} onClick={seek} role="slider" tabIndex={0} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(elapsed)} aria-valuetext={`${clock(elapsed)} of ${clock(total)}`}
+          <div ref={bar} onClick={seek} role="slider"
+            onMouseMove={(e) => { const r = bar.current?.getBoundingClientRect(); if (r) setHoverFrac(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); }}
+            onMouseLeave={() => setHoverFrac(null)} tabIndex={0} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(elapsed)} aria-valuetext={`${clock(elapsed)} of ${clock(total)}`}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 e.preventDefault();
@@ -673,7 +676,12 @@ export default function EpisodePlayer({
                 seekFrac((elapsed + (e.key === "ArrowRight" ? 5 : -5)) / Math.max(1, total));
               }
             }}
-            className="group flex h-4 cursor-pointer items-center gap-[2px] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF3D]" title={scenes.length > 1 ? `${scenes.length} scenes` : undefined}>
+            className="group relative flex h-4 cursor-pointer items-center gap-[2px] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF3D]">
+            {hoverFrac !== null && (
+              <span className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/85 px-1.5 py-0.5 text-xs tabular-nums" style={{ left: `${hoverFrac * 100}%` }}>
+                {clock(hoverFrac * total)}
+              </span>
+            )}
             {scenes.map((s, i) => (
               <div key={i} className="relative h-1 overflow-hidden rounded-full bg-white/25 transition-all group-hover:h-1.5" style={{ flexGrow: s.seconds, flexBasis: 0 }}>
                 <div className="absolute inset-y-0 left-0 bg-rose-500"
