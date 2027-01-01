@@ -293,9 +293,11 @@ export default function CommunityWatch() {
           </>
         )}
         <div className="mt-4 rounded-lg bg-neutral-900 p-4 text-sm">
-          {v.description && <p>{v.description}</p>}
-          <p className="mt-3 text-neutral-400"><span className="font-semibold text-neutral-300">Made with:</span> {v.model}</p>
-          <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
+          {v.description && <p className="whitespace-pre-line">{v.description}</p>}
+          <p className={`${v.description ? "mt-3" : ""} text-neutral-400`}><span className="font-semibold text-neutral-300">Made with:</span> {v.model.startsWith("upload:") ? v.model.slice(7) || "AI" : v.model}</p>
+          {v.prompt && v.prompt !== "Studio" && v.prompt !== "Uploaded" && (
+            <p className="mt-1 text-neutral-400"><span className="font-semibold text-neutral-300">Prompt:</span> <em>{v.prompt}</em></p>
+          )}
         </div>
         <MoreToWatch v={v} />
       </div>
