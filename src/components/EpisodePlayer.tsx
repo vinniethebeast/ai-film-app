@@ -679,6 +679,12 @@ export default function EpisodePlayer({
             className="group relative flex h-4 cursor-pointer items-center gap-[2px] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF3D]">
             {hoverFrac !== null && (
               <span className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/85 px-1.5 py-0.5 text-xs tabular-nums" style={{ left: `${hoverFrac * 100}%` }}>
+                {scenes.length > 1 && (() => {
+                  // welke scène ligt onder de muis
+                  let t = hoverFrac * total, i = 0;
+                  while (i < scenes.length - 1 && t >= scenes[i].seconds) t -= scenes[i++].seconds;
+                  return <span className="mr-1 text-neutral-400">Scene {i + 1} ·</span>;
+                })()}
                 {clock(hoverFrac * total)}
               </span>
             )}
