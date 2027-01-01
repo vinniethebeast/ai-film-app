@@ -118,7 +118,11 @@ export default function Billboard({
                 <span key={i} className="after:ml-2 after:text-neutral-500 after:content-['·'] last:after:hidden">{f}</span>
               ))}
             </p>
-            {t.description && <p className="mt-3 line-clamp-2 max-w-xl text-sm text-neutral-200 md:line-clamp-3 md:text-base">{t.description}</p>}
+            {(() => {
+              // Geen beschrijving: korte standaardzin i.p.v. een leeg gat in de banner.
+              const text = t.description?.trim() || (t.maker ? `${/^[aeiou]/i.test(t.genre) ? "An" : "A"} ${t.genre.toLowerCase()} ${t.kind === "series" ? "series" : "film"} by ${t.maker}. Watch free on Seedreel.` : "");
+              return text ? <p className="mt-3 line-clamp-2 max-w-xl text-sm text-neutral-200 md:line-clamp-3 md:text-base">{text}</p> : null;
+            })()}
             <p className="mt-2 text-sm text-neutral-400">
               by {t.makerHref ? <Link href={t.makerHref} className="font-semibold text-neutral-200 hover:underline">{t.maker}</Link> : t.maker}
             </p>
