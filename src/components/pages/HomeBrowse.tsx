@@ -77,6 +77,14 @@ export default function HomeBrowse() {
               const top = cat.all.filter((t) => !t.demo).sort((a, b) => b.views - a.views).slice(0, 10);
               return top.length >= 3 ? <TitleRow title="Top 10 on Seedreel" items={top} ranked /> : null;
             })()}
+            {(() => {
+              // "Because you watched …": meer uit hetzelfde genre als je laatst bekeken titel.
+              const last = resume.map((p) => cat.byVideo[p.id]).find((t) => t && !t.demo);
+              if (!last) return null;
+              const more = cat.all.filter((t) => t.genre === last.genre && t.key !== last.key && t.id !== last.seriesId && !(last.seriesId && t.seriesId === last.seriesId));
+              const name = last.seriesTitle ?? last.title;
+              return more.length >= 3 ? <TitleRow title={`Because you watched ${name}`} items={more.slice(0, 20)} /> : null;
+            })()}
             <TitleRow title="Popular on Seedreel" items={cat.all.slice(0, 20)} />
             <TitleRow title="New on Seedreel" items={[...cat.all].sort(byNewest).slice(0, 20)} />
             {cat.genres.map(({ genre }) => (
