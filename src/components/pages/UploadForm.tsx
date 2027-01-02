@@ -162,7 +162,10 @@ export default function UploadForm() {
       };
       const put = await putWithProgress(r.path, r.token, info.file, onPct, xhrRef);
       xhrRef.current = null;
-      if (put === "abort") throw new Error("Upload cancelled.");
+      if (put === "abort") {
+        fetch(`/api/upload/${r.id}`, { method: "DELETE", headers: auth }).catch(() => {});
+        throw new Error("Upload cancelled.");
+      }
       if (!put) {
         setPct(0);
         const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });

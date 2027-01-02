@@ -58,3 +58,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/upload/[id]">) 
   if (trusted) after(() => notifyNewVideo({ id, title: v.title, user_id: user.id, series_id: null, episode: null }).catch(() => 0));
   return NextResponse.json({ ok: true, published: trusted });
 }
+
+// Upload afgebroken (knop "Cancel upload" of mislukt): half bestand en concept opruimen, telt dan niet mee.
+export async function DELETE(req: Request, ctx: RouteContext<"/api/upload/[id]">) {
+  const { id } = await ctx.params;
+  const user = await userFromRequest(req);
+  if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
+  const db = admin();
+  const { data: v } = await db.from("videos").select("id,user_id,status,studio").eq("id", id).maybeSingle();
+  if (!v || v.user_id !== user.id || v.status !== "concept" || v.studio?.source !== "upload") return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const ext = String((v.studio as { ext?: string }).ext ?? "mp4");
+  await db.storage.from("videos").remove([`${user.id}/uploads/${id}.${ext}`]).catch(() => {});
+  await db.from("videos").delete().eq("id", id);
+  return NextResponse.json({ ok: true });
+}
