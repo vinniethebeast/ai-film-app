@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/lib/supabase/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
@@ -49,9 +49,11 @@ async function readVideo(file: File): Promise<Info> {
 }
 
 // Upload naar de ondertekende URL met voortgang (XHR); lukt dat niet, dan de gewone Supabase-upload.
-function putWithProgress(path: string, token: string, file: File, onPct: (n: number) => void) {
-  return new Promise<boolean>((done) => {
+function putWithProgress(path: string, token: string, file: File, onPct: (n: number) => void, xhr?: { current: XMLHttpRequest | null }) {
+  return new Promise<boolean | "abort">((done) => {
     const x = new XMLHttpRequest();
+    if (xhr) xhr.current = x;
+    x.onabort = () => done("abort");
     const url = `${SUPABASE_URL}/storage/v1/object/upload/sign/videos/${path.split("/").map(encodeURIComponent).join("/")}?token=${encodeURIComponent(token)}`;
     x.open("PUT", url);
     x.setRequestHeader("apikey", SUPABASE_ANON_KEY);
@@ -79,6 +81,7 @@ export default function UploadForm() {
   const [drag, setDrag] = useState(false);
   const [pct, setPct] = useState(0);
   const [eta, setEta] = useState<number | null>(null);
+  const xhrRef = useRef<XMLHttpRequest | null>(null);
   const [cover, setCover] = useState(0);
   const [mySeries, setMySeries] = useState<Series[]>([]);
   const [seriesId, setSeriesId] = useState(""); // "" = los, "new" = nieuwe serie
@@ -157,7 +160,10 @@ export default function UploadForm() {
         const spent = (Date.now() - t0) / 1000;
         if (n >= 3 && spent > 2) setEta(Math.round((spent * (100 - n)) / n)); // geschatte resterende seconden
       };
-      if (!(await putWithProgress(r.path, r.token, info.file, onPct))) {
+      const put = await putWithProgress(r.path, r.token, info.file, onPct, xhrRef);
+      xhrRef.current = null;
+      if (put === "abort") throw new Error("Upload cancelled.");
+      if (!put) {
         setPct(0);
         const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });
         if (up.error) throw new Error("Upload failed. Check your connection and try again.");
@@ -312,6 +318,9 @@ export default function UploadForm() {
           className="w-full rounded-md bg-[#C6FF3D] py-3 font-bold text-black disabled:opacity-40">
           {step === "uploading" ? (pct ? `Uploading… ${pct}%${eta !== null && pct < 100 ? ` · ${eta < 60 ? `${Math.max(1, eta)} s` : `${Math.ceil(eta / 60)} min`} left` : ""}` : "Uploading…") : step === "checking" ? "Checking…" : "Post video"}
         </button>
+        {step === "uploading" && pct > 0 && pct < 100 && (
+          <button type="button" onClick={() => xhrRef.current?.abort()} className="text-sm text-neutral-400 underline hover:text-white">Cancel upload</button>
+        )}
         {step === "uploading" && pct > 0 && (
           <div className="h-1.5 overflow-hidden rounded bg-neutral-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-[#C6FF3D] transition-[width]" style={{ width: `${pct}%` }} />
