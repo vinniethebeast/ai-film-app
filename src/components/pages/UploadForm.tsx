@@ -78,6 +78,7 @@ export default function UploadForm() {
   const [err, setErr] = useState("");
   const [drag, setDrag] = useState(false);
   const [pct, setPct] = useState(0);
+  const [eta, setEta] = useState<number | null>(null);
   const [cover, setCover] = useState(0);
   const [mySeries, setMySeries] = useState<Series[]>([]);
   const [seriesId, setSeriesId] = useState(""); // "" = los, "new" = nieuwe serie
@@ -149,7 +150,14 @@ export default function UploadForm() {
       }).then((x) => x.json());
       if (r.error) throw new Error(r.error);
       setPct(0);
-      if (!(await putWithProgress(r.path, r.token, info.file, setPct))) {
+      setEta(null);
+      const t0 = Date.now();
+      const onPct = (n: number) => {
+        setPct(n);
+        const spent = (Date.now() - t0) / 1000;
+        if (n >= 3 && spent > 2) setEta(Math.round((spent * (100 - n)) / n)); // geschatte resterende seconden
+      };
+      if (!(await putWithProgress(r.path, r.token, info.file, onPct))) {
         setPct(0);
         const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });
         if (up.error) throw new Error("Upload failed. Check your connection and try again.");
@@ -302,7 +310,7 @@ export default function UploadForm() {
         {err && <p className="rounded bg-rose-500/10 p-3 text-sm text-rose-300">{err}</p>}
         <button onClick={submit} disabled={!info || !title.trim() || !tool || !confirm || step !== ""}
           className="w-full rounded-md bg-[#C6FF3D] py-3 font-bold text-black disabled:opacity-40">
-          {step === "uploading" ? (pct ? `Uploading… ${pct}%` : "Uploading…") : step === "checking" ? "Checking…" : "Post video"}
+          {step === "uploading" ? (pct ? `Uploading… ${pct}%${eta !== null && pct < 100 ? ` · ${eta < 60 ? `${Math.max(1, eta)} s` : `${Math.ceil(eta / 60)} min`} left` : ""}` : "Uploading…") : step === "checking" ? "Checking…" : "Post video"}
         </button>
         {step === "uploading" && pct > 0 && (
           <div className="h-1.5 overflow-hidden rounded bg-neutral-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
