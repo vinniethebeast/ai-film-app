@@ -169,7 +169,10 @@ export default function UploadForm() {
       if (!put) {
         setPct(0);
         const up = await sb.storage.from("videos").uploadToSignedUrl(r.path, r.token, info.file, { contentType: info.file.type });
-        if (up.error) throw new Error("Upload failed. Check your connection and try again.");
+        if (up.error) {
+          fetch(`/api/upload/${r.id}`, { method: "DELETE", headers: auth }).catch(() => {});
+          throw new Error("Upload failed. Check your connection and try again.");
+        }
       }
       setStep("checking");
       const f = await fetch(`/api/upload/${r.id}`, { method: "POST", headers: auth, body: JSON.stringify({ stills: [info.stills[cover], ...info.stills.filter((_, k) => k !== cover)].filter(Boolean) }) }).then((x) => x.json());
